@@ -50,6 +50,8 @@ export default class SnakeEngine {
     this.time = 0;
     this.raf = 0;
     this.snapT = 0;
+    this.lastDrawAt = 0;
+    this.isMobile = false;
     this.alpha = 0;
     // Momento del último avance lógico: el dibujado interpola desde ahí.
     this.lastTickAt = 0;
@@ -227,10 +229,14 @@ export default class SnakeEngine {
   resize() {
     if (!this.canvas) return;
     const rect = this.canvas.getBoundingClientRect();
-    const cssSize = Math.max(240, Math.floor(rect.width || 400));
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.canvas.width = Math.floor(cssSize * dpr);
-    this.canvas.height = Math.floor(cssSize * dpr);
+    const cssSize = Math.max(160, Math.floor(rect.width || 400));
+    this.isMobile = window.matchMedia?.('(max-width: 760px), (pointer: coarse)').matches || false;
+    const dpr = Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.5 : 2);
+    const pixelSize = Math.floor(cssSize * dpr);
+    if (this.canvas.width !== pixelSize || this.canvas.height !== pixelSize) {
+      this.canvas.width = pixelSize;
+      this.canvas.height = pixelSize;
+    }
     this.view = { size: cssSize, dpr };
   }
 
@@ -249,7 +255,7 @@ export default class SnakeEngine {
     if (this.state === 'dying') {
       this.deathTimer -= dt;
       this.alpha = 1;
-      this.draw();
+      this.drawIfDue(t);
       if (this.deathTimer <= 0) this.finishNow();
       return;
     }
@@ -258,7 +264,7 @@ export default class SnakeEngine {
     if (this.state === 'playing' && this.levelState && this.levelState.grace) {
       this.alpha = 1;
       this.stepGrace(dt);
-      this.draw();
+      this.drawIfDue(t);
       return;
     }
 
@@ -293,7 +299,7 @@ export default class SnakeEngine {
       this.alpha = 1;
     }
 
-    this.draw();
+    this.drawIfDue(t);
 
     this.snapT += dt;
     if (this.snapT > 90) {
@@ -1511,6 +1517,13 @@ export default class SnakeEngine {
 
   applyRestItem(item) {
     return Rest.applyItem(this, item);
+  }
+
+  // Mantiene el límite de dibujo móvil en 60 FPS; la simulación sigue por ticks.
+  drawIfDue(timestamp) {
+    if (this.isMobile && timestamp - this.lastDrawAt < 1000 / 60) return;
+    this.lastDrawAt = timestamp;
+    this.draw();
   }
 
   // ---------------------------------------------------------- render

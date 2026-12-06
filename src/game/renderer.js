@@ -319,6 +319,31 @@ function drawBackground(b, L, colors) {
   }
 }
 
+
+// Fondo estático cacheado por paleta y dimensiones: evita recorrer todas las
+// casillas decorativas en cada fotograma. El derrumbe solo cambia entre pocos
+// tonos discretos, por lo que el caché se mantiene pequeño y acotado.
+const backgroundCache = new Map();
+
+function getBackground(L, colors) {
+  const key = [L.cols, L.rows, colors.bg, colors.grid, colors.wallTop].join('|');
+  const cached = backgroundCache.get(key);
+  if (cached) return cached;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = L.cols * T;
+  canvas.height = L.rows * T;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  drawBackground(ctx, L, colors);
+
+  backgroundCache.set(key, canvas);
+  if (backgroundCache.size > 12) {
+    backgroundCache.delete(backgroundCache.keys().next().value);
+  }
+  return canvas;
+}
+
 function drawWalls(b, L) {
   const wall = sprite('wall');
   for (let y = 0; y < L.rows; y += 1) {
@@ -837,7 +862,9 @@ export function draw(engine) {
   b.globalAlpha = 1;
 
   // Sin desplazamientos: la cuadrícula dibujada coincide con la lógica.
-  drawBackground(b, L, colors);
+  const background = getBackground(L, colors);
+  if (background) b.drawImage(background, 0, 0);
+  else drawBackground(b, L, colors);
   drawWalls(b, L);
   drawRestItems(b, engine);
   drawExit(b, L, base, engine.time);

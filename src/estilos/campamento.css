@@ -1,0 +1,880 @@
+/* ============================================================================
+   CAMPAMENTO CINEMATOGRÁFICO  (prefijo .pc = pantalla de campamento)
+   ----------------------------------------------------------------------------
+   Estructura (PantallaCampamento.jsx):
+
+     .pc                      raíz; atributo data-fase = fase de la secuencia
+       .pc-escenario          fondo: cielo, ruinas, braseros, brasas, viñeta
+       .pc-cabecera           monedas · título · progreso
+       .pc-escena             zona central con la serpiente sobre su plataforma
+       .pc-pie                navegación con iconos + botón JUGAR
+       .pc-hoja-fondo         hoja de sección (árbol, tienda, equipo, cofres)
+       .pc-destello/.pc-fundido  efectos de impacto y de salida
+
+   Fases (data-fase): reposo → amenaza → siseo → embestida → impacto →
+   transicion. Las reglas de más abajo ("Secuencia de JUGAR") usan ese
+   atributo para encender el resplandor, ocultar la interfaz y hacer el
+   fundido. Paleta propia de esta pantalla:
+     noche #0a0618 · piedra #3d3063 · esmeralda #4be0a8 · oro #ffc857
+     brasa #ff9a3c · sangre #a51f32 · hueso #f6e7c1
+   Tipografías (las del proyecto): «Press Start 2P» para el título y JUGAR,
+   «Pixelify Sans» para el resto.
+   ========================================================================== */
+
+.pc {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100dvh;
+  min-height: 420px;
+  overflow: hidden;
+  color: var(--ink);
+  font-family: var(--font-body);
+}
+
+.pc-solo-lectores {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---- Escenario --------------------------------------------------------------- */
+.pc-escenario {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: linear-gradient(180deg, #0a0618 0%, #170c2c 52%, #0b0714 100%);
+}
+
+.pc-fondo,
+.pc-ascuas,
+.pc-vineta,
+.pc-resplandor {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Dos capas de luz detrás de la serpiente: verde en reposo, roja al amenazar. */
+.pc-resplandor::before,
+.pc-resplandor::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transition: opacity 0.4s linear;
+}
+
+.pc-resplandor::before {
+  background: radial-gradient(ellipse 46% 40% at 50% 62%, rgba(75, 224, 168, 0.2), transparent 72%);
+}
+
+.pc-resplandor::after {
+  opacity: 0;
+  background: radial-gradient(ellipse 52% 46% at 50% 58%, rgba(255, 56, 48, 0.42), transparent 74%);
+}
+
+.pc-vineta {
+  background: radial-gradient(ellipse 80% 75% at 50% 52%, transparent 40%, rgba(2, 1, 6, 0.78) 100%);
+  transition: opacity 0.4s linear;
+}
+
+.pc-brasero {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  animation: pc-parpadeo-llama 0.6s steps(2, end) infinite;
+}
+
+.pc-brasero::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 220%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -28%);
+  background: radial-gradient(circle, rgba(255, 140, 50, 0.32), transparent 62%);
+  z-index: -1;
+}
+
+@keyframes pc-parpadeo-llama {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.18); }
+}
+
+/* ---- Cabecera ---------------------------------------------------------------- */
+.pc-cabecera {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  padding: max(14px, var(--sa-top)) clamp(12px, 3vw, 32px) 0;
+  transition: opacity 0.25s linear, transform 0.3s steps(4, end);
+}
+
+.pc-monedas {
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px 7px 10px;
+  background: rgba(8, 5, 16, 0.72);
+  border: 2px solid #4a3b6d;
+  box-shadow: 0 0 0 2px #05030a, inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.pc-monedas-valor {
+  font-family: var(--font-heading);
+  font-size: clamp(0.7rem, 1.6vw, 0.95rem);
+  color: var(--gold);
+  text-shadow: 0 2px 0 #000;
+}
+
+.pc-logo {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  line-height: 1;
+}
+
+.pc-logo-nombre {
+  font-family: var(--font-heading);
+  font-size: clamp(1.25rem, 3.4vw, 2.3rem);
+  letter-spacing: 0.14em;
+  color: #4be0a8;
+  text-shadow: 0 3px 0 #0b3a2c, 0 6px 0 #05100c, 0 0 26px rgba(75, 224, 168, 0.4);
+}
+
+.pc-logo-sub {
+  font-family: var(--font-heading);
+  font-size: clamp(0.42rem, 1.1vw, 0.68rem);
+  letter-spacing: 0.55em;
+  padding-left: 0.55em;
+  color: var(--gold);
+  text-shadow: 0 2px 0 #3d2a0c;
+}
+
+.pc-progreso {
+  justify-self: end;
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: end;
+  gap: 6px 16px;
+  text-align: right;
+}
+
+.pc-dato {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  font-size: clamp(0.78rem, 1.4vw, 0.95rem);
+  color: var(--ink-dim);
+  text-shadow: 0 1px 0 #000;
+}
+
+.pc-dato b {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.pc-cofre-meta {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 4px;
+  justify-items: end;
+}
+
+.pc-barra {
+  width: 100%;
+  min-width: 150px;
+  height: 9px;
+  background: #0b0714;
+  border: 2px solid #4a3b6d;
+  box-shadow: 0 0 0 2px #05030a;
+}
+
+.pc-barra-relleno {
+  height: 100%;
+  background: repeating-linear-gradient(90deg, #ffc857 0 6px, #d9a038 6px 8px);
+  transition: width 0.4s steps(8, end);
+}
+
+.pc-barra-texto {
+  font-size: 0.74rem;
+  color: var(--ink-dim);
+  text-shadow: 0 1px 0 #000;
+}
+
+/* ---- Escena central ---------------------------------------------------------- */
+.pc-escena {
+  position: relative;
+  z-index: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+}
+
+.pc-centro {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 4px 8px;
+  min-height: 0;
+}
+
+.pc-serpiente {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  transition: transform 0.35s steps(6, end);
+}
+
+.pc-lienzo {
+  position: relative;
+}
+
+.pc-lienzo canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  transition: filter 0.3s linear;
+}
+
+/* Proporción 52 : 18 para que los píxeles de la plataforma sean cuadrados. */
+.pc-plataforma {
+  position: absolute;
+  left: -3%;
+  top: 68%;
+  width: 106%;
+  height: 36%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* ---- Pie: navegación y JUGAR ------------------------------------------------- */
+.pc-pie {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 0 clamp(12px, 3vw, 32px) max(16px, var(--sa-bottom));
+  transition: opacity 0.25s linear, transform 0.3s steps(4, end);
+}
+
+.pc-nav {
+  display: flex;
+  gap: 8px;
+}
+
+.pc-nav-boton {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  width: 78px;
+  padding: 9px 4px 7px;
+  color: var(--ink-dim);
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  line-height: 1;
+  cursor: pointer;
+  background: linear-gradient(180deg, #281d44, #160f29);
+  border: 2px solid #4a3b6d;
+  box-shadow: 0 0 0 2px #05030a, 0 4px 0 #05030a, inset 0 2px 0 rgba(255, 255, 255, 0.07);
+  transition: transform 0.12s steps(2, end), border-color 0.12s linear, color 0.12s linear;
+}
+
+.pc-nav-boton:hover:not(:disabled) {
+  transform: translateY(-3px);
+  border-color: var(--gold-deep);
+  color: var(--ink);
+}
+
+.pc-nav-boton:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.pc-nav-boton--activo {
+  color: var(--ink);
+  border-color: var(--gold);
+  background: linear-gradient(180deg, #3a2c63, #20163a);
+}
+
+.pc-nav-boton:disabled {
+  cursor: default;
+}
+
+.pc-nav-icono {
+  position: relative;
+  display: block;
+  line-height: 0;
+}
+
+.pc-nav-aviso {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  width: 9px;
+  height: 9px;
+  background: #ff5a3c;
+  box-shadow: 0 0 0 2px #05030a;
+  animation: pc-latido 1.2s steps(2, end) infinite;
+}
+
+@keyframes pc-latido {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.35); }
+}
+
+.pc-jugar {
+  position: relative;
+  overflow: hidden;
+  flex: 0 0 auto;
+  padding: 18px clamp(28px, 5vw, 60px);
+  font-family: var(--font-heading);
+  font-size: clamp(0.95rem, 2vw, 1.3rem);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #fff0d1;
+  text-shadow: 0 3px 0 #4b0b1b;
+  cursor: pointer;
+  background: linear-gradient(180deg, #e0533f 0%, #a51f32 55%, #651326 100%);
+  border: 3px solid #16080f;
+  box-shadow:
+    inset 0 3px 0 rgba(255, 226, 184, 0.5),
+    inset 0 -6px 0 rgba(55, 5, 19, 0.7),
+    0 6px 0 #05030a,
+    0 0 30px rgba(200, 40, 55, 0.35);
+  animation: pc-pulso 2.4s steps(6, end) infinite;
+  transition: transform 0.12s steps(2, end), filter 0.15s linear;
+}
+
+.pc-jugar::before {
+  content: '▶';
+  margin-right: 0.7em;
+}
+
+.pc-jugar:hover:not(:disabled) {
+  transform: translateY(-3px);
+  filter: brightness(1.15) saturate(1.1);
+}
+
+.pc-jugar:active:not(:disabled) {
+  transform: translateY(3px);
+}
+
+.pc-jugar:disabled {
+  cursor: default;
+  animation: none;
+}
+
+@keyframes pc-pulso {
+  0%, 100% { box-shadow: inset 0 3px 0 rgba(255, 226, 184, 0.5), inset 0 -6px 0 rgba(55, 5, 19, 0.7), 0 6px 0 #05030a, 0 0 18px rgba(200, 40, 55, 0.25); }
+  50% { box-shadow: inset 0 3px 0 rgba(255, 226, 184, 0.5), inset 0 -6px 0 rgba(55, 5, 19, 0.7), 0 6px 0 #05030a, 0 0 44px rgba(235, 54, 66, 0.6); }
+}
+
+/* Foco visible para teclado. */
+.pc-nav-boton:focus-visible,
+.pc-jugar:focus-visible,
+.pc-hoja-cerrar:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* ---- Hoja de sección --------------------------------------------------------- */
+.pc-hoja-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: max(12px, var(--sa-top)) 12px max(12px, var(--sa-bottom));
+  background: rgba(5, 3, 10, 0.74);
+}
+
+.pc-hoja {
+  display: flex;
+  flex-direction: column;
+  width: min(640px, 100%);
+  max-height: min(84dvh, 640px);
+  background: linear-gradient(180deg, #211839, #130e25);
+  border: 3px solid #4a3b6d;
+  box-shadow: 0 0 0 3px #05030a, 0 20px 50px rgba(0, 0, 0, 0.65), inset 0 2px 0 rgba(255, 255, 255, 0.07);
+}
+
+.pc-hoja--ancha {
+  width: min(940px, 100%);
+  height: min(88dvh, 720px);
+  max-height: none;
+}
+
+.pc-hoja-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 2px solid #3a2e5c;
+}
+
+.pc-hoja-titulos {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.pc-hoja-titulo {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(0.62rem, 1.8vw, 0.82rem);
+  letter-spacing: 0.08em;
+  color: var(--gold);
+  text-shadow: 0 2px 0 #000;
+}
+
+.pc-hoja-descripcion {
+  margin: 5px 0 0;
+  font-size: 0.82rem;
+  color: var(--ink-dim);
+}
+
+.pc-hoja-cerrar {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  color: var(--ink);
+  cursor: pointer;
+  background: #2a1f48;
+  border: 2px solid #4a3b6d;
+  box-shadow: 0 0 0 2px #05030a;
+}
+
+.pc-hoja-cerrar:hover {
+  border-color: var(--gold);
+}
+
+.pc-hoja-cuerpo {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  overflow: auto;
+}
+
+/* El árbol ocupa todo el alto de la hoja. */
+.pc-hoja .tree-panel {
+  min-height: 0;
+}
+
+.pc-hoja .tree-canvas {
+  min-height: 330px;
+}
+
+/* ---- Secuencia de JUGAR ------------------------------------------------------- */
+/* La interfaz se aparta para dejar el plano a la serpiente. */
+.pc:not([data-fase='reposo']) .pc-cabecera {
+  opacity: 0;
+  transform: translateY(-14px);
+  pointer-events: none;
+}
+
+.pc:not([data-fase='reposo']) .pc-pie {
+  opacity: 0;
+  transform: translateY(18px);
+  pointer-events: none;
+}
+
+/* Las luces se encienden con la amenaza: rojo creciente y viñeta más cerrada. */
+.pc[data-fase='amenaza'] .pc-resplandor::after { opacity: 0.45; }
+.pc[data-fase='siseo'] .pc-resplandor::after { opacity: 0.8; }
+.pc[data-fase='embestida'] .pc-resplandor::after,
+.pc[data-fase='impacto'] .pc-resplandor::after,
+.pc[data-fase='transicion'] .pc-resplandor::after { opacity: 1; }
+
+.pc[data-fase='siseo'] .pc-lienzo canvas,
+.pc[data-fase='embestida'] .pc-lienzo canvas {
+  filter: drop-shadow(0 0 12px rgba(255, 60, 40, 0.5));
+}
+
+/* Cámara: la serpiente se acerca en la embestida y la escena tiembla al golpear. */
+.pc[data-fase='embestida'] .pc-serpiente,
+.pc[data-fase='impacto'] .pc-serpiente,
+.pc[data-fase='transicion'] .pc-serpiente {
+  transform: scale(1.06);
+}
+
+.pc[data-fase='impacto'] .pc-escena {
+  animation: pc-sacudida 0.32s steps(6, end);
+}
+
+@keyframes pc-sacudida {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-6px, 3px); }
+  40% { transform: translate(5px, -4px); }
+  60% { transform: translate(-4px, -2px); }
+  80% { transform: translate(3px, 2px); }
+}
+
+.pc-destello {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 52% 50%, #fff1d0 0%, rgba(255, 96, 62, 0.55) 45%, transparent 80%);
+}
+
+.pc[data-fase='impacto'] .pc-destello {
+  animation: pc-destello 0.32s steps(5, end) both;
+}
+
+@keyframes pc-destello {
+  0% { opacity: 0.95; }
+  100% { opacity: 0; }
+}
+
+.pc-fundido {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  opacity: 0;
+  pointer-events: none;
+  background: #05030a;
+}
+
+.pc[data-fase='transicion'] .pc-fundido {
+  opacity: 1;
+  transition: opacity 0.4s linear;
+}
+
+/* ---- Móvil vertical ------------------------------------------------------------ */
+@media (max-width: 720px) {
+  .pc {
+    min-height: 560px;
+  }
+
+  .pc-cabecera {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'monedas progreso'
+      'logo logo';
+    gap: 8px 10px;
+  }
+
+  .pc-monedas { grid-area: monedas; }
+  .pc-progreso { grid-area: progreso; }
+  .pc-logo { grid-area: logo; flex-direction: row; gap: 10px; justify-content: center; }
+  .pc-logo-sub { letter-spacing: 0.3em; padding-left: 0; }
+  .pc-barra { min-width: 0; }
+
+  .pc-pie {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+
+  .pc-nav {
+    justify-content: space-between;
+    gap: 5px;
+  }
+
+  .pc-nav-boton {
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto;
+    padding: 8px 2px 6px;
+    font-size: 0.7rem;
+  }
+
+  .pc-jugar {
+    width: 100%;
+    min-height: 58px;
+    padding: 16px 20px;
+  }
+
+  .pc-brasero { display: none; }
+}
+
+/* ---- Móvil horizontal o pantallas bajas ----------------------------------------- */
+@media (max-height: 520px) and (orientation: landscape) {
+  .pc {
+    grid-template-columns: minmax(0, 1fr) minmax(230px, 36%);
+    grid-template-rows: auto minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .pc-cabecera {
+    grid-column: 1 / -1;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: 'monedas progreso';
+    padding-top: max(8px, var(--sa-top));
+  }
+
+  .pc-logo { display: none; }
+  .pc-escena { grid-column: 1; grid-row: 2; }
+
+  .pc-pie {
+    grid-column: 2;
+    grid-row: 2;
+    flex-direction: column;
+    justify-content: center;
+    align-items: stretch;
+    gap: 12px;
+    padding-bottom: max(10px, var(--sa-bottom));
+  }
+
+  .pc-nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .pc-nav-boton { width: auto; min-width: 0; padding: 6px 2px 5px; font-size: 0.68rem; }
+  .pc-jugar { padding: 12px 16px; width: 100%; }
+  .pc-brasero { display: none; }
+}
+
+@media (max-width: 720px) {
+  .pc-hoja .tree-panel { flex-direction: column; }
+  .pc-hoja .tree-canvas { min-height: 300px; flex: 0 0 auto; }
+}
+
+/* ---- Reducir movimiento ---------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .pc *,
+  .pc *::before,
+  .pc *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .pc[data-fase='transicion'] .pc-fundido {
+    transition-duration: 0.12s !important;
+  }
+}
+
+
+/* ---- Móvil: una sola zona de scroll, paneles completos --------------------- */
+@media (max-width: 720px) {
+  .pc {
+    height: auto;
+    min-height: 100dvh;
+    grid-template-rows: auto minmax(220px, 1fr) auto;
+    overflow: visible;
+  }
+
+  .pc-cabecera {
+    padding-top: max(10px, var(--sa-top));
+  }
+
+  .pc-escena,
+  .pc-centro { min-height: 220px; }
+
+  .pc-pie {
+    padding-bottom: max(12px, var(--sa-bottom));
+  }
+
+  .pc-hoja-fondo {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    height: 100dvh;
+    overflow: hidden;
+    padding: max(8px, var(--sa-top)) 8px max(8px, var(--sa-bottom));
+    touch-action: pan-y;
+  }
+
+  .pc-hoja,
+  .pc-hoja.pc-hoja--ancha {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    width: 100%;
+    height: calc(100dvh - var(--sa-top) - var(--sa-bottom) - 16px);
+    min-height: 0;
+    max-height: none;
+    overflow: hidden;
+  }
+
+  .pc-hoja-cabecera {
+    flex: 0 0 auto;
+    min-height: 52px;
+    padding: 9px 10px;
+  }
+
+  .pc-hoja-descripcion {
+    font-size: 0.72rem;
+    line-height: 1.35;
+  }
+
+  /* El cuerpo es el único contenedor vertical desplazable de cada sección. */
+  .pc-hoja-cuerpo {
+    display: block;
+    flex: 1 1 0;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    box-sizing: border-box;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    padding: 10px;
+  }
+
+  .pc-hoja .tree-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    gap: 12px;
+  }
+
+  .pc-hoja .tree-layout {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    gap: 9px;
+  }
+
+  .pc-hoja .tree-branches {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: 6px;
+    padding: 4px 3px 9px;
+    touch-action: pan-x;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+
+  .pc-hoja .tree-branches .equip-chip {
+    flex: 0 0 auto;
+    min-height: 40px;
+    white-space: nowrap;
+  }
+
+  .pc-hoja .tree-canvas {
+    position: relative;
+    display: block;
+    flex: 0 0 360px;
+    width: 100%;
+    height: 360px;
+    min-height: 360px;
+    max-height: none;
+    overflow: hidden;
+    touch-action: pan-y;
+  }
+
+  .pc-hoja .tree-canvas .tnode {
+    width: 38px;
+    height: 38px;
+    font-size: 16px;
+  }
+
+  .pc-hoja .tree-canvas .tnode-label {
+    max-width: 76px;
+    white-space: normal;
+    text-align: center;
+    font-size: 8px;
+    line-height: 1.2;
+  }
+
+  .pc-hoja .node-panel {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    max-height: none;
+    overflow: visible;
+    gap: 8px;
+    padding: 10px;
+    box-sizing: border-box;
+  }
+
+  .pc-hoja .node-panel button {
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+
+  .pc-hoja .shop-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    min-width: 0;
+    gap: 14px;
+  }
+
+  .pc-hoja .shop-col { min-width: 0; }
+
+  .pc-hoja .shop-item {
+    display: flex;
+    flex-wrap: wrap;
+    min-width: 0;
+    min-height: 44px;
+    gap: 8px;
+  }
+
+  .pc-hoja .shop-item-name {
+    flex: 1 1 120px;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 390px) {
+  .pc-hoja .tree-canvas {
+    flex-basis: 340px;
+    height: 340px;
+    min-height: 340px;
+  }
+
+  .pc-hoja .tree-canvas .tnode {
+    width: 34px;
+    height: 34px;
+  }
+
+  .pc-hoja .shop-item { gap: 6px; }
+}
+
+@media (max-height: 650px) and (max-width: 720px) and (orientation: portrait) {
+  .pc { grid-template-rows: auto minmax(180px, 1fr) auto; }
+  .pc-escena,
+  .pc-centro { min-height: 180px; }
+  .pc-logo { gap: 6px; }
+  .pc-logo-nombre { font-size: clamp(0.9rem, 4vw, 1.35rem); }
+  .pc-pie { gap: 8px; }
+  .pc-nav-boton { padding-block: 6px 5px; }
+  .pc-jugar { min-height: 48px; padding-block: 11px; }
+}

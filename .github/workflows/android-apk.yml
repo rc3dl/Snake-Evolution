@@ -1,0 +1,71 @@
+name: Compilar APK de Android
+
+# Genera un APK de depuración instalable en cualquier teléfono Android.
+# Se ejecuta a mano (Actions → «Compilar APK de Android» → Run workflow) y en cada
+# push a main. El APK queda como artefacto de la ejecución.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+
+# Si llega otro push mientras compila, se cancela la compilación anterior.
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Instalar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm install
+
+      - name: Pruebas automáticas
+        run: npm run probar
+
+      - name: Compilar la web
+        run: npm run build
+
+      - name: Crear el proyecto Android
+        run: npx cap add android
+
+      - name: Sincronizar la web con Android
+        run: npx cap sync android
+
+      - name: Configurar Android (pantalla completa, muesca, iconos, arranque)
+        run: node scripts/configurar-android.cjs
+
+      - name: Instalar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Instalar el SDK de Android y aceptar licencias
+        uses: android-actions/setup-android@v3
+
+      - name: Compilar el APK de depuración
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Subir el APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: snake-evolution-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

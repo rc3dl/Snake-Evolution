@@ -1,26 +1,43 @@
 {
-    "compilerOptions":{
-    "baseUrl":".",
-    "paths":{ "@/*":[ "./src/*" ]
-            },
-
-  "jsx": "react-jsx",
-  "module": "esnext",
-  "moduleResolution": "bundler",
-  "lib":[
-      "esnext",
-      "dom"
-       ],
-
-  "target": "esnext",
-  "checkjs": false,
-  "skipLibCheck": true,
-  "allowSyntheticDefaultImports": true,
-  "esModuleInterop": true,
-  "resolvejsonModule": true
- },
-
- "include":[
-    "src"
-          ]
+  "name": "snake-evolution-standalone",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint . --quiet",
+    "android:init": "cap add android && node scripts/configurar-android.cjs",
+    "android:sync": "npm run build && cap sync android && node scripts/configurar-android.cjs",
+    "android:open": "cap open android",
+    "probar": "node --test pruebas/*.prueba.mjs",
+    "sprites": "python3 herramientas/generar_serpiente.py",
+    "android:iconos": "python3 herramientas/generar_iconos_android.py"
+  },
+  "dependencies": {
+    "@fontsource/pixelify-sans": "^5.3.0",
+    "@fontsource/press-start-2p": "^5.3.0",
+    "lucide-react": "^0.475.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/core": "^8.0.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.19.0",
+    "@vitejs/plugin-react": "^6.0.5",
+    "autoprefixer": "^10.4.20",
+    "eslint": "^9.19.0",
+    "eslint-plugin-react": "^7.37.4",
+    "eslint-plugin-react-hooks": "^5.0.0",
+    "eslint-plugin-unused-imports": "^4.3.0",
+    "globals": "^15.14.0",
+    "postcss": "^8.5.3",
+    "tailwindcss": "^3.4.17",
+    "tailwindcss-animate": "^1.0.7",
+    "vite": "^8.2.0",
+    "@capacitor/cli": "^8.0.0",
+    "esbuild": "^0.28.2"
+  }
 }

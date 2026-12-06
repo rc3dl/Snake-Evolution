@@ -34,7 +34,7 @@ export const CONFIG = {
   grace: { ms: 70 },
 
   // Al morir: pausa con la casilla del choque resaltada antes de los resultados.
-  death: { freezeMs: 300 },
+  death: { freezeMs: 250 },
 
   // Traza de depuración en la consola al morir.
   debug: { enabled: true },

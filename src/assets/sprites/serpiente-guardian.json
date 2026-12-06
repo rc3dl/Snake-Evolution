@@ -1,0 +1,43 @@
+{
+  "ancho": 160,
+  "alto": 160,
+  "columnas": 8,
+  "total": 37,
+  "clips": {
+    "idle": {
+      "inicio": 0,
+      "cantidad": 6,
+      "fps": 6
+    },
+    "parpadeo": {
+      "inicio": 6,
+      "cantidad": 3,
+      "fps": 16
+    },
+    "amenaza": {
+      "inicio": 9,
+      "cantidad": 5,
+      "fps": 12
+    },
+    "siseo": {
+      "inicio": 14,
+      "cantidad": 6,
+      "fps": 12
+    },
+    "cola": {
+      "inicio": 20,
+      "cantidad": 6,
+      "fps": 8
+    },
+    "ataque": {
+      "inicio": 26,
+      "cantidad": 6,
+      "fps": 16
+    },
+    "regreso": {
+      "inicio": 32,
+      "cantidad": 5,
+      "fps": 10
+    }
+  }
+}

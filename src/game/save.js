@@ -5,15 +5,15 @@ import { NODE_BY_ID, TREE, nodeMax, statLevel } from './tree';
 
 const RELIC_IDS = Object.keys(RELICS);
 
-export function slotCount(save) {
+export function numeroRanurasConsumibles(save) {
   return 2 + (statLevel(save, 'consumibleExtra') >= 1 ? 1 : 0);
 }
 
-export function amuletSlots(save) {
+export function numeroRanurasAmuleto(save) {
   return 1 + (statLevel(save, 'amuleto2') >= 1 ? 1 : 0);
 }
 
-export function defaultSave() {
+export function guardadoPorDefecto() {
   return {
     version: 3,
     coins: 0,
@@ -32,7 +32,7 @@ export function defaultSave() {
 }
 
 function sanitize(raw) {
-  const base = defaultSave();
+  const base = guardadoPorDefecto();
   if (!raw || typeof raw !== 'object') return base;
 
   const num = (v, fallback) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : fallback);
@@ -51,8 +51,8 @@ function sanitize(raw) {
   });
 
   const partial = { tree };
-  const slots = slotCount(partial);
-  const amuletCount = amuletSlots(partial);
+  const slots = numeroRanurasConsumibles(partial);
+  const amuletCount = numeroRanurasAmuleto(partial);
 
   const consumibles = { ...base.consumibles };
   if (raw.consumibles && typeof raw.consumibles === 'object') {
@@ -116,18 +116,18 @@ function sanitize(raw) {
   };
 }
 
-export function loadSave() {
+export function cargarGuardado() {
   try {
     const raw = window.localStorage.getItem(SAVE_KEY);
-    if (!raw) return defaultSave();
+    if (!raw) return guardadoPorDefecto();
     return sanitize(JSON.parse(raw));
   } catch (error) {
     console.warn('Guardado corrupto, se restablecen los valores por defecto.', error);
-    return defaultSave();
+    return guardadoPorDefecto();
   }
 }
 
-export function writeSave(save) {
+export function guardarProgreso(save) {
   try {
     window.localStorage.setItem(SAVE_KEY, JSON.stringify(save));
   } catch (error) {
@@ -135,13 +135,13 @@ export function writeSave(save) {
   }
 }
 
-export function resetSave() {
+export function reiniciarGuardado() {
   try {
     window.localStorage.removeItem(SAVE_KEY);
   } catch (error) {
     /* ignore */
   }
-  return defaultSave();
+  return guardadoPorDefecto();
 }
 
 export const SAVE_VERSION = CONFIG.version;

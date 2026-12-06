@@ -1,0 +1,338 @@
+/* ============================================================================
+   TELÉFONO  (pantallas táctiles)
+   ----------------------------------------------------------------------------
+   Reglas globales de WebView/Android y diseño de la partida sin botones.
+   La partida marca su raíz con data-tactil="true" cuando la pantalla es táctil
+   (ver components/game/GameScreen.jsx); estas reglas solo actúan entonces.
+
+   Partida en vertical:   HUD compacto arriba · tablero grande · franja de datos
+   Partida en horizontal: HUD a la izquierda · tablero · franja de datos a la derecha
+
+   Gestos (lib/gestos.js): deslizar = girar · tocar = habilidad 1 ·
+   dos dedos = habilidad 2 · mantener pulsado = pausa.
+   ========================================================================== */
+
+/* ---- Áreas seguras (muesca, barras, esquinas redondeadas) ----------------------
+   `env()` lo entiende el navegador; el WebView de Android antiguo no. Capacitor
+   publica --safe-area-inset-* en esos casos, así que se toma el mayor de los dos. */
+:root {
+  --sa-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+  --sa-right: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px));
+  --sa-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+  --sa-left: max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px));
+}
+
+/* ---- WebView: nada de zoom, selección, menú contextual ni rebote ----------- */
+html,
+body {
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+@media (pointer: coarse) {
+  body {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  /* Los controles responden al instante (sin esperar el doble toque). */
+  button,
+  a,
+  [role='button'],
+  label {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* ---- Partida: superficie de gestos ------------------------------------------ */
+.play-shell[data-tactil='true'] {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100dvh;
+  min-height: 0;
+  gap: 10px;
+  justify-content: center;
+  padding:
+    max(8px, var(--sa-top))
+    max(10px, var(--sa-right))
+    max(8px, var(--sa-bottom))
+    max(10px, var(--sa-left));
+  overflow: hidden;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.play-shell[data-tactil='true'] .play-top {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.play-shell[data-tactil='true'] .play-body {
+  flex: 0 1 auto;
+  display: flex;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  max-height: 100%;
+  min-height: 0;
+  padding: 0;
+}
+
+.play-shell[data-tactil='true'] .play-board {
+  flex: 1 1 auto;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  touch-action: none;
+}
+
+.play-shell[data-tactil='true'] .canvas-frame {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.play-shell[data-tactil='true'] .play-foot {
+  display: block;
+  flex: 0 0 auto;
+  min-height: 0;
+  padding: 0;
+}
+
+/* HUD superior más ajustado para ganar altura de tablero. */
+.play-shell[data-tactil='true'] .chip {
+  padding: 3px 7px;
+}
+
+/* ---- Franja inferior de datos (solo informativa) ------------------------------ */
+.hud-movil {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.hm-fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.hm-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 3px 9px;
+  background: #0c0919;
+  border: 2px solid #2b2350;
+  font: 700 0.86rem/1 var(--font-body);
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.hm-monedas { color: var(--gold); }
+.hm-chip-tenue { color: var(--ink-dim); }
+.hm-chip-caliente { border-color: #e4572e; color: #ffb48c; }
+.hm-mult { color: var(--crimson, #e4572e); }
+.hm-sub { opacity: 0.7; font-size: 0.74rem; }
+
+.hm-etiqueta {
+  font: 0.38rem/1 var(--font-heading);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+.hm-vacio {
+  flex: 1 1 auto;
+  align-self: center;
+  font-size: 0.78rem;
+  color: var(--ink-dim);
+}
+
+.hm-habilidad {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 5px 9px;
+  background: #0c0919;
+  border: 2px solid #2b2350;
+  opacity: 0.72;
+}
+
+.hm-habilidad-lista { opacity: 1; border-color: #4ad66d; }
+.hm-habilidad-activa { opacity: 1; border-color: var(--gold); }
+.hm-icono { font-size: 18px; line-height: 1; }
+
+.hm-habilidad-datos {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.hm-habilidad-nombre {
+  overflow: hidden;
+  font: 700 0.8rem/1.1 var(--font-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hm-habilidad-estado {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.72rem;
+  color: var(--ink-dim);
+}
+
+.hm-gesto {
+  font: 0.36rem/1.4 var(--font-heading);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.hm-barra {
+  display: block;
+  height: 4px;
+  overflow: hidden;
+  background: #08060f;
+}
+
+.hm-barra i {
+  display: block;
+  height: 100%;
+  background: #4ad66d;
+}
+
+/* ---- Guía de gestos ---------------------------------------------------------------- */
+.guia-sobre-tablero {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  bottom: 3%;
+  z-index: 6;
+  padding: 10px 12px;
+  pointer-events: none;
+  background: rgba(7, 5, 15, 0.86);
+  border: 2px solid #4a3b6d;
+  box-shadow: 0 0 0 2px #05030a;
+}
+
+.guia-gestos {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.guia-gestos li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.86rem;
+  line-height: 1.25;
+  color: var(--ink-dim);
+}
+
+.guia-gestos b { color: var(--ink); }
+
+.guia-icono {
+  flex: 0 0 38px;
+  text-align: center;
+  font: 0.7rem/1 var(--font-heading);
+  color: var(--gold);
+}
+
+.guia-gestos-compacta {
+  margin-top: 14px;
+  padding: 10px;
+  background: rgba(8, 5, 16, 0.6);
+  border: 2px solid #2b2350;
+}
+
+.guia-gestos-breve {
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 8px;
+}
+
+.guia-gestos-breve li { font-size: 0.74rem; gap: 6px; }
+.guia-gestos-breve .guia-icono { flex-basis: 30px; font-size: 0.55rem; }
+
+/* Botones de los menús: objetivo táctil cómodo (44 px). */
+.pausa-boton { min-height: 52px; }
+
+/* ---- Partida en horizontal ------------------------------------------------------------ */
+@media (orientation: landscape) and (max-height: 560px) {
+  .play-shell[data-tactil='true'] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    justify-content: stretch;
+    gap: 10px;
+    padding-block: max(6px, var(--sa-top)) max(6px, var(--sa-bottom));
+  }
+
+  .play-shell[data-tactil='true'] .play-top {
+    grid-column: 1;
+    align-self: start;
+    max-height: 100%;
+    overflow: hidden;
+  }
+
+  .play-shell[data-tactil='true'] .play-body {
+    grid-column: 2;
+    width: auto;
+    height: 100%;
+    aspect-ratio: 1 / 1;
+  }
+
+  .play-shell[data-tactil='true'] .play-foot {
+    grid-column: 3;
+    align-self: end;
+    max-height: 100%;
+    overflow: hidden;
+  }
+
+  .guia-sobre-tablero { left: 4%; right: 4%; bottom: 4%; padding: 6px 8px; }
+  .guia-gestos { gap: 4px; }
+  .guia-gestos li { font-size: 0.74rem; }
+}
+
+/* ---- Rendimiento en teléfono: sin filtros animados ni sombras con desenfoque ---- */
+@media (pointer: coarse) {
+  .pc-brasero { animation: none; }
+  .pc[data-fase='siseo'] .pc-lienzo canvas,
+  .pc[data-fase='embestida'] .pc-lienzo canvas { filter: none; }
+}
+
+/* ---- Menús: objetivos táctiles de 44 px ----------------------------------------------- */
+@media (pointer: coarse) {
+  .btn-buy,
+  .equip-chip,
+  .btn-ghost,
+  .btn-primary { min-height: 44px; }
+
+  .shop-item { min-height: 52px; }
+
+  /* Cofres: una fila por cofre en pantallas estrechas. */
+  @media (max-width: 520px) {
+    .chest-slots { grid-template-columns: 1fr; }
+    .chest-slot { min-height: 64px; }
+  }
+
+  .pc-nav-boton { min-height: 64px; }
+}
