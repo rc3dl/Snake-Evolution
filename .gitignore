@@ -11,6 +11,7 @@ android/
 
 # Clave de firma: nunca se sube
 keystore.properties
+salida-release/
 *.jks
 *.keystore
 

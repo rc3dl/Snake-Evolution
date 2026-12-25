@@ -76,6 +76,7 @@ export default function PantallaCampamento({
   alJugarSemilla,
   aviso = null,
   alCerrarAviso,
+  actualizaciones = null,
 }) {
   const [fase, setFase] = useState('reposo');
   const [rafaga, setRafaga] = useState(0);
@@ -158,6 +159,7 @@ export default function PantallaCampamento({
   const abiertos = save.chestsClaimed || [];
   const avisos = {
     arbol: affordableNodes(save).length > 0,
+    ajustes: Boolean(actualizaciones?.avisar),
     cofres:
       chestSlots(save).some((c, i) => !abiertos.includes(i) && save.maxLevel >= c.level) ||
       HITOS.some((h) => hitoListo(save, h)),
@@ -182,6 +184,21 @@ export default function PantallaCampamento({
         <div className="pc-aviso" role="status">
           <p>{aviso}</p>
           <button type="button" className="btn-ghost btn-sm" onClick={alCerrarAviso}>Entendido</button>
+        </div>
+      )}
+
+      {!aviso && !hoja && !enSecuencia && actualizaciones?.avisar && (
+        <div className="pc-aviso" role="status">
+          <p>
+            {actualizaciones.estado.nueva.obligatoria ? 'Actualización importante' : 'Hay una versión nueva'}:{' '}
+            <span className="num">{actualizaciones.estado.nueva.version}</span>
+          </p>
+          <div className="pc-aviso-botones">
+            <button type="button" className="btn-primary btn-sm" onClick={() => setSeccion('ajustes')}>Ver</button>
+            {!actualizaciones.estado.nueva.obligatoria && (
+              <button type="button" className="btn-ghost btn-sm" onClick={actualizaciones.aplazar}>Más tarde</button>
+            )}
+          </div>
         </div>
       )}
 
@@ -236,7 +253,9 @@ export default function PantallaCampamento({
               onSeed={(semilla) => empezar(() => alJugarSemilla(semilla))}
             />
           )}
-          {seccion === 'ajustes' && <PanelAjustes save={save} alCambiar={alCambiarAjustes} alImportar={alImportar} />}
+          {seccion === 'ajustes' && (
+            <PanelAjustes save={save} alCambiar={alCambiarAjustes} alImportar={alImportar} actualizaciones={actualizaciones} />
+          )}
         </HojaSeccion>
       )}
 

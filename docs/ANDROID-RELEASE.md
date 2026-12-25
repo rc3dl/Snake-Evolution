@@ -1,67 +1,58 @@
-# Primera versión firmada para Android
+# Versiones firmadas para Android
 
-Nada de esto está hecho todavía: hasta ahora solo existen APK de depuración. Todo está
-preparado para que lo hagas tú, porque la clave de firma es tuya.
+Estado: todo preparado, **falta crear la clave**. Todavía no hay ninguna versión publicada.
 
-> **La clave es irreemplazable.** Si la pierdes, nadie podrá actualizar el juego: habrá
-> que desinstalarlo y se perderá el progreso. Guarda dos copias en sitios distintos
-> (por ejemplo, un gestor de contraseñas y un USB). Nunca la subas al repositorio.
+> **La clave es irreemplazable.** Si la pierdes, nadie podrá actualizar el juego. Guarda
+> dos copias cifradas en sitios distintos y las contraseñas en un gestor. Nunca la subas
+> al repositorio ni la escribas en un chat.
 
-## 1. Crear la clave (una sola vez)
+## 1. Crear la clave y firmar con Android Studio
 
-Con Java 21 instalado, en una carpeta **fuera** del repositorio:
+1. `npm run android:sync` y después `npm run android:open`.
+2. **Build → Generate Signed Bundle / APK → APK → Next → Create new**.
+3. Guarda el `.jks` **fuera** del repositorio, con 25 años o más de validez.
+4. Elige `release` y termina. El APK queda en `android/app/release/`.
 
-```powershell
-keytool -genkeypair -v -keystore snake.jks -alias snake -keyalg RSA -keysize 4096 -validity 10000
-```
+En las siguientes versiones usa **Choose existing** con el mismo archivo.
 
-## 2. Compilar firmado en tu PC
+## 2. Preparar los archivos
 
-Crea `keystore.properties` en la raíz del proyecto (git lo ignora):
-
-```properties
-storeFile=C:/ruta/segura/snake.jks
-storePassword=…
-keyAlias=snake
-keyPassword=…
-```
+Con todo confirmado en git:
 
 ```powershell
-npm run android:sync
+npm run release:preparar -- --registrar-firma
 ```
 
-```powershell
-cd android; .\gradlew.bat assembleRelease
-```
+`--registrar-firma` solo se usa la primera vez: anota la huella pública en
+`recursos-android/firma-oficial.txt`, que hay que confirmar en git. Después se rechaza
+cualquier APK firmado con otra clave. El resultado (APK, `release-manifest.json` y
+`SHA256SUMS.txt`) queda en `salida-release/`.
 
-El APK queda en `android/app/build/outputs/apk/release/`. Sin `keystore.properties` se
-compila igual, pero sin firmar, y no se puede instalar.
+## 3. Publicar
 
-## 3. O en GitHub Actions
+Instala antes el APK y juega. Los tres archivos van en una Release de GitHub con la
+etiqueta `vX.Y.Z`, que no sea borrador ni versión preliminar.
 
-Guarda cuatro secretos (`SNAKE_KEYSTORE_BASE64`, `SNAKE_KEYSTORE_PASSWORD`,
-`SNAKE_KEY_ALIAS`, `SNAKE_KEY_PASSWORD`) y ejecuta a mano **Preparar la versión de
-producción**. Compila, firma, verifica la firma y calcula el SHA-256. No publica nada.
+## Versiones
 
-## 4. Versiones
+Cambia solo `package.json` y escribe las novedades en `docs/versiones/X.Y.Z.md`. El código
+de Android sale de ahí (1.1.1 → 10101) y siempre debe crecer.
 
-Se cambia solo en `package.json`: `npm version 1.1.1 --no-git-tag-version`. El código de
-Android sale de ahí (1.1.1 → 10101) y siempre debe crecer.
+## Cómo se actualiza el juego
 
-## 5. Antes de repartirlo
+La app lee `releases/latest/download/release-manifest.json` como mucho cada seis horas, o
+al pulsar «Buscar actualizaciones» en Ajustes. Descarga el APK, comprueba tamaño, SHA-256,
+paquete, versión y firma, y pide a Android que lo instale. Siempre confirma el jugador.
+No envía datos y sin conexión el juego funciona igual.
 
-- [ ] Instalar la 1.1.0 firmada en **dos teléfonos reales** y jugar.
-- [ ] Instalar encima una 1.1.1 firmada con la misma clave y ver que la partida sigue.
-- [ ] Guardar la huella del certificado (`apksigner verify --print-certs`).
+## Si ya tenías una copia de pruebas
 
-**Quien tenga un APK de depuración** no podrá actualizar al firmado: la firma es otra.
-Debe instalar antes un APK de depuración 1.1.0 hecho con **su misma clave**, copiar la
-partida en Ajustes, desinstalar, instalar el firmado y recuperarla. Si la clave de
-aquel APK ya no existe, ese progreso no se puede rescatar así.
+| Origen | Firma (SHA-256) | ¿Se actualiza a la oficial? |
+|---|---|---|
+| `app-debug.apk` del repositorio (1.0, código 1) | `33ddb43d…`, depuración de este PC | No |
+| APK de depuración compilado en este PC | `33ddb43d…` | No |
+| APK de GitHub Actions | No existe ninguno: la única ejecución falló | — |
 
-## Actualizador dentro de la app
-
-No está hecho, a propósito. Necesita antes una clave definitiva, un sitio público para
-los APK y decidir cómo se distribuye. El diseño (comprobar versión, tamaño, SHA-256 y
-firma, y que el sistema pida confirmación) está en la sección J.5 de la
-[auditoría](auditorias/2026-12-25-auditoria-integral.md). Sin Root ni Shizuku.
+Para no perder la partida: instala encima un APK de depuración 1.1.0 compilado en este
+mismo PC, usa Ajustes → Copiar mi partida, guárdala en una nota, desinstala, instala la
+versión oficial y recupérala.

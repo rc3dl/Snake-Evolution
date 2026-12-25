@@ -13,6 +13,7 @@
     "android:open": "cap open android",
     "probar": "node --test pruebas/*.prueba.mjs",
     "simular": "node herramientas/simular.mjs",
+    "release:preparar": "node scripts/preparar-release.cjs",
     "sprites": "python3 herramientas/generar_serpiente.py",
     "android:iconos": "python3 herramientas/generar_iconos_android.py"
   },

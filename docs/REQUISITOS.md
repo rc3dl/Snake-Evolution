@@ -13,7 +13,7 @@ contexto de la sesión y bocetos de la serpiente. Donde se contradicen manda el 
 | F5 Adaptación y retos | Hecho, sin validar con personas | Seis retos permanentes |
 | F6 Android firmado | Preparado | Falta la clave, que es del usuario ([guía](ANDROID-RELEASE.md)) |
 | F7 Audio y aspectos | Hecho | Nadie ha escuchado todavía la mezcla con altavoces reales |
-| F8 Actualizador | Pospuesto | Depende de la clave y de dónde se publique |
+| F8 Actualizador | Programado, sin publicar | Pruebas nativas correctas; falta la clave y probar el recorrido completo |
 
 ## Peticiones concretas
 

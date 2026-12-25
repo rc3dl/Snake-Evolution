@@ -5,6 +5,7 @@ import { MODOS } from '@/game/director';
 import { exportarGuardado, importarGuardado } from '@/game/save';
 import { sonar } from '@/audio/sonido';
 import { useEsTactil, vibrar } from '@/lib/movil';
+import PanelVersion from './PanelVersion';
 
 function Volumen({ icono, nombre, valor, alCambiar, alSoltar }) {
   return (
@@ -132,7 +133,7 @@ function CopiaPartida({ save, alImportar }) {
   );
 }
 
-export default function PanelAjustes({ save, alCambiar, alImportar }) {
+export default function PanelAjustes({ save, alCambiar, alImportar, actualizaciones }) {
   const a = save.ajustes;
   const tactil = useEsTactil();
   const poner = (clave) => (valor) => alCambiar({ [clave]: valor });
@@ -198,6 +199,7 @@ export default function PanelAjustes({ save, alCambiar, alImportar }) {
           />
         </section>
         <CopiaPartida save={save} alImportar={alImportar} />
+        <PanelVersion actualizaciones={actualizaciones} />
       </div>
     </div>
   );

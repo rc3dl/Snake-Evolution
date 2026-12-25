@@ -148,3 +148,10 @@
 /* Semillas: con la letra cuadrada se distinguen bien el 2, el 8, la E y la B. */
 .semilla { font-family: var(--font-heading); font-size: 0.75em; letter-spacing: 0.08em; color: var(--gold); }
 .campo-texto.semilla { font-size: 16px; }
+
+/* ---- Versión y actualizaciones ------------------------------------------- */
+.version-web { font-family: var(--font-body); font-size: 0.82rem; color: var(--ink-dim); text-align: right; }
+.version-novedades { max-height: 9.5em; overflow-y: auto; white-space: pre-line; font-family: var(--font-body); font-size: 0.9rem; line-height: 1.4; color: var(--ink); }
+.version-barra { height: 16px; padding: 2px; border: 2px solid #2b2350; background: #0b0714; }
+.version-barra i { display: block; height: 100%; background: var(--emerald); }
+.pc-aviso-botones { display: flex; flex: 0 0 auto; gap: 8px; }

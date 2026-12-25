@@ -18,7 +18,9 @@
 //   3. Recursos: icono clásico, redondo y adaptable, y pantalla de arranque
 //      lisa (de recursos-android/, generados con herramientas/generar_iconos_android.py)
 //   4. Estilos: fondo oscuro en el arranque (sin parpadeo blanco)
-//   5. build.gradle (obligatorio): versión tomada de package.json y firma de
+//   5. Actualizador (obligatorio): copia recursos-android/kotlin, activa Kotlin en
+//      Gradle, registra el plugin y añade el permiso para instalar actualizaciones.
+//   6. build.gradle (obligatorio): versión tomada de package.json y firma de
 //      la versión release, si hay clave. La clave NUNCA va en el repositorio.
 //
 // Es idempotente: se puede ejecutar varias veces. Los pasos 2 a 4 avisan si algo
@@ -132,6 +134,7 @@ const BLOQUE_JAVA = `${MARCA_INICIO}
 
     @Override
     public void onCreate(android.os.Bundle savedInstanceState) {
+        registerPlugin(com.snakeevolution.game.actualizar.ActualizadorPlugin.class);
         super.onCreate(savedInstanceState);
         configurarVentana();
         enableImmersiveMode();
@@ -236,7 +239,67 @@ function configurarEstilos() {
   console.log('Estilos: fondo oscuro de arranque aplicado.');
 }
 
-// ---- 5. Versión y firma ----------------------------------------------------------------------
+// ---- 5. Actualizador -----------------------------------------------------------------------
+const KOTLIN = '2.3.0';
+const GRADLE_KOTLIN = `// <snake-evolution-kotlin>
+apply plugin: 'org.jetbrains.kotlin.android'
+kotlin {
+    compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21 }
+}
+dependencies {
+    testImplementation 'org.json:json:20250517' // el de Android no funciona en las pruebas de PC
+}
+// </snake-evolution-kotlin>
+`;
+
+function abortar(texto) {
+  console.error(texto);
+  process.exit(1);
+}
+
+function configurarActualizador() {
+  const paquete = ['java', 'com', 'snakeevolution', 'game', 'actualizar'];
+  const copias = [
+    ['kotlin/actualizar', path.join(ANDROID, 'app', 'src', 'main', ...paquete)],
+    ['kotlin-pruebas', path.join(ANDROID, 'app', 'src', 'test', ...paquete)],
+  ];
+  for (const [origen, destino] of copias) {
+    fs.rmSync(destino, { recursive: true, force: true }); // sin restos de versiones anteriores
+    fs.cpSync(path.join(RAIZ, 'recursos-android', origen), destino, { recursive: true });
+  }
+
+  // Plugin de Kotlin en el Gradle raíz.
+  const raiz = path.join(ANDROID, 'build.gradle');
+  let gradle = fs.readFileSync(raiz, 'utf8').replace(/\n.*org\.jetbrains\.kotlin:kotlin-gradle-plugin.*/g, '');
+  const ancla = /(\n\s*classpath 'com\.android\.tools\.build:gradle:[^']+')/;
+  if (!ancla.test(gradle)) abortar('android/build.gradle no tiene la estructura esperada; no se pudo activar Kotlin.');
+  gradle = gradle.replace(ancla, `$1\n        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:${KOTLIN}'`);
+  fs.writeFileSync(raiz, gradle, 'utf8');
+
+  // Permiso y receptor de la respuesta del instalador.
+  const manifiesto = path.join(ANDROID, 'app', 'src', 'main', 'AndroidManifest.xml');
+  let xml = fs.readFileSync(manifiesto, 'utf8');
+  if (!xml.includes('<application') || !xml.includes('</application>')) abortar('AndroidManifest.xml no tiene <application>.');
+  if (!xml.includes('REQUEST_INSTALL_PACKAGES')) {
+    xml = xml.replace('<application', '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n\n    <application');
+  }
+  if (!xml.includes('ResultadoReceiver')) {
+    xml = xml.replace('</application>', '    <receiver android:name=".actualizar.ResultadoReceiver" android:exported="false" />\n    </application>');
+  }
+  fs.writeFileSync(manifiesto, xml, 'utf8');
+
+  // Solo en depuración: permite un canal de pruebas en el propio equipo (http://127.0.0.1).
+  const depuracion = path.join(ANDROID, 'app', 'src', 'debug');
+  fs.mkdirSync(depuracion, { recursive: true });
+  fs.writeFileSync(
+    path.join(depuracion, 'AndroidManifest.xml'),
+    '<?xml version="1.0" encoding="utf-8"?>\n<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n    <application android:usesCleartextTraffic="true" />\n</manifest>\n',
+    'utf8',
+  );
+  console.log('Actualizador instalado.');
+}
+
+// ---- 6. Versión y firma ----------------------------------------------------------------------
 // versionCode = mayor × 10000 + menor × 100 + parche (1.2.3 → 10203). Siempre
 // crece con la versión, que es lo que Android exige para poder actualizar.
 function leerVersion() {
@@ -282,8 +345,9 @@ function configurarGradle() {
   gradle = gradle
     .replace(/versionCode \d+/, `versionCode ${codigo}`)
     .replace(/versionName "[^"]*"/, `versionName "${version}"`)
+    .replace(/\n*\/\/ <snake-evolution-kotlin>[\s\S]*?\/\/ <\/snake-evolution-kotlin>\n/, '')
     .replace(/\n*\/\/ <snake-evolution-firma>[\s\S]*?\/\/ <\/snake-evolution-firma>\n/, '');
-  fs.writeFileSync(archivo, `${gradle.trimEnd()}\n\n${FIRMA}`, 'utf8');
+  fs.writeFileSync(archivo, `${gradle.trimEnd()}\n\n${GRADLE_KOTLIN}\n${FIRMA}`, 'utf8');
   console.log(`Versión ${version} (código ${codigo}).`);
 }
 
@@ -295,4 +359,5 @@ configurarMainActivity();
 configurarManifiesto();
 copiarRecursos();
 configurarEstilos();
+configurarActualizador();
 configurarGradle();

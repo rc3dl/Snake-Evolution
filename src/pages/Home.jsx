@@ -3,6 +3,7 @@ import { cargarConDiagnostico, copiarAntesDeSustituir, guardarProgreso } from '@
 import { movimientoReducido } from '@/game/ajustes';
 import { ajustarSonido, conectarSonido, ponerAmbiente, sonar } from '@/audio/sonido';
 import { permitirVibracion, useBotonAtras } from '@/lib/movil';
+import { useActualizaciones } from '@/lib/actualizaciones';
 import {
   alternarConsumible,
   alternarDesafio,
@@ -55,6 +56,7 @@ export default function Home() {
   const [seccionInicial, setSeccionInicial] = useState(null);
   const guardadoRef = useRef(guardado);
   const { ajustes } = guardado;
+  const actualizaciones = useActualizaciones();
 
   // Guarda en memoria y en el dispositivo; si no se puede, lo dice.
   const confirmar = useCallback((nuevo) => {
@@ -148,6 +150,7 @@ export default function Home() {
             save={guardado}
             seccionInicial={seccionInicial}
             aviso={aviso}
+            actualizaciones={actualizaciones}
             alCerrarAviso={() => setAviso(null)}
             alJugar={() => iniciarPartida()}
             alJugarReto={iniciarReto}
