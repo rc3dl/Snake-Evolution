@@ -8,3 +8,11 @@ dist/
 
 # Android / Capacitor
 android/
+
+# Clave de firma: nunca se sube
+keystore.properties
+*.jks
+*.keystore
+
+# Herramientas locales
+.claude/

@@ -33,6 +33,17 @@ let entradaPuesta = false;
 let escuchando = false;
 let sincronizacionPendiente = false;
 
+// En la app de Android no se usa el historial: el WebView se salta las entradas
+// creadas sin un toque reciente y Atrás cerraba el juego en plena partida.
+// MainActivity llama a esta función y solo sale si devuelve false.
+if (typeof window !== 'undefined' && window.PantallaAndroid) {
+  window.snakeAtras = () => {
+    if (pila.length === 0) return false;
+    pila[pila.length - 1]();
+    return true;
+  };
+}
+
 function alRetroceder() {
   if (pila.length === 0) {
     entradaPuesta = false;
@@ -46,7 +57,7 @@ function alRetroceder() {
 // Se difiere un instante para que un cambio de pantalla (se desmonta uno y se
 // monta otro en el mismo ciclo) no retire y vuelva a poner la entrada.
 function sincronizarHistorial() {
-  if (sincronizacionPendiente) return;
+  if (sincronizacionPendiente || window.snakeAtras) return;
   sincronizacionPendiente = true;
   queueMicrotask(() => {
     sincronizacionPendiente = false;
@@ -69,8 +80,7 @@ function sincronizarHistorial() {
  * acción de la app en lugar de cerrar la aplicación.
  *
  * Mientras `activo` sea true, pulsar Atrás llama a `alAtras()`. Si no hay
- * ningún manejador activo (pantalla principal), Atrás cierra la app como
- * siempre: el puente de Capacitor solo sale cuando no queda historial.
+ * ningún manejador activo (pantalla principal), Atrás sale de la app.
  */
 export function useBotonAtras(activo, alAtras) {
   const alAtrasRef = useRef(alAtras);
@@ -86,6 +96,32 @@ export function useBotonAtras(activo, alAtras) {
       sincronizarHistorial();
     };
   }, [activo]);
+}
+
+let bloqueoPantalla = null;
+let pantallaPedida = false;
+/** Evita que la pantalla se apague (solo mientras se juega). */
+export async function mantenerPantalla(si) {
+  pantallaPedida = Boolean(si);
+  try {
+    if (window.PantallaAndroid) {
+      window.PantallaAndroid.mantener(pantallaPedida);
+      return;
+    }
+    if (!pantallaPedida) {
+      const anterior = bloqueoPantalla;
+      bloqueoPantalla = null;
+      await anterior?.release();
+      return;
+    }
+    if (!navigator.wakeLock || (bloqueoPantalla && !bloqueoPantalla.released)) return;
+    const bloqueo = await navigator.wakeLock.request('screen');
+    // Mientras llegaba la respuesta pudo dejar de hacer falta.
+    if (pantallaPedida) bloqueoPantalla = bloqueo;
+    else await bloqueo.release();
+  } catch {
+    // Sin permiso o sin soporte: la pantalla se apaga como siempre.
+  }
 }
 
 let vibracionActiva = true;

@@ -1,0 +1,92 @@
+name: Preparar la versión de producción
+
+# Compila el APK de producción FIRMADO. Solo se ejecuta a mano y no publica
+# nada: deja el archivo como artefacto para probarlo antes de repartirlo.
+#
+# Necesita cuatro secretos del repositorio (Settings → Secrets → Actions):
+#   SNAKE_KEYSTORE_BASE64, SNAKE_KEYSTORE_PASSWORD, SNAKE_KEY_ALIAS, SNAKE_KEY_PASSWORD
+# Cómo crear la clave y guardarla: docs/ANDROID-RELEASE.md
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Comprobar que están los secretos de firma
+        env:
+          CLAVE: ${{ secrets.SNAKE_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$CLAVE" ]; then
+            echo "::error::Falta la clave de firma. Lee docs/ANDROID-RELEASE.md"
+            exit 1
+          fi
+
+      - name: Instalar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Lint y pruebas
+        run: npm run lint && npm run probar
+
+      - name: Compilar la web y crear el proyecto Android
+        run: |
+          npm run build
+          npx cap add android
+          npx cap sync android
+          node scripts/configurar-android.cjs
+
+      - name: Instalar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Instalar el SDK de Android y aceptar licencias
+        uses: android-actions/setup-android@v4
+
+      - name: Compilar y firmar
+        working-directory: android
+        env:
+          CLAVE: ${{ secrets.SNAKE_KEYSTORE_BASE64 }}
+          SNAKE_KEYSTORE: ${{ runner.temp }}/snake.jks
+          SNAKE_KEYSTORE_PASSWORD: ${{ secrets.SNAKE_KEYSTORE_PASSWORD }}
+          SNAKE_KEY_ALIAS: ${{ secrets.SNAKE_KEY_ALIAS }}
+          SNAKE_KEY_PASSWORD: ${{ secrets.SNAKE_KEY_PASSWORD }}
+        run: |
+          echo "$CLAVE" | base64 --decode > "$SNAKE_KEYSTORE"
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Verificar la firma y calcular la huella
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --verbose --print-certs "$APK"
+          VERSION=$(node -p "require('./package.json').version")
+          mkdir -p salida
+          cp "$APK" "salida/snake-evolution-$VERSION.apk"
+          (cd salida && sha256sum "snake-evolution-$VERSION.apk" | tee "snake-evolution-$VERSION.apk.sha256")
+
+      - name: Borrar la clave
+        if: always()
+        run: rm -f "${{ runner.temp }}/snake.jks"
+
+      - name: Guardar el APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: snake-evolution-release
+          path: salida/
+          if-no-files-found: error

@@ -9,7 +9,7 @@ import CardChoice from '@/components/game/CardChoice';
 import NoticeStrip from '@/components/game/NoticeStrip';
 import TunnelTransition from '@/components/game/TunnelTransition';
 import { PAUSA_MS, ReconocedorGestos } from '@/lib/gestos';
-import { useBotonAtras, useEsTactil, vibrar } from '@/lib/movil';
+import { mantenerPantalla, useBotonAtras, useEsTactil, vibrar } from '@/lib/movil';
 import { ponerAmbiente, ponerPeligro, sonar } from '@/audio/sonido';
 
 // Clave donde se recuerda que el jugador ya vio la guía de gestos.
@@ -153,7 +153,9 @@ export default function GameScreen({ runOptions, onFinish, onCheckpoint }) {
   }, [cercania, enPausa]);
   useEffect(() => {
     if (enPausa) sonar('pausa');
+    mantenerPantalla(!enPausa);
   }, [enPausa]);
+  useEffect(() => () => mantenerPantalla(false), []);
 
   useBotonAtras(true, () => engineRef.current?.togglePause());
 

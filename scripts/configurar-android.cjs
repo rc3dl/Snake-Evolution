@@ -8,15 +8,20 @@
 //   1. MainActivity.java  (obligatorio)
 //        - pantalla completa inmersiva (sin barras del sistema)
 //        - usa también la zona de la muesca / cámara (sin franjas negras)
-//        - pantalla siempre encendida mientras se juega
+//        - pantalla encendida solo mientras se juega (la web lo pide con
+//          window.PantallaAndroid.mantener, ver src/lib/movil.js)
 //        - WebView sin rebote al final del scroll, sin menú de pulsación larga
 //          y sin vibración del sistema (el juego usa pulsación larga para pausar)
+//        - botón y gesto Atrás: primero pregunta al juego (window.snakeAtras) y
+//          solo sale de la app desde la pantalla principal
 //   2. AndroidManifest.xml: permiso de vibración (respuesta táctil del juego)
 //   3. Recursos: icono clásico, redondo y adaptable, y pantalla de arranque
 //      lisa (de recursos-android/, generados con herramientas/generar_iconos_android.py)
 //   4. Estilos: fondo oscuro en el arranque (sin parpadeo blanco)
+//   5. build.gradle (obligatorio): versión tomada de package.json y firma de
+//      la versión release, si hay clave. La clave NUNCA va en el repositorio.
 //
-// Es idempotente: se puede ejecutar varias veces. Los pasos 2-4 avisan si algo
+// Es idempotente: se puede ejecutar varias veces. Los pasos 2 a 4 avisan si algo
 // no tiene la forma esperada, pero no detienen la compilación.
 // Uso: node scripts/configurar-android.cjs   (desde la raíz del proyecto)
 // ============================================================================
@@ -72,9 +77,19 @@ const BLOQUE_JAVA = `${MARCA_INICIO}
         }
     }
 
-    // Pantalla encendida y uso de la zona de la muesca en horizontal y vertical.
+    // Lo llama la web al empezar y al dejar de jugar.
+    public class PantallaAndroid {
+        @android.webkit.JavascriptInterface
+        public void mantener(final boolean encendida) {
+            runOnUiThread(() -> {
+                if (encendida) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            });
+        }
+    }
+
+    // Uso de la zona de la muesca en horizontal y vertical.
     private void configurarVentana() {
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             WindowManager.LayoutParams atributos = getWindow().getAttributes();
             atributos.layoutInDisplayCutoutMode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
@@ -82,6 +97,22 @@ const BLOQUE_JAVA = `${MARCA_INICIO}
                 : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
             getWindow().setAttributes(atributos);
         }
+    }
+
+    private void configurarAtras() {
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (getBridge() == null || getBridge().getWebView() == null) {
+                    moveTaskToBack(true);
+                    return;
+                }
+                getBridge().getWebView().evaluateJavascript(
+                    "Boolean(window.snakeAtras && window.snakeAtras())",
+                    atendido -> { if (!"true".equals(atendido)) moveTaskToBack(true); }
+                );
+            }
+        });
     }
 
     // El juego usa la pulsación larga para pausar: el WebView no debe mostrar
@@ -93,6 +124,7 @@ const BLOQUE_JAVA = `${MARCA_INICIO}
             vista.setLongClickable(false);
             vista.setHapticFeedbackEnabled(false);
             vista.setOnLongClickListener(v -> true);
+            vista.addJavascriptInterface(new PantallaAndroid(), "PantallaAndroid");
         } catch (Exception e) {
             // Sin puente todavía: no es grave.
         }
@@ -104,6 +136,7 @@ const BLOQUE_JAVA = `${MARCA_INICIO}
         configurarVentana();
         enableImmersiveMode();
         configurarWebView();
+        configurarAtras();
     }
 
     @Override
@@ -203,6 +236,57 @@ function configurarEstilos() {
   console.log('Estilos: fondo oscuro de arranque aplicado.');
 }
 
+// ---- 5. Versión y firma ----------------------------------------------------------------------
+// versionCode = mayor × 10000 + menor × 100 + parche (1.2.3 → 10203). Siempre
+// crece con la versión, que es lo que Android exige para poder actualizar.
+function leerVersion() {
+  const { version } = JSON.parse(fs.readFileSync(path.join(RAIZ, 'package.json'), 'utf8'));
+  const partes = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
+  if (!partes) throw new Error(`La versión «${version}» de package.json debe tener la forma 1.2.3`);
+  const [mayor, menor, parche] = partes.slice(1).map(Number);
+  if (menor > 99 || parche > 99) throw new Error('Los dos últimos números de la versión no pueden pasar de 99');
+  return { version, codigo: mayor * 10000 + menor * 100 + parche };
+}
+
+// Los datos de la clave se leen al compilar: de variables de entorno (CI) o de
+// keystore.properties en la raíz (ignorado por git). Sin ellos, la versión
+// release se compila sin firmar.
+const FIRMA = `// <snake-evolution-firma>
+def snakeFirma = new Properties()
+def snakeArchivoFirma = rootProject.file('../keystore.properties')
+if (snakeArchivoFirma.exists()) snakeArchivoFirma.withInputStream { snakeFirma.load(it) }
+def snakeDato = { clave, entorno -> System.getenv(entorno) ?: snakeFirma.getProperty(clave) }
+def snakeAlmacen = snakeDato('storeFile', 'SNAKE_KEYSTORE')
+if (snakeAlmacen) {
+    android.signingConfigs {
+        snake {
+            storeFile file(snakeAlmacen)
+            storePassword snakeDato('storePassword', 'SNAKE_KEYSTORE_PASSWORD')
+            keyAlias snakeDato('keyAlias', 'SNAKE_KEY_ALIAS')
+            keyPassword snakeDato('keyPassword', 'SNAKE_KEY_PASSWORD')
+        }
+    }
+    android.buildTypes.release.signingConfig android.signingConfigs.snake
+}
+// </snake-evolution-firma>
+`;
+
+function configurarGradle() {
+  const archivo = path.join(ANDROID, 'app', 'build.gradle');
+  const { version, codigo } = leerVersion();
+  let gradle = fs.readFileSync(archivo, 'utf8');
+  if (!/versionCode \d+/.test(gradle) || !/versionName "[^"]*"/.test(gradle)) {
+    console.error('app/build.gradle no tiene la estructura esperada; no se pudo poner la versión.');
+    process.exit(1);
+  }
+  gradle = gradle
+    .replace(/versionCode \d+/, `versionCode ${codigo}`)
+    .replace(/versionName "[^"]*"/, `versionName "${version}"`)
+    .replace(/\n*\/\/ <snake-evolution-firma>[\s\S]*?\/\/ <\/snake-evolution-firma>\n/, '');
+  fs.writeFileSync(archivo, `${gradle.trimEnd()}\n\n${FIRMA}`, 'utf8');
+  console.log(`Versión ${version} (código ${codigo}).`);
+}
+
 if (!fs.existsSync(ANDROID)) {
   console.error('No existe la carpeta android. Ejecuta primero: npm run android:init');
   process.exit(1);
@@ -211,3 +295,4 @@ configurarMainActivity();
 configurarManifiesto();
 copiarRecursos();
 configurarEstilos();
+configurarGradle();
