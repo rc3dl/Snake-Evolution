@@ -1,13 +1,15 @@
 import React from 'react';
+import IconoPixel from '@/components/ui/IconoPixel';
 
 // Ficha de un objeto del campamento: nombre, qué hace (siempre visible, también
 // en el teléfono) y su acción o estado a la derecha.
 //
 // Con `alPulsar` toda la ficha es un botón que se puede marcar (equipar).
-export default function FichaObjeto({ icono, nombre, detalle, descripcion, marcada, deshabilitada, alPulsar, children }) {
+export default function FichaObjeto({ icono, muestra, nombre, detalle, descripcion, marcada, deshabilitada, alPulsar, children }) {
   const contenido = (
     <>
-      {icono && <span className="ficha-icono" aria-hidden="true">{icono}</span>}
+      {muestra}
+      {icono && <IconoPixel nombre={icono} px={2} />}
       <span className="ficha-texto">
         <span className="ficha-nombre">
           {nombre}

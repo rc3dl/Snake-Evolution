@@ -4,6 +4,8 @@ import { ControladorAnimacion } from '@/animacion/controladorAnimacion';
 import { SecuenciaJugar } from '@/animacion/secuenciaJugar';
 import { affordableNodes } from '@/game/tree';
 import { chestSlots } from '@/game/chests';
+import { HITOS, hitoListo } from '@/game/hitos';
+import { movimientoReducido } from '@/game/ajustes';
 import { useBotonAtras } from '@/lib/movil';
 import EscenarioCampamento, { PlataformaPiedra } from './EscenarioCampamento';
 import SerpienteGuardian from './SerpienteGuardian';
@@ -14,6 +16,8 @@ import CampShop from './CampShop';
 import EquipmentPanel from './EquipmentPanel';
 import ChestSlots from './ChestSlots';
 import SkillTreePanel from './SkillTreePanel';
+import PanelRetos from './PanelRetos';
+import PanelAjustes from './PanelAjustes';
 
 // Secciones que se abren en una hoja sobre el campamento.
 const SECCIONES = {
@@ -24,14 +28,16 @@ const SECCIONES = {
     descripcion: 'Valor, control, movimiento, supervivencia, fortuna y comercio.',
     ancha: true,
   },
-  tienda: { etiqueta: 'Tienda', icono: 'tienda', titulo: 'Tienda', descripcion: 'Compra amuletos y consumibles con tus monedas.' },
+  tienda: { etiqueta: 'Tienda', icono: 'tienda', titulo: 'Tienda', descripcion: 'Amuletos, consumibles y aspectos.' },
   equipo: { etiqueta: 'Equipo', icono: 'equipo', titulo: 'Equipo', descripcion: 'Elige lo que llevas a la próxima partida.' },
   cofres: {
-    etiqueta: 'Cofres',
+    etiqueta: 'Premios',
     icono: 'cofres',
-    titulo: 'Cofres',
-    descripcion: 'Se abren al alcanzar el nivel indicado y dan monedas y una reliquia.',
+    titulo: 'Premios',
+    descripcion: 'Cofres por nivel e hitos permanentes. Dan monedas y reliquias.',
   },
+  retos: { etiqueta: 'Retos', icono: 'retos', titulo: 'Retos', descripcion: 'Caminos fijos y partidas con semilla.' },
+  ajustes: { etiqueta: 'Ajustes', icono: 'ajustes', titulo: 'Ajustes' },
 };
 
 // Botones que cambian de pantalla en lugar de abrir una hoja.
@@ -40,13 +46,7 @@ const ENLACES = {
   ayuda: { etiqueta: 'Ayuda', icono: 'ayuda' },
 };
 
-const ORDEN_NAVEGACION = ['arbol', 'tienda', 'equipo', 'cofres', 'registro', 'ayuda'];
-
-function prefiereMenosMovimiento() {
-  return typeof window !== 'undefined' && window.matchMedia
-    ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    : false;
-}
+const ORDEN_NAVEGACION = ['arbol', 'tienda', 'equipo', 'cofres', 'retos', 'registro', 'ayuda', 'ajustes'];
 
 // Campamento: escena central con la serpiente guardián, cabecera con monedas
 // y progreso, barra de navegación con iconos y el botón JUGAR.
@@ -68,16 +68,25 @@ export default function PantallaCampamento({
   alAlternarReliquia,
   alAlternarDesafio,
   alReclamarCofre,
+  alReclamarHito,
+  alElegirAspecto,
+  alCambiarAjustes,
+  alImportar,
+  alJugarReto,
+  alJugarSemilla,
+  aviso = null,
+  alCerrarAviso,
 }) {
   const [fase, setFase] = useState('reposo');
   const [rafaga, setRafaga] = useState(0);
   const [seccion, setSeccion] = useState(seccionInicial);
-  const [reducirMovimiento] = useState(prefiereMenosMovimiento);
+  const reducirMovimiento = movimientoReducido(save.ajustes);
 
   // La función de fin siempre llama a la versión más reciente de `alJugar`.
   const alJugarRef = useRef(alJugar);
   alJugarRef.current = alJugar;
   const secuenciaRef = useRef(null);
+  const alTerminarRef = useRef(null);
 
   const controlador = useMemo(
     () =>
@@ -95,18 +104,20 @@ export default function PantallaCampamento({
           setFase(nuevaFase);
           if (nuevaFase === 'impacto') setRafaga((n) => n + 1);
         },
-        alTerminar: () => alJugarRef.current(),
+        alTerminar: () => (alTerminarRef.current || alJugarRef.current)(),
       }),
     [controlador],
   );
   secuenciaRef.current = secuencia;
 
   useEffect(() => {
-    if (reducirMovimiento) controlador.pausar(true);
+    controlador.pausar(reducirMovimiento);
     return () => secuencia.cancelar();
   }, [controlador, secuencia, reducirMovimiento]);
 
-  const empezar = useCallback(() => {
+  // Lo que se juega al acabar la secuencia: partida normal, reto o semilla.
+  const empezar = useCallback((jugar) => {
+    alTerminarRef.current = typeof jugar === 'function' ? jugar : null;
     setSeccion(null);
     secuencia.iniciar({ reducirMovimiento });
   }, [secuencia, reducirMovimiento]);
@@ -147,7 +158,9 @@ export default function PantallaCampamento({
   const abiertos = save.chestsClaimed || [];
   const avisos = {
     arbol: affordableNodes(save).length > 0,
-    cofres: chestSlots(save).some((c, i) => !abiertos.includes(i) && save.maxLevel >= c.level),
+    cofres:
+      chestSlots(save).some((c, i) => !abiertos.includes(i) && save.maxLevel >= c.level) ||
+      HITOS.some((h) => hitoListo(save, h)),
   };
   const elementos = ORDEN_NAVEGACION.map((id) => {
     const datos = SECCIONES[id] || ENLACES[id];
@@ -165,6 +178,13 @@ export default function PantallaCampamento({
         <BarraEstado save={save} />
       </header>
 
+      {aviso && (
+        <div className="pc-aviso" role="status">
+          <p>{aviso}</p>
+          <button type="button" className="btn-ghost btn-sm" onClick={alCerrarAviso}>Entendido</button>
+        </div>
+      )}
+
       <main className="pc-escena">
         <div className="pc-centro">
           <SerpienteGuardian controlador={controlador} alCuadro={(dt) => secuencia.actualizar(dt)}>
@@ -175,7 +195,7 @@ export default function PantallaCampamento({
 
       <footer className="pc-pie">
         <BarraNavegacion elementos={elementos} activo={seccion} deshabilitado={enSecuencia} alElegir={elegirSeccion} />
-        <button type="button" className="pc-jugar" onClick={empezar} disabled={enSecuencia}>
+        <button type="button" className="pc-jugar" onClick={() => empezar()} disabled={enSecuencia}>
           Jugar
         </button>
       </footer>
@@ -190,7 +210,12 @@ export default function PantallaCampamento({
         >
           {seccion === 'arbol' && <SkillTreePanel save={save} onBuy={alComprarNodo} />}
           {seccion === 'tienda' && (
-            <CampShop save={save} onBuyAmulet={alComprarAmuleto} onBuyConsumible={alComprarConsumible} />
+            <CampShop
+              save={save}
+              onBuyAmulet={alComprarAmuleto}
+              onBuyConsumible={alComprarConsumible}
+              onChooseSkin={alElegirAspecto}
+            />
           )}
           {seccion === 'equipo' && (
             <EquipmentPanel
@@ -201,7 +226,17 @@ export default function PantallaCampamento({
               onToggleChallenge={alAlternarDesafio}
             />
           )}
-          {seccion === 'cofres' && <ChestSlots save={save} onClaim={alReclamarCofre} />}
+          {seccion === 'cofres' && (
+            <ChestSlots save={save} onClaim={alReclamarCofre} onClaimMilestone={alReclamarHito} />
+          )}
+          {seccion === 'retos' && (
+            <PanelRetos
+              save={save}
+              onChallenge={(id) => empezar(() => alJugarReto(id))}
+              onSeed={(semilla) => empezar(() => alJugarSemilla(semilla))}
+            />
+          )}
+          {seccion === 'ajustes' && <PanelAjustes save={save} alCambiar={alCambiarAjustes} alImportar={alImportar} />}
         </HojaSeccion>
       )}
 

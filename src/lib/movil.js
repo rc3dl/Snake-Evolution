@@ -88,8 +88,15 @@ export function useBotonAtras(activo, alAtras) {
   }, [activo]);
 }
 
+let vibracionActiva = true;
+/** Ajuste del jugador: activa o quita la vibración en todo el juego. */
+export function permitirVibracion(si) {
+  vibracionActiva = Boolean(si);
+}
+
 /** Vibración corta (si el dispositivo la tiene). `patron` en ms o lista de ms. */
 export function vibrar(patron = 8) {
+  if (!vibracionActiva) return;
   try {
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate(patron);
   } catch {

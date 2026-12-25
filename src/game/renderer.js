@@ -13,6 +13,9 @@
 // 3. Los textos (números flotantes y precios) se escriben encima, ya al tamaño
 //    real, para que se lean bien.
 
+import { ASPECTO_INICIAL, coloresDe } from './aspectos';
+import { ICONOS_JUEGO, PALETA_JUEGO } from '@/components/ui/iconosJuego';
+
 const T = 16; // píxeles del búfer por casilla
 
 // ---------------------------------------------------------------- paletas
@@ -141,9 +144,6 @@ const ART = {
 };
 
 const PAL = {
-  head: { S: '#1b5c33', s: '#4ad66d', W: '#ffffff', b: '#0b0819' },
-  body: { S: '#1b5c33', s: '#3ec162', h: '#8ef0a6' },
-  tail: { S: '#1b5c33', s: '#39b25b' },
   apple: { g: '#2a7f45', r: '#e4572e', h: '#ff8f6a', H: '#ffd6c2', R: '#8f2b12' },
   appleGold: { g: '#2a7f45', r: '#ffc857', h: '#fff0bf', H: '#ffffff', R: '#b8791b' },
   crystal: { c: '#2a8f9e', C: '#5ad1e6', w: '#eafcff' },
@@ -156,19 +156,16 @@ const PAL = {
 
 const FLASH = '#f6e7c1';
 
-function flashOf(palette) {
-  const out = {};
-  Object.keys(palette).forEach((k) => {
-    out[k] = FLASH;
-  });
-  return out;
+// Paleta de cada parte de la serpiente según el aspecto elegido.
+function paletaSerpiente(parte, aspecto) {
+  const c = coloresDe(aspecto);
+  if (parte === 'head') return { S: c.contorno, s: c.cabeza, W: '#ffffff', b: '#0b0819' };
+  if (parte === 'body') return { S: c.contorno, s: c.cuerpo, h: c.brillo };
+  return { S: c.contorno, s: c.cola };
 }
 
 // Qué dibujo y qué paleta usa cada variante.
 const SPRITE_SETS = {
-  head: ['head', PAL.head],
-  body: ['body', PAL.body],
-  tail: ['tail', PAL.tail],
   apple: ['apple', PAL.apple],
   appleGold: ['apple', PAL.appleGold],
   crystal: ['crystal', PAL.crystal],
@@ -177,10 +174,6 @@ const SPRITE_SETS = {
   crate: ['wall', PAL.crate],
   sweep: ['wall', PAL.sweep],
   mover: ['mover', PAL.mover],
-  // Destello al absorber un golpe: mismo dibujo, todo en un solo color.
-  headFlash: ['head', flashOf(PAL.head)],
-  bodyFlash: ['body', flashOf(PAL.body)],
-  tailFlash: ['tail', flashOf(PAL.tail)],
 };
 
 const spriteCache = new Map();
@@ -189,7 +182,27 @@ function sprite(name) {
   const cached = spriteCache.get(name);
   if (cached) return cached;
   const [artName, palette] = SPRITE_SETS[name];
-  const art = ART[artName];
+  return crearSprite(name, ART[artName], palette);
+}
+
+// Parte de la serpiente con su aspecto. `destello`: al absorber un golpe, el
+// mismo dibujo en un solo color.
+function spriteSerpiente(parte, aspecto, destello) {
+  const clave = `${parte}:${destello ? 'destello' : aspecto}`;
+  const cached = spriteCache.get(clave);
+  if (cached) return cached;
+  const paleta = paletaSerpiente(parte, aspecto);
+  if (destello) Object.keys(paleta).forEach((k) => { paleta[k] = FLASH; });
+  return crearSprite(clave, ART[parte], paleta);
+}
+
+/** Icono pixel de la interfaz, para dibujarlo en el tablero. */
+function spriteIcono(nombre) {
+  const clave = `icono:${nombre}`;
+  return spriteCache.get(clave) || crearSprite(clave, ICONOS_JUEGO[nombre], PALETA_JUEGO);
+}
+
+function crearSprite(clave, art, palette) {
   const px = T / art.length; // 2 px del búfer por píxel de arte
   const canvas = document.createElement('canvas');
   canvas.width = art[0].length * px;
@@ -203,7 +216,7 @@ function sprite(name) {
       cx.fillRect(x * px, y * px, px, px);
     });
   });
-  spriteCache.set(name, canvas);
+  spriteCache.set(clave, canvas);
   return canvas;
 }
 
@@ -534,11 +547,11 @@ function drawExit(b, L, pal, time) {
   } else {
     b.fillStyle = '#05040c';
     b.fillRect(px + 1, py + 1, T - 2, T - 2);
-    b.globalAlpha = 0.25;
+    b.globalAlpha = 0.45;
     b.drawImage(sprite('portal'), px, py);
-    b.globalAlpha = 0.55;
+    b.globalAlpha = 0.95;
     b.setLineDash([2, 2]);
-    b.strokeStyle = '#b9aec9';
+    b.strokeStyle = '#f6e7c1';
     b.lineWidth = 1;
     b.strokeRect(px + 1.5, py + 1.5, T - 3, T - 3);
     b.setLineDash([]);
@@ -632,7 +645,8 @@ function drawSnake(b, engine) {
   const shield = engine.run.shieldUses > 0;
   const flashing = L.shieldFlash > 0;
   const boost = L.effects.impulso > 0;
-  const sfx = flashing ? 'Flash' : '';
+  const aspecto = engine.options.aspecto || ASPECTO_INICIAL;
+  const colores = coloresDe(aspecto);
   const time = engine.time;
 
   const px = pos.map((p) => ({ x: Math.round(p.x * T), y: Math.round(p.y * T) }));
@@ -662,12 +676,12 @@ function drawSnake(b, engine) {
       );
     }
   };
-  spine(9, flashing ? FLASH : '#1b5c33');
-  spine(5, flashing ? FLASH : '#3ec162');
+  spine(9, flashing ? FLASH : colores.contorno);
+  spine(5, flashing ? FLASH : colores.cuerpo);
 
   for (let i = total - 1; i >= 1; i -= 1) {
     const isTail = i === total - 1;
-    b.drawImage(sprite(`${isTail ? 'tail' : 'body'}${sfx}`), px[i].x, px[i].y);
+    b.drawImage(spriteSerpiente(isTail ? 'tail' : 'body', aspecto, flashing), px[i].x, px[i].y);
   }
 
   const head = px[0];
@@ -679,7 +693,7 @@ function drawSnake(b, engine) {
   b.save();
   b.translate(head.x + 8, head.y + 8);
   b.rotate(angle);
-  b.drawImage(sprite(`head${sfx}`), -8, -8);
+  b.drawImage(spriteSerpiente('head', aspecto, flashing), -8, -8);
   b.restore();
 
   // Aura de escudo
@@ -752,7 +766,8 @@ function drawRestItems(b, engine) {
     b.fillRect(px + 1, py + 1, T - 2, T - 2);
     b.strokeStyle = it.bought ? '#3d3468' : affordable ? '#4ad66d' : '#c8892b';
     b.lineWidth = 2;
-    b.strokeRect(px + 2, py + 2, T - 4, T - 4);
+    b.strokeRect(px + 1, py + 1, T - 2, T - 2);
+    b.drawImage(spriteIcono(`descanso-${it.id}`), px, py);
     b.globalAlpha = 1;
   });
 }
@@ -790,7 +805,7 @@ function drawVignette(b, L) {
 // ---------------------------------------------------------------- textos
 // Se escriben sobre el lienzo real (no sobre el búfer) para que se lean nítidos.
 const FONT_PIXEL = '"Press Start 2P", ui-monospace, monospace';
-const FONT_BODY = '"Pixelify Sans", ui-sans-serif, system-ui, sans-serif';
+const FONT_BODY = 'Cifras, "Pixelify Sans", ui-sans-serif, system-ui, sans-serif';
 
 function hardText(ctx, text, x, y, color) {
   ctx.fillStyle = '#000';
@@ -826,14 +841,14 @@ function drawRestLabels(ctx, engine, cell) {
     const affordable = coins >= it.price;
     ctx.save();
     ctx.textAlign = 'center';
-    ctx.font = `700 ${Math.max(8, Math.round(cell * 0.3))}px ${FONT_BODY}`;
-    hardText(ctx, it.name.slice(0, 5), Math.round(px + cell / 2), Math.round(py + cell * 0.45), '#f6e7c1');
-    ctx.font = `700 ${Math.max(9, Math.round(cell * 0.34))}px ${FONT_BODY}`;
+    // Nombre encima de la casilla y precio debajo: el icono queda a la vista.
+    ctx.font = `700 ${Math.max(11, Math.round(cell * 0.5))}px ${FONT_BODY}`;
+    hardText(ctx, it.name, Math.round(px + cell / 2), Math.round(py - cell * 0.25), '#f6e7c1');
     hardText(
       ctx,
       `${it.price}`,
       Math.round(px + cell / 2),
-      Math.round(py + cell * 0.8),
+      Math.round(py + cell * 1.6),
       affordable ? '#4ad66d' : '#ffc857',
     );
     ctx.restore();
@@ -867,14 +882,16 @@ export function draw(engine) {
   else drawBackground(b, L, colors);
   drawWalls(b, L);
   drawRestItems(b, engine);
-  drawExit(b, L, base, engine.time);
+  // Movimiento reducido: los adornos se quedan quietos.
+  const adorno = engine.options.reducirMovimiento ? 0 : engine.time;
+  drawExit(b, L, base, adorno);
   drawTemps(b, L, engine.time);
   drawSweep(b, L, engine.time);
   drawHazard(b, engine, base);
   drawForecast(b, engine, base);
   drawMovers(b, L, engine.time);
-  drawApples(b, engine, engine.time);
-  drawRadar(b, engine, engine.time);
+  drawApples(b, engine, adorno);
+  drawRadar(b, engine, adorno);
   if (engine.state !== 'transition') drawSnake(b, engine);
   drawVignette(b, L);
   drawDeath(b, engine);

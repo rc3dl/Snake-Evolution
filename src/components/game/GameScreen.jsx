@@ -10,6 +10,7 @@ import NoticeStrip from '@/components/game/NoticeStrip';
 import TunnelTransition from '@/components/game/TunnelTransition';
 import { PAUSA_MS, ReconocedorGestos } from '@/lib/gestos';
 import { useBotonAtras, useEsTactil, vibrar } from '@/lib/movil';
+import { ponerAmbiente, ponerPeligro, sonar } from '@/audio/sonido';
 
 // Clave donde se recuerda que el jugador ya vio la guía de gestos.
 const CLAVE_GUIA = 'snake_evolution_guia_gestos_v1';
@@ -29,12 +30,14 @@ function guiaYaVista() {
 //    de gestos (ver lib/gestos.js): deslizar gira, tocar usa la primera
 //    habilidad, tocar con dos dedos la segunda y mantener pulsado pausa.
 //    El botón Atrás de Android y salir de la app también pausan.
-export default function GameScreen({ runOptions, onFinish }) {
+export default function GameScreen({ runOptions, onFinish, onCheckpoint }) {
   const canvasRef = useRef(null);
   const boardRef = useRef(null);
   const engineRef = useRef(null);
   const finishRef = useRef(onFinish);
   finishRef.current = onFinish;
+  const avanceRef = useRef(onCheckpoint);
+  avanceRef.current = onCheckpoint;
 
   const tactil = useEsTactil();
   const [snap, setSnap] = useState(null);
@@ -75,6 +78,8 @@ export default function GameScreen({ runOptions, onFinish }) {
         finishRef.current(res);
       },
       onTransition: (data) => setTunnel(data),
+      onCheckpoint: (avance) => avanceRef.current?.(avance),
+      onSonido: sonar,
     });
     engineRef.current = engine;
     engine.resize();
@@ -135,6 +140,21 @@ export default function GameScreen({ runOptions, onFinish }) {
     };
   }, []);
 
+  // Música según el lugar, y más tensa cuanto más cerca está el derrumbe.
+  const enDescanso = Boolean(snap?.rest);
+  const zona = snap?.zone;
+  const cercania = snap?.hazard ? Math.max(0, 1 - snap.hazard.rowsToSnake / 6) : 0;
+  const enPausa = snap?.state === 'paused';
+  useEffect(() => {
+    if (zona) ponerAmbiente(enDescanso ? 'descanso' : zona === 'cave' ? 'cueva' : 'pradera');
+  }, [zona, enDescanso]);
+  useEffect(() => {
+    ponerPeligro(enPausa ? 0 : cercania);
+  }, [cercania, enPausa]);
+  useEffect(() => {
+    if (enPausa) sonar('pausa');
+  }, [enPausa]);
+
   useBotonAtras(true, () => engineRef.current?.togglePause());
 
   const choose = (id) => {
@@ -170,6 +190,7 @@ export default function GameScreen({ runOptions, onFinish }) {
   // El reconocedor se crea una vez; sus acciones leen siempre el estado actual.
   if (!reconocedor.current) {
     reconocedor.current = new ReconocedorGestos({
+      umbral: runOptions.sensibilidad,
       alGiro: (dir) => {
         if (!gestoDisponible()) return;
         moveDirection(dir);
@@ -297,6 +318,8 @@ export default function GameScreen({ runOptions, onFinish }) {
                 from={tunnel.from}
                 to={tunnel.to}
                 count={Math.min(14, Math.max(6, tunnel.segments))}
+                duration={runOptions.reducirMovimiento ? 350 : 1200}
+                aspecto={runOptions.aspecto}
                 onDone={endTunnel}
               />
             )}
@@ -322,7 +345,7 @@ export default function GameScreen({ runOptions, onFinish }) {
           <button type="button" className="btn-ghost btn-sm" onClick={() => engineRef.current?.quit()}>
             Abandonar
           </button>
-          <span className="label-pixel text-[0.4rem] text-dim/60">
+          <span className="label-pixel text-[0.5rem] text-dim/60">
             flechas / wasd · espacio y e habilidades · esc pausa
           </span>
         </div>
@@ -339,6 +362,11 @@ export default function GameScreen({ runOptions, onFinish }) {
             <p className="mt-3 font-body text-[0.85rem] text-dim">
               Todo está detenido, también el derrumbe.
             </p>
+            {snap.seed && (
+              <p className="mt-2 font-body text-[0.85rem] text-dim">
+                Semilla <span className="semilla">{snap.seed}</span>
+              </p>
+            )}
             {tactil && <GuiaGestos compacta />}
             <div className="mt-5 flex flex-col gap-2">
               <button type="button" className="btn-primary pausa-boton" onClick={() => engineRef.current?.resume()}>

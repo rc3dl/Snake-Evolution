@@ -35,11 +35,11 @@ export default function EquipmentPanel({
   const misReliquias = Object.values(RELICS).filter((r) => (save.relics || []).includes(r.id));
 
   // Con todas las ranuras llenas solo se puede quitar algo.
-  const fichas = (lista, puestas, maximo, alPulsar, detalle = () => null) =>
+  const fichas = (tipo, lista, puestas, maximo, alPulsar, detalle = () => null) =>
     lista.map((o) => (
       <FichaObjeto
         key={o.id}
-        icono={o.icon}
+        icono={`${tipo}-${o.id}`}
         nombre={o.name}
         detalle={detalle(o)}
         descripcion={o.desc}
@@ -55,7 +55,7 @@ export default function EquipmentPanel({
     <div className="fichas-columnas">
       <div className="fichas-pila">
         <Grupo titulo={maxAmuletos > 1 ? 'Amuletos' : 'Amuleto'} usadas={amuletos.length} total={maxAmuletos}>
-          {fichas(misAmuletos, amuletos, maxAmuletos, onSelectAmulet)}
+          {fichas('amuleto', misAmuletos, amuletos, maxAmuletos, onSelectAmulet)}
         </Grupo>
         <Grupo
           titulo="Consumibles"
@@ -63,7 +63,7 @@ export default function EquipmentPanel({
           total={maxConsumibles}
           vacio={misConsumibles.length === 0 && 'Se compran en la tienda y se gastan al empezar la partida.'}
         >
-          {fichas(misConsumibles, consumibles, maxConsumibles, onToggleConsumible, (c) => `×${save.consumibles[c.id]}`)}
+          {fichas('consumible', misConsumibles, consumibles, maxConsumibles, onToggleConsumible, (c) => `×${save.consumibles[c.id]}`)}
         </Grupo>
       </div>
 
@@ -72,15 +72,16 @@ export default function EquipmentPanel({
           titulo="Reliquias"
           usadas={reliquias.length}
           total={maxReliquias}
-          vacio={misReliquias.length === 0 && 'Se consiguen abriendo cofres.'}
+          vacio={misReliquias.length === 0 && 'Se consiguen con cofres e hitos, en Premios.'}
         >
-          {fichas(misReliquias, reliquias, maxReliquias, onToggleRelic)}
+          {fichas('reliquia', misReliquias, reliquias, maxReliquias, onToggleRelic)}
         </Grupo>
         <section className="fichas">
           <h3 className="section-title">Arena</h3>
           <FichaObjeto
+            icono="arena"
             nombre="Tablero de 16 × 16"
-            descripcion="Menos espacio y monedas ×1,5"
+            descripcion="Menos espacio, derrumbe más rápido y monedas ×1,5"
             marcada={save.loadout.challenge}
             alPulsar={onToggleChallenge}
           >

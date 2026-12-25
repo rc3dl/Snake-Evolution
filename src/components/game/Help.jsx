@@ -8,7 +8,7 @@ const BLOCKS = [
   },
   {
     title: 'Longitud y valor',
-    text: 'Tu valor es la longitud multiplicada por lo que vale cada segmento. Cada nivel sube lo que vale un segmento, y las cartas de valor lo multiplican: con buenas cartas necesitas menos cuerpo para abrir la trampilla.',
+    text: 'Tu valor es la longitud multiplicada por lo que vale cada segmento. Cada nivel sube lo que vale un segmento, y las cartas de valor lo multiplican: con buenas cartas necesitas menos cuerpo para abrir la trampilla. Aun así, cada nivel pide un cuerpo mínimo que crece poco a poco.',
   },
   {
     title: 'Controles en teléfono',
@@ -32,11 +32,23 @@ const BLOCKS = [
   },
   {
     title: 'Cartas',
-    text: 'Cada 4 manzanas eliges una de tres cartas. Se conservan toda la partida y suben de nivel hasta III. Solo puedes llevar dos cartas activas.',
+    text: 'Cada 5 manzanas eliges una de tres cartas. Se conservan toda la partida y suben de nivel hasta III. Solo puedes llevar dos cartas activas.',
   },
   {
     title: 'Economía',
-    text: 'Las monedas se conservan al morir. Inviértelas en mejoras permanentes, en desbloquear cartas, amuletos y consumibles.',
+    text: 'Las monedas se conservan al morir, y también si la app se cierra a mitad de partida (cuenta lo ganado hasta el último nivel superado). Inviértelas en el árbol, en amuletos, consumibles y aspectos. Mejorar una rama no encarece las demás.',
+  },
+  {
+    title: 'Caminos y semillas',
+    text: 'Cada partida crea mapas nuevos a partir de una semilla de seis caracteres. Puedes repetirla o compartirla en Retos. Si prefieres los diez mapas originales, elige «Clásicos» en Ajustes.',
+  },
+  {
+    title: 'Dificultad',
+    text: 'En «Adaptativa», el nivel siguiente se vuelve un poco más tranquilo si vas justo y algo más exigente si vas sobrado. Nunca cambia a mitad de un nivel ni toca tu velocidad. En Ajustes puedes dejarla fija o relajada. Los retos y las semillas elegidas no se adaptan.',
+  },
+  {
+    title: 'Reliquias',
+    text: 'Hay ocho: tres salen de los cofres y cinco de los hitos. Puedes equipar tres a la vez.',
   },
 ];
 

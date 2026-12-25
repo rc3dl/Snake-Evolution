@@ -3,6 +3,8 @@
 // Las coordenadas (col/row) colocan el árbol en el campamento; solo se dibuja
 // una rama a la vez para que los nodos no se solapen.
 
+import { CONFIG } from './config';
+
 export const START_CARDS = ['escamas', 'banquete', 'radar', 'freno', 'escudo', 'codicia'];
 
 export const BRANCHES = [
@@ -22,7 +24,6 @@ export const TREE = [
     branch: null,
     kind: 'root',
     name: 'Origen',
-    icon: '🌳',
     parent: null,
     col: 0,
     row: 0,
@@ -37,21 +38,19 @@ export const TREE = [
     branch: 'valor',
     kind: 'stat',
     name: 'Valor base',
-    icon: '⚜️',
     parent: 'origen',
     col: 0,
     row: 1,
     base: 60,
     max: 8,
-    desc: 'Valor por segmento +0,10 por nivel (bono aditivo)',
-    effect: (lvl) => `Valor por segmento +${dec(0.1 * lvl)}`,
+    desc: 'Cada segmento vale un 5 % más por nivel',
+    effect: (lvl) => `Valor por segmento +${5 * lvl} %`,
   },
   {
     id: 'apetito',
     branch: 'valor',
     kind: 'stat',
     name: 'Apetito',
-    icon: '🍗',
     parent: 'valorBase',
     col: 0,
     row: 2,
@@ -65,7 +64,6 @@ export const TREE = [
     branch: 'valor',
     kind: 'stat',
     name: 'Fortuna',
-    icon: '🍀',
     parent: 'apetito',
     col: -1.2,
     row: 3,
@@ -80,7 +78,6 @@ export const TREE = [
     kind: 'card',
     card: 'cosecha',
     name: 'Cosecha Dorada',
-    icon: '🌾',
     parent: 'fortuna',
     col: -1.2,
     row: 4,
@@ -94,7 +91,6 @@ export const TREE = [
     kind: 'card',
     card: 'racha',
     name: 'Racha',
-    icon: '🔥',
     parent: 'apetito',
     col: 1.2,
     row: 3,
@@ -108,7 +104,6 @@ export const TREE = [
     kind: 'card',
     card: 'cristal',
     name: 'Cristal Tallado',
-    icon: '🔷',
     parent: 'racha',
     col: 1.2,
     row: 4,
@@ -122,7 +117,6 @@ export const TREE = [
     kind: 'card',
     card: 'compacto',
     name: 'Compacto',
-    icon: '🔻',
     parent: 'apetito',
     col: -2.4,
     row: 3,
@@ -136,7 +130,6 @@ export const TREE = [
     kind: 'card',
     card: 'gigante',
     name: 'Gigante',
-    icon: '🔺',
     parent: 'compacto',
     col: -2.4,
     row: 4,
@@ -150,7 +143,6 @@ export const TREE = [
     kind: 'card',
     card: 'metabolismo',
     name: 'Metabolismo',
-    icon: '🔥',
     parent: 'apetito',
     col: -3.6,
     row: 3,
@@ -164,7 +156,6 @@ export const TREE = [
     kind: 'card',
     card: 'colaDorada',
     name: 'Cola dorada',
-    icon: '✨',
     parent: 'metabolismo',
     col: -3.6,
     row: 4,
@@ -178,7 +169,6 @@ export const TREE = [
     kind: 'card',
     card: 'eslabones',
     name: 'Eslabones de oro',
-    icon: '🔗',
     parent: 'colaDorada',
     col: -3.6,
     row: 5,
@@ -193,7 +183,6 @@ export const TREE = [
     branch: 'control',
     kind: 'stat',
     name: 'Margen de gracia',
-    icon: '⏱️',
     parent: 'origen',
     col: 0,
     row: 1,
@@ -207,7 +196,6 @@ export const TREE = [
     branch: 'control',
     kind: 'stat',
     name: 'Cola de giros de 3',
-    icon: '🔀',
     parent: 'margen',
     col: 0,
     row: 2,
@@ -221,7 +209,6 @@ export const TREE = [
     branch: 'control',
     kind: 'stat',
     name: 'Cartógrafo',
-    icon: '🗺️',
     parent: 'colaTres',
     col: -1.2,
     row: 3,
@@ -236,7 +223,6 @@ export const TREE = [
     kind: 'card',
     card: 'reflejos',
     name: 'Reflejos felinos',
-    icon: '🐈',
     parent: 'colaTres',
     col: 1.2,
     row: 3,
@@ -251,14 +237,13 @@ export const TREE = [
     branch: 'movimiento',
     kind: 'stat',
     name: 'Paso suave',
-    icon: '🐢',
     parent: 'origen',
     col: 0,
     row: 1,
     base: 70,
     max: 8,
-    desc: 'Velocidad base −3 % por nivel',
-    effect: (lvl) => `Velocidad base −${3 * lvl} %`,
+    desc: 'La serpiente y el derrumbe van un 3 % más lentos por nivel: más tiempo para pensar',
+    effect: (lvl) => `Serpiente y derrumbe −${3 * lvl} %`,
   },
   {
     id: 'impulso',
@@ -266,7 +251,6 @@ export const TREE = [
     kind: 'card',
     card: 'impulso',
     name: 'Impulso',
-    icon: '⚡',
     parent: 'pasoTranquilo',
     col: 0,
     row: 2,
@@ -280,7 +264,6 @@ export const TREE = [
     kind: 'card',
     card: 'perforar',
     name: 'Perforar',
-    icon: '⛏️',
     parent: 'impulso',
     col: -1.2,
     row: 3,
@@ -294,7 +277,6 @@ export const TREE = [
     kind: 'card',
     card: 'salto',
     name: 'Salto',
-    icon: '🦘',
     parent: 'impulso',
     col: 1.2,
     row: 3,
@@ -308,7 +290,6 @@ export const TREE = [
     kind: 'card',
     card: 'arrancada',
     name: 'Arrancada',
-    icon: '💨',
     parent: 'salto',
     col: -1.2,
     row: 4,
@@ -322,7 +303,6 @@ export const TREE = [
     kind: 'card',
     card: 'tunel',
     name: 'Túnel',
-    icon: '🌀',
     parent: 'salto',
     col: 1.2,
     row: 4,
@@ -338,7 +318,6 @@ export const TREE = [
     kind: 'card',
     card: 'ceniza',
     name: 'Piel de ceniza',
-    icon: '🪨',
     parent: 'origen',
     col: 0,
     row: 1,
@@ -352,7 +331,6 @@ export const TREE = [
     kind: 'card',
     card: 'puntal',
     name: 'Puntal',
-    icon: '🪵',
     parent: 'ceniza',
     col: 0,
     row: 2,
@@ -361,12 +339,24 @@ export const TREE = [
     effect: (lvl) => (lvl ? 'Carta Puntal desbloqueada' : 'Carta bloqueada'),
   },
   {
+    id: 'cimientos',
+    branch: 'supervivencia',
+    kind: 'stat',
+    name: 'Cimientos',
+    parent: 'ceniza',
+    col: 1.2,
+    row: 2,
+    base: 260,
+    max: 5,
+    desc: 'El derrumbe avanza un 4 % más lento por nivel',
+    effect: (lvl) => `Derrumbe −${4 * lvl} %`,
+  },
+  {
     id: 'muda',
     branch: 'supervivencia',
     kind: 'card',
     card: 'muda',
     name: 'Muda de emergencia',
-    icon: '✂️',
     parent: 'puntal',
     col: 0,
     row: 3,
@@ -380,7 +370,6 @@ export const TREE = [
     kind: 'card',
     card: 'reciclaje',
     name: 'Reciclaje',
-    icon: '♻️',
     parent: 'muda',
     col: -1.2,
     row: 4,
@@ -394,7 +383,6 @@ export const TREE = [
     kind: 'card',
     card: 'armadura',
     name: 'Armadura de piedra',
-    icon: '🪖',
     parent: 'muda',
     col: 1.2,
     row: 4,
@@ -409,7 +397,6 @@ export const TREE = [
     branch: 'fortuna',
     kind: 'stat',
     name: 'Relanzar',
-    icon: '🔄',
     parent: 'origen',
     col: 0,
     row: 1,
@@ -423,7 +410,6 @@ export const TREE = [
     branch: 'fortuna',
     kind: 'stat',
     name: 'Mercader',
-    icon: '🏷️',
     parent: 'relanzarNodo',
     col: 0,
     row: 2,
@@ -437,7 +423,6 @@ export const TREE = [
     branch: 'fortuna',
     kind: 'stat',
     name: 'Cofre extra',
-    icon: '📦',
     parent: 'mercader',
     col: -1.2,
     row: 3,
@@ -451,14 +436,13 @@ export const TREE = [
     branch: 'fortuna',
     kind: 'stat',
     name: 'Suerte',
-    icon: '🎲',
     parent: 'mercader',
     col: 1.2,
     row: 3,
     base: 420,
     max: 5,
-    desc: '+5 % de probabilidad de reliquia rara en cofres por nivel',
-    effect: (lvl) => `Reliquia rara +${5 * lvl} %`,
+    desc: 'Los cofres y los hitos dan un 20 % más de monedas por nivel',
+    effect: (lvl) => `Monedas de cofres e hitos +${20 * lvl} %`,
   },
 
   // ---------------- Comercio
@@ -468,7 +452,6 @@ export const TREE = [
     kind: 'card',
     card: 'pacto',
     name: 'Pacto',
-    icon: '📜',
     parent: 'origen',
     col: 0,
     row: 1,
@@ -482,7 +465,6 @@ export const TREE = [
     kind: 'card',
     card: 'interes',
     name: 'Interés',
-    icon: '🏦',
     parent: 'pacto',
     col: 0,
     row: 2,
@@ -496,7 +478,6 @@ export const TREE = [
     kind: 'card',
     card: 'cazador',
     name: 'Cazador de peligro',
-    icon: '🎯',
     parent: 'interes',
     col: 0,
     row: 3,
@@ -509,7 +490,6 @@ export const TREE = [
     branch: 'comercio',
     kind: 'stat',
     name: 'Ranura de amuleto 2',
-    icon: '🧿',
     parent: 'cazador',
     col: 0,
     row: 4,
@@ -523,7 +503,6 @@ export const TREE = [
     branch: 'comercio',
     kind: 'stat',
     name: 'Consumible extra',
-    icon: '🎒',
     parent: 'amuleto2',
     col: 0,
     row: 5,
@@ -538,6 +517,11 @@ export const NODE_BY_ID = TREE.reduce((acc, node) => {
   acc[node.id] = node;
   return acc;
 }, {});
+
+/** Nombre del icono: los nodos de carta usan el de su carta. */
+export function iconoNodo(node) {
+  return node.kind === 'card' ? `carta-${node.card}` : `nodo-${node.id}`;
+}
 
 export function parentOf(node) {
   return node && node.parent ? NODE_BY_ID[node.parent] : null;
@@ -568,10 +552,16 @@ export function maxTotal() {
   return TREE.reduce((sum, n) => sum + (n.kind === 'root' ? 0 : nodeMax(n)), 0);
 }
 
-// El coste sube con cada nodo comprado en cualquier rama.
+/** Coste de un nivel concreto de un nodo (nivel 0 = la primera compra). */
+export function costeNivel(node, nivel) {
+  return Math.round(node.base * Math.pow(CONFIG.tree.growth, nivel));
+}
+
+// El coste solo sube al mejorar ESE nodo: comprar en una rama no encarece las
+// demás, así que no hay un orden de compra «malo».
 export function costOf(save, node) {
   if (!node || node.kind === 'root') return 0;
-  return Math.round(node.base * Math.pow(1.14, boughtTotal(save)));
+  return costeNivel(node, nodeLevel(save, node.id));
 }
 
 // Solo se puede comprar si el nodo anterior de su camino está comprado.

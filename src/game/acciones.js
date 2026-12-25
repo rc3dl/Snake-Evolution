@@ -13,12 +13,12 @@
 // ============================================================================
 
 import { CONFIG } from './config';
-import { chestSlots, pickRelic } from './chests';
-import { numeroRanurasAmuleto, numeroRanurasConsumibles } from './save';
-import { buyNode, statLevel } from './tree';
-
-// Probabilidad extra de reliquia rara por cada nivel de «suerteCofre».
-const SUERTE_COFRE_POR_NIVEL = 0.05;
+import { chestSlots, monedasPremio, pickRelic } from './chests';
+import { ASPECTOS, tieneAspecto } from './aspectos';
+import { HITOS, hitoListo } from './hitos';
+import { RETO_POR_ID } from './retos';
+import { guardadoPorDefecto, numeroRanurasAmuleto, numeroRanurasConsumibles } from './save';
+import { buyNode } from './tree';
 
 /**
  * Compra una mejora del árbol. Es `buyNode` del árbol: no hace nada si no
@@ -113,9 +113,8 @@ export function alternarDesafio(save) {
 }
 
 /**
- * Abre un cofre: da sus monedas y, si queda alguna, una reliquia nueva.
+ * Abre un cofre: da sus monedas y, si queda alguna de cofre, su reliquia.
  * No hace nada si el cofre no existe, no se alcanzó su nivel o ya se abrió.
- * Efecto secundario: la reliquia se elige con Math.random (ver pickRelic).
  * @param {object} save
  * @param {number} indice  Posición del cofre en chestSlots(save).
  */
@@ -124,13 +123,43 @@ export function reclamarCofre(save, indice) {
   if (!cofre || save.maxLevel < cofre.level) return save;
   const abiertos = save.chestsClaimed || [];
   if (abiertos.includes(indice)) return save;
-  const reliquia = pickRelic(save, SUERTE_COFRE_POR_NIVEL * statLevel(save, 'suerteCofre'));
+  const reliquia = pickRelic(save);
   return {
     ...save,
-    coins: save.coins + cofre.coins,
+    coins: save.coins + monedasPremio(save, cofre.coins),
     relics: reliquia ? [...(save.relics || []), reliquia.id] : save.relics || [],
     chestsClaimed: [...abiertos, indice],
   };
+}
+
+/** Cobra un hito cumplido: monedas y su reliquia. */
+export function reclamarHito(save, id) {
+  const hito = HITOS.find((h) => h.id === id);
+  if (!hito || !hitoListo(save, hito)) return save;
+  const relics = save.relics || [];
+  return {
+    ...save,
+    coins: save.coins + monedasPremio(save, hito.monedas),
+    relics: relics.includes(hito.reliquia) ? relics : [...relics, hito.reliquia],
+    hitos: [...(save.hitos || []), id],
+  };
+}
+
+/** Compra un aspecto (y se lo pone) o se pone uno que ya tiene. */
+export function elegirAspecto(save, id) {
+  const aspecto = ASPECTOS[id];
+  if (!aspecto || save.aspectos.puesto === id) return save;
+  if (tieneAspecto(save, id)) return { ...save, aspectos: { ...save.aspectos, puesto: id } };
+  if (aspecto.precio === null || save.coins < aspecto.precio) return save;
+  return {
+    ...save,
+    coins: save.coins - aspecto.precio,
+    aspectos: { propios: [...save.aspectos.propios, id], puesto: id },
+  };
+}
+
+export function cambiarAjustes(save, cambios) {
+  return { ...save, ajustes: { ...save.ajustes, ...cambios } };
 }
 
 /**
@@ -170,6 +199,126 @@ export function prepararPartida(save) {
   return { guardado, opciones };
 }
 
+/** Partida normal: consumibles gastados, ajustes y partida en curso anotada. */
+export function empezarPartida(save, semilla = null) {
+  const { guardado, opciones } = prepararPartida(save);
+  const conMarca = {
+    ...guardado,
+    partidaEnCurso: {
+      coins: 0,
+      level: 1,
+      superados: 0,
+      consumibles: opciones.consumibles,
+      semilla: semilla || '',
+      arena: Boolean(opciones.challenge),
+    },
+  };
+  return {
+    guardado: conMarca,
+    opciones: {
+      ...opciones,
+      save: conMarca,
+      semilla,
+      caminos: save.ajustes.caminos,
+      dificultad: save.ajustes.dificultad,
+      adaptacion: save.adaptacion,
+    },
+  };
+}
+
+/**
+ * Opciones de un reto: mapas fijos y todos en igualdad (sin árbol ni equipo).
+ * No gasta consumibles ni toca el progreso normal.
+ */
+export function prepararReto(save, id) {
+  const reto = RETO_POR_ID[id];
+  if (!reto) return null;
+  const neutro = { ...guardadoPorDefecto(), amuletSelected: null };
+  return {
+    amulets: [],
+    consumibles: [],
+    challenge: Boolean(reto.reglas.arena),
+    save: neutro,
+    semilla: reto.semilla,
+    caminos: 'generados',
+    dificultad: 'fija',
+    reglas: reto.reglas,
+    metaNivel: reto.meta,
+    reto: id,
+  };
+}
+
+/** Anota un reto: mejor nivel y, la primera vez que se supera, su premio. */
+export function registrarReto(save, resultado) {
+  const reto = RETO_POR_ID[resultado.reto];
+  if (!reto) return { guardado: save, ganancia: 0 };
+  const antes = save.retos[reto.id] || { nivel: 0, hecho: false };
+  const ganancia = resultado.won && !antes.hecho ? reto.premio : 0;
+  return {
+    ganancia,
+    guardado: {
+      ...save,
+      coins: save.coins + ganancia,
+      retos: {
+        ...save.retos,
+        [reto.id]: { nivel: Math.max(antes.nivel, resultado.superados || 0), hecho: antes.hecho || resultado.won },
+      },
+    },
+  };
+}
+
+/** Punto de guardado durante la partida (al superar un nivel o comprar). */
+export function anotarAvance(save, { coins, level, superados, semilla }) {
+  if (!save.partidaEnCurso) return save;
+  return {
+    ...save,
+    maxLevel: Math.max(save.maxLevel, level, superados),
+    partidaEnCurso: {
+      ...save.partidaEnCurso,
+      coins: Math.max(0, Math.round(coins)),
+      level,
+      superados,
+      semilla: semilla || save.partidaEnCurso.semilla,
+    },
+  };
+}
+
+/**
+ * La app se cerró con una partida a medias: se cobra lo ganado hasta el último
+ * nivel superado. Si no se superó ninguno, se devuelven los consumibles.
+ */
+export function cerrarPartidaInterrumpida(save, fecha) {
+  const p = save.partidaEnCurso;
+  if (!p) return { guardado: save, aviso: null };
+  if (p.superados < 1) {
+    const consumibles = { ...save.consumibles };
+    p.consumibles.forEach((id) => { consumibles[id] = (consumibles[id] || 0) + 1; });
+    return {
+      guardado: { ...save, consumibles, partidaEnCurso: null },
+      aviso: p.consumibles.length ? 'Tu última partida se cortó al empezar: recuperas los consumibles.' : null,
+    };
+  }
+  const { guardado, ganancia } = registrarResultado(
+    save,
+    { coins: p.coins, level: p.level, maxLevel: p.level, won: false, interrumpida: true, semilla: p.semilla || undefined, arena: p.arena },
+    fecha,
+  );
+  return { guardado, aviso: `Tu última partida se cortó: has cobrado ${ganancia} monedas de lo que llevabas.` };
+}
+
+/** Suma lo que cuenta para los hitos. */
+function sumarEstadisticas(antes, r) {
+  const mayor = (a, b) => Math.max(a, b || 0);
+  return {
+    manzanas: antes.manzanas + (r.applesEaten || 0),
+    escapes: antes.escapes + (r.escapes || 0),
+    comboMax: mayor(antes.comboMax, r.comboMax),
+    cartasMax: mayor(antes.cartasMax, Object.keys(r.cards || {}).length),
+    arenaMax: r.arena ? mayor(antes.arenaMax, r.superados) : antes.arenaMax,
+    victorias: antes.victorias + (r.won && r.reason === 'victory' ? 1 : 0),
+  };
+}
+
 /**
  * Aplica el resultado de una partida al guardado: monedas ganadas, mejor
  * nivel, mejor puntuación, número de partidas y registro (últimas 8).
@@ -186,6 +335,9 @@ export function registrarResultado(base, resultado, fecha = new Date().toISOStri
     maxLevel: resultado.maxLevel,
     won: !!resultado.won,
     date: fecha,
+    ...(resultado.semilla ? { semilla: resultado.semilla, versionMapas: resultado.versionMapas ?? 0 } : {}),
+    ...(resultado.arena ? { arena: true } : {}),
+    ...(resultado.interrumpida ? { interrumpida: true } : {}),
   };
   const guardado = {
     ...base,
@@ -194,6 +346,9 @@ export function registrarResultado(base, resultado, fecha = new Date().toISOStri
     bestScore: Math.max(base.bestScore, ganancia),
     runs: base.runs + 1,
     log: [entrada, ...(base.log || [])].slice(0, 8),
+    partidaEnCurso: null,
+    estadisticas: sumarEstadisticas(base.estadisticas, resultado),
+    ...(resultado.adaptacion && !resultado.semillaElegida ? { adaptacion: resultado.adaptacion } : {}),
   };
   return { guardado, ganancia };
 }

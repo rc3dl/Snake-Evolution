@@ -1,12 +1,13 @@
 import React from 'react';
-import { ArrowLeft, Skull, Trophy } from 'lucide-react';
+import { ArrowLeft, Skull } from 'lucide-react';
+import IconoPixel from '@/components/ui/IconoPixel';
 import { boughtTotal, maxTotal } from '@/game/tree';
 import { formatNumber } from '@/game/format';
 
 function Stat({ label, value }) {
   return (
     <div className="panel-flat">
-      <div className="label-pixel text-[0.4rem]">{label}</div>
+      <div className="label-pixel text-[0.5rem]">{label}</div>
       <div className="num mt-2 text-[1.1rem] text-ink">{value}</div>
     </div>
   );
@@ -42,20 +43,25 @@ export default function Log({ save, onBack }) {
           <div key={`${r.date}-${i}`} className="row">
             <div className="flex items-center gap-2">
               {r.won ? (
-                <Trophy className="h-3.5 w-3.5 text-jade" />
+                <IconoPixel nombre="copa" px={2} />
               ) : (
                 <Skull className="h-3.5 w-3.5 text-crimson" />
               )}
               <div>
                 <div className="font-body text-[0.9rem] text-ink">
                   {r.won ? 'Victoria' : `Nivel ${r.level}`}
+                  {r.arena ? ' · arena' : ''}
+                  {r.interrumpida ? ' · interrumpida' : ''}
                 </div>
-                <div className="num text-[0.75rem] text-dim/70">{r.date}</div>
+                <div className="num text-[0.8rem] text-dim">
+                  {r.date}
+                  {r.semilla && <> · <span className="semilla">{r.semilla}</span></>}
+                </div>
               </div>
             </div>
             <div className="text-right">
               <div className="num text-[0.95rem] text-gold">{formatNumber(r.coins)}</div>
-              <div className="label-pixel text-[0.38rem]">monedas</div>
+              <div className="label-pixel text-[0.5rem]">monedas</div>
             </div>
           </div>
         ))}

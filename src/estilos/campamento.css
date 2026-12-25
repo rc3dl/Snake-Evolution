@@ -326,7 +326,9 @@
 
 .pc-nav-icono {
   position: relative;
-  display: block;
+  display: grid;
+  place-items: center;
+  min-height: 48px; /* iconos de 14 y de 16 píxeles, alineados */
   line-height: 0;
 }
 
@@ -370,8 +372,14 @@
 }
 
 .pc-jugar::before {
-  content: '▶';
+  content: '';
+  display: inline-block;
+  width: 0.75em;
+  height: 0.9em;
   margin-right: 0.7em;
+  background: currentColor;
+  /* triángulo escalonado, sin depender de ninguna fuente */
+  clip-path: polygon(0 0, 33% 0, 33% 17%, 67% 17%, 67% 34%, 100% 34%, 100% 66%, 67% 66%, 67% 83%, 33% 83%, 33% 100%, 0 100%);
 }
 
 .pc-jugar:hover:not(:disabled) {
@@ -595,12 +603,13 @@
   }
 
   .pc-nav {
-    justify-content: space-between;
-    gap: 5px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    width: 100%;
   }
 
   .pc-nav-boton {
-    flex: 1 1 0;
     min-width: 0;
     width: auto;
     padding: 8px 2px 6px;
@@ -644,7 +653,7 @@
     padding-bottom: max(10px, var(--sa-bottom));
   }
 
-  .pc-nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .pc-nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
   .pc-nav-boton { width: auto; min-width: 0; padding: 6px 2px 5px; font-size: 0.68rem; }
   .pc-jugar { padding: 12px 16px; width: 100%; }
   .pc-brasero { display: none; }
@@ -656,17 +665,13 @@
 }
 
 /* ---- Reducir movimiento ---------------------------------------------------------- */
-@media (prefers-reduced-motion: reduce) {
-  .pc *,
-  .pc *::before,
-  .pc *::after {
-    animation: none !important;
-    transition-duration: 0.01ms !important;
-  }
+html[data-movimiento='reducido'] .pc :is(*, *::before, *::after) {
+  animation: none !important;
+  transition-duration: 0.01ms !important;
+}
 
-  .pc[data-fase='transicion'] .pc-fundido {
-    transition-duration: 0.12s !important;
-  }
+html[data-movimiento='reducido'] .pc[data-fase='transicion'] .pc-fundido {
+  transition-duration: 0.12s !important;
 }
 
 

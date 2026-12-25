@@ -252,9 +252,8 @@ body {
 
 .guia-icono {
   flex: 0 0 38px;
-  text-align: center;
-  font: 0.7rem/1 var(--font-heading);
-  color: var(--gold);
+  display: grid;
+  place-items: center;
 }
 
 .guia-gestos-compacta {
@@ -270,7 +269,7 @@ body {
 }
 
 .guia-gestos-breve li { font-size: 0.74rem; gap: 6px; }
-.guia-gestos-breve .guia-icono { flex-basis: 30px; font-size: 0.55rem; }
+.guia-gestos-breve .guia-icono { flex-basis: 20px; }
 
 /* Botones de los menús: objetivo táctil cómodo (44 px). */
 .pausa-boton { min-height: 52px; }
@@ -327,12 +326,6 @@ body {
   .btn-primary { min-height: 44px; }
 
   .shop-item { min-height: 52px; }
-
-  /* Cofres: una fila por cofre en pantallas estrechas. */
-  @media (max-width: 520px) {
-    .chest-slots { grid-template-columns: 1fr; }
-    .chest-slot { min-height: 64px; }
-  }
 
   .pc-nav-boton { min-height: 64px; }
 }

@@ -19,7 +19,6 @@ export const CARD_DEFS = {
   escamas: {
     id: 'escamas',
     name: 'Escamas Valiosas',
-    icon: '💎',
     type: 'Valor',
     rarity: 'comun',
     kind: 'passive',
@@ -32,7 +31,6 @@ export const CARD_DEFS = {
   banquete: {
     id: 'banquete',
     name: 'Banquete',
-    icon: '🍖',
     type: 'Valor',
     rarity: 'comun',
     kind: 'passive',
@@ -45,7 +43,6 @@ export const CARD_DEFS = {
   cosecha: {
     id: 'cosecha',
     name: 'Cosecha Dorada',
-    icon: '🌾',
     type: 'Valor',
     rarity: 'rara',
     kind: 'passive',
@@ -58,7 +55,6 @@ export const CARD_DEFS = {
   cristal: {
     id: 'cristal',
     name: 'Cristal Tallado',
-    icon: '🔷',
     type: 'Valor',
     rarity: 'rara',
     kind: 'passive',
@@ -71,7 +67,6 @@ export const CARD_DEFS = {
   compacto: {
     id: 'compacto',
     name: 'Compacto',
-    icon: '🔻',
     type: 'Valor',
     rarity: 'comun',
     kind: 'passive',
@@ -85,7 +80,6 @@ export const CARD_DEFS = {
   gigante: {
     id: 'gigante',
     name: 'Gigante',
-    icon: '🔺',
     type: 'Valor',
     rarity: 'rara',
     kind: 'passive',
@@ -99,7 +93,6 @@ export const CARD_DEFS = {
   metabolismo: {
     id: 'metabolismo',
     name: 'Metabolismo',
-    icon: '🔥',
     type: 'Valor',
     rarity: 'comun',
     kind: 'passive',
@@ -112,7 +105,6 @@ export const CARD_DEFS = {
   colaDorada: {
     id: 'colaDorada',
     name: 'Cola dorada',
-    icon: '✨',
     type: 'Valor',
     rarity: 'rara',
     kind: 'passive',
@@ -125,7 +117,6 @@ export const CARD_DEFS = {
   eslabones: {
     id: 'eslabones',
     name: 'Eslabones de oro',
-    icon: '🔗',
     type: 'Valor',
     rarity: 'epica',
     kind: 'passive',
@@ -135,7 +126,6 @@ export const CARD_DEFS = {
   reciclaje: {
     id: 'reciclaje',
     name: 'Reciclaje',
-    icon: '♻️',
     type: 'Defensa',
     rarity: 'rara',
     kind: 'passive',
@@ -148,7 +138,6 @@ export const CARD_DEFS = {
   reflejos: {
     id: 'reflejos',
     name: 'Reflejos felinos',
-    icon: '🐈',
     type: 'Defensa',
     rarity: 'comun',
     kind: 'passive',
@@ -161,7 +150,6 @@ export const CARD_DEFS = {
   armadura: {
     id: 'armadura',
     name: 'Armadura de piedra',
-    icon: '🪖',
     type: 'Defensa',
     rarity: 'rara',
     kind: 'passive',
@@ -174,7 +162,6 @@ export const CARD_DEFS = {
   arrancada: {
     id: 'arrancada',
     name: 'Arrancada',
-    icon: '💨',
     type: 'Movilidad',
     rarity: 'rara',
     kind: 'passive',
@@ -184,7 +171,6 @@ export const CARD_DEFS = {
   tunel: {
     id: 'tunel',
     name: 'Túnel',
-    icon: '🌀',
     type: 'Movilidad',
     rarity: 'epica',
     kind: 'passive',
@@ -197,7 +183,6 @@ export const CARD_DEFS = {
   pacto: {
     id: 'pacto',
     name: 'Pacto',
-    icon: '📜',
     type: 'Economía',
     rarity: 'rara',
     kind: 'passive',
@@ -210,7 +195,6 @@ export const CARD_DEFS = {
   interes: {
     id: 'interes',
     name: 'Interés',
-    icon: '🏦',
     type: 'Economía',
     rarity: 'comun',
     kind: 'passive',
@@ -223,7 +207,6 @@ export const CARD_DEFS = {
   cazador: {
     id: 'cazador',
     name: 'Cazador de peligro',
-    icon: '🎯',
     type: 'Economía',
     rarity: 'rara',
     kind: 'passive',
@@ -236,7 +219,6 @@ export const CARD_DEFS = {
   radar: {
     id: 'radar',
     name: 'Radar',
-    icon: '🧭',
     type: 'Movilidad',
     rarity: 'comun',
     kind: 'passive',
@@ -249,7 +231,6 @@ export const CARD_DEFS = {
   freno: {
     id: 'freno',
     name: 'Freno táctico',
-    icon: '❄️',
     type: 'Movilidad',
     rarity: 'rara',
     kind: 'active',
@@ -262,7 +243,6 @@ export const CARD_DEFS = {
   impulso: {
     id: 'impulso',
     name: 'Impulso',
-    icon: '⚡',
     type: 'Movilidad',
     rarity: 'rara',
     kind: 'active',
@@ -275,7 +255,6 @@ export const CARD_DEFS = {
   muda: {
     id: 'muda',
     name: 'Muda de emergencia',
-    icon: '✂️',
     type: 'Defensa',
     rarity: 'epica',
     kind: 'active',
@@ -288,7 +267,6 @@ export const CARD_DEFS = {
   perforar: {
     id: 'perforar',
     name: 'Perforar',
-    icon: '⛏️',
     type: 'Movilidad',
     rarity: 'epica',
     kind: 'active',
@@ -301,7 +279,6 @@ export const CARD_DEFS = {
   salto: {
     id: 'salto',
     name: 'Salto',
-    icon: '🦘',
     type: 'Movilidad',
     rarity: 'epica',
     kind: 'active',
@@ -314,7 +291,6 @@ export const CARD_DEFS = {
   escudo: {
     id: 'escudo',
     name: 'Escudo',
-    icon: '🛡️',
     type: 'Defensa',
     rarity: 'comun',
     kind: 'passive',
@@ -327,7 +303,6 @@ export const CARD_DEFS = {
   paso: {
     id: 'paso',
     name: 'Paso tranquilo',
-    icon: '🐢',
     type: 'Defensa',
     rarity: 'rara',
     kind: 'passive',
@@ -340,7 +315,6 @@ export const CARD_DEFS = {
   puntal: {
     id: 'puntal',
     name: 'Puntal',
-    icon: '🪵',
     type: 'Defensa',
     rarity: 'rara',
     kind: 'active',
@@ -353,7 +327,6 @@ export const CARD_DEFS = {
   ceniza: {
     id: 'ceniza',
     name: 'Piel de ceniza',
-    icon: '🪨',
     type: 'Defensa',
     rarity: 'epica',
     kind: 'passive',
@@ -366,7 +339,6 @@ export const CARD_DEFS = {
   codicia: {
     id: 'codicia',
     name: 'Codicia',
-    icon: '🪙',
     type: 'Economía',
     rarity: 'comun',
     kind: 'passive',
@@ -379,7 +351,6 @@ export const CARD_DEFS = {
   racha: {
     id: 'racha',
     name: 'Racha',
-    icon: '🔥',
     type: 'Economía',
     rarity: 'comun',
     kind: 'passive',
@@ -394,7 +365,6 @@ export const CARD_DEFS = {
   gloton: {
     id: 'gloton',
     name: 'Glotón',
-    icon: '😈',
     type: 'Maldita',
     rarity: 'maldita',
     kind: 'curse',
@@ -404,7 +374,6 @@ export const CARD_DEFS = {
   avaricia: {
     id: 'avaricia',
     name: 'Avaricia',
-    icon: '💰',
     type: 'Maldita',
     rarity: 'maldita',
     kind: 'curse',
@@ -414,13 +383,12 @@ export const CARD_DEFS = {
   colaLarga: {
     id: 'colaLarga',
     name: 'Cola larga',
-    icon: '🐍',
     type: 'Maldita',
     rarity: 'maldita',
     kind: 'curse',
     maxLevel: 1,
     levels: [
-      { banquete: 4, minExit: 10, desc: 'Banquete da +4 segmentos · la salida exige L mínima de 10' },
+      { banquete: 4, minExit: 5, desc: 'Cada manzana normal da +4 segmentos · la salida exige 5 segmentos más' },
     ],
   },
 };
@@ -440,22 +408,22 @@ export function cardData(id, level) {
   return def.levels[idx];
 }
 
-export function shuffle(list) {
+export function shuffle(list, rng = Math.random) {
   const out = [...list];
   for (let i = out.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(rng() * (i + 1));
     [out[i], out[j]] = [out[j], out[i]];
   }
   return out;
 }
 
 /** Elige `count` cartas distintas; la rareza decide cuánto pesa cada una. */
-function pickWeighted(ids, count) {
+function pickWeighted(ids, count, rng) {
   const rest = [...ids];
   const out = [];
   while (rest.length && out.length < count) {
     const weights = rest.map((id) => CONFIG.cards.rarityWeight[CARD_DEFS[id].rarity] || 1);
-    let roll = Math.random() * weights.reduce((a, b) => a + b, 0);
+    let roll = rng() * weights.reduce((a, b) => a + b, 0);
     let i = 0;
     while (i < rest.length - 1 && roll >= weights[i]) {
       roll -= weights[i];
@@ -472,6 +440,7 @@ function pickWeighted(ids, count) {
  * CONFIG.cards.curseChance una de las opciones es una maldita.
  */
 export function buildOffer(owned, unlocked, size, opts = {}) {
+  const rng = opts.rng || Math.random;
   const maxActive = opts.maxActive ?? CONFIG.cards.maxActive;
   const activeOwned = (opts.activeOrder || []).length;
 
@@ -487,9 +456,9 @@ export function buildOffer(owned, unlocked, size, opts = {}) {
   // «Relanzar» evita repetir las cartas que ya se ofrecían, si hay otras.
   const avoid = opts.avoid || [];
   const fresh = pool.filter((id) => !avoid.includes(id));
-  const picks = pickWeighted(fresh, size);
+  const picks = pickWeighted(fresh, size, rng);
   if (picks.length < size) {
-    picks.push(...pickWeighted(pool.filter((id) => !picks.includes(id)), size - picks.length));
+    picks.push(...pickWeighted(pool.filter((id) => !picks.includes(id)), size - picks.length, rng));
   }
 
   // Regla de seguridad: al menos una carta de valor si el jugador aún no
@@ -500,15 +469,15 @@ export function buildOffer(owned, unlocked, size, opts = {}) {
     if (!anyValue) {
       const valueCandidates = pool.filter((id) => CARD_DEFS[id].type === 'Valor' && !picks.includes(id));
       if (valueCandidates.length) {
-        picks[picks.length - 1] = pickWeighted(valueCandidates, 1)[0];
+        picks[picks.length - 1] = pickWeighted(valueCandidates, 1, rng)[0];
       }
     }
   }
 
   // Maldita: sustituye la última opción si el jugador aún no la tiene.
-  if (picks.length >= 2 && Math.random() < CONFIG.cards.curseChance) {
+  if (picks.length >= 2 && rng() < CONFIG.cards.curseChance) {
     const available = CURSE_IDS.filter((id) => (owned[id] || 0) === 0 && !picks.includes(id));
-    if (available.length) picks[picks.length - 1] = shuffle(available)[0];
+    if (available.length) picks[picks.length - 1] = shuffle(available, rng)[0];
   }
 
   return picks;

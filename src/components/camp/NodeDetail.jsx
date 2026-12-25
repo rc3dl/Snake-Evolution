@@ -1,5 +1,6 @@
 import React from 'react';
-import { BRANCHES, canBuy, costOf, effectPreview, isAvailable, isMaxed, nodeLevel, nodeMax, parentOf, visibility } from '@/game/tree';
+import IconoPixel from '@/components/ui/IconoPixel';
+import { BRANCHES, canBuy, costOf, effectPreview, isAvailable, iconoNodo, isMaxed, nodeLevel, nodeMax, parentOf, visibility } from '@/game/tree';
 import { formatNumber } from '@/game/format';
 
 const BRANCH_COLOR = {
@@ -41,7 +42,7 @@ export default function NodeDetail({ save, node, onBuy }) {
       <div className="section-title">Detalle</div>
 
       <div className="flex items-center gap-2">
-        <span className="node-icon">{hidden ? '?' : node.icon}</span>
+        <span className="node-icon"><IconoPixel nombre={hidden ? 'nodo-oculto' : iconoNodo(node)} px={2} /></span>
         <div className="min-w-0">
           <div className="font-heading text-[0.52rem] leading-relaxed text-ink">
             {hidden ? 'Nodo oculto' : node.name}
@@ -65,7 +66,7 @@ export default function NodeDetail({ save, node, onBuy }) {
             <div className="node-before font-body text-[0.78rem]">{before || '—'}</div>
             {!maxed && (
               <>
-                <div className="font-body text-[0.7rem] text-dim/60">▼</div>
+                <div className="font-body text-[0.7rem] text-dim">Al mejorar:</div>
                 <div className="node-after font-body text-[0.78rem] font-bold">{after}</div>
               </>
             )}
@@ -81,7 +82,7 @@ export default function NodeDetail({ save, node, onBuy }) {
           {node.kind === 'root' ? (
             <div className="font-body text-[0.72rem] text-dim/80">De aquí salen las seis ramas.</div>
           ) : maxed ? (
-            <div className="font-heading text-[0.45rem] text-jade">Completado</div>
+            <div className="font-heading text-[0.5rem] text-jade">Completado</div>
           ) : (
             <button type="button" className="btn-primary btn-sm w-full" disabled={!buyable} onClick={() => onBuy(node.id)}>
               {unlocked ? (level ? 'Mejorar' : 'Comprar') : `Requiere ${parent ? parent.name : 'el nodo anterior'}`}

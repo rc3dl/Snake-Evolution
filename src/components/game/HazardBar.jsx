@@ -18,7 +18,7 @@ export default function HazardBar({ snap, compacto = false }) {
         urgent ? 'border-crimson/70 bg-[#2a110b]' : 'border-[#2b2350] bg-[#0b0819]'
       }`}
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className={`flex items-center justify-between gap-2 ${compacto ? '' : 'min-h-[28px]'}`}>
         <div className="flex items-center gap-1.5">
           <Icon className={`h-3.5 w-3.5 ${cave ? 'text-crimson' : 'text-gold'}`} />
           <span className="label-pixel">{h.label}</span>
@@ -38,8 +38,7 @@ export default function HazardBar({ snap, compacto = false }) {
         <span
           className={`font-heading text-[0.5rem] ${urgent ? 'text-crimson' : 'text-ink'}`}
         >
-          {h.frozen ? 'detenido' : h.warning ? '¡aviso!' : `${h.remaining} t`}
-          {!h.frozen && <span className="text-dim/70"> · {seconds}s</span>}
+          {h.frozen ? 'detenido' : h.warning ? `¡aviso! ${seconds} s` : `${seconds} s`}
         </span>
       </div>
 
@@ -47,7 +46,7 @@ export default function HazardBar({ snap, compacto = false }) {
         <i style={{ width: `${ratio * 100}%` }} />
       </div>
 
-      <div className={`label-pixel mt-1.5 flex items-center justify-between text-[0.4rem] text-dim/70 ${compacto ? 'hidden' : ''}`}>
+      <div className={`label-pixel mt-1.5 flex items-center justify-between text-[0.5rem] text-dim/70 ${compacto ? 'hidden' : ''}`}>
         <span>
           frente <span className="num text-[0.75rem] tracking-normal">{h.covered}</span>/{h.total}
         </span>

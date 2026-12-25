@@ -12,6 +12,7 @@
     "android:sync": "npm run build && cap sync android && node scripts/configurar-android.cjs",
     "android:open": "cap open android",
     "probar": "node --test pruebas/*.prueba.mjs",
+    "simular": "node herramientas/simular.mjs",
     "sprites": "python3 herramientas/generar_serpiente.py",
     "android:iconos": "python3 herramientas/generar_iconos_android.py"
   },

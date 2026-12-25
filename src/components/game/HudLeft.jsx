@@ -1,5 +1,5 @@
 import React from 'react';
-import { Coins } from 'lucide-react';
+import IconoPixel from '@/components/ui/IconoPixel';
 import { formatNumber, formatDecimal } from '@/game/format';
 
 // Margen izquierdo: una barra por fuente de multiplicador, monedas y el
@@ -17,7 +17,7 @@ export default function HudLeft({ snap }) {
       <div className="panel-flat">
         <div className="mbar-head">
           <span>Monedas</span>
-          <Coins className="h-3 w-3 text-gold" />
+          <IconoPixel nombre="moneda" px={1} />
         </div>
         <div className="num text-[1rem] font-bold text-gold text-shadow-hard">{formatNumber(snap.coins)}</div>
       </div>

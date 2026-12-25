@@ -1,42 +1,65 @@
 import React from 'react';
 import { formatNumber } from '@/game/format';
-import { chestSlots } from '@/game/chests';
-import { RELIC_LIST } from '@/game/config';
+import { chestSlots, monedasPremio, pickRelic } from '@/game/chests';
+import { HITOS, hitoListo, progresoHito } from '@/game/hitos';
+import { RELICS } from '@/game/config';
+import FichaObjeto from './FichaObjeto';
 
-// Ranuras de cofres: se abren al alcanzar el nivel indicado y entregan
-// monedas y una reliquia que aún no tengas.
-export default function ChestSlots({ save, onClaim }) {
-  const claimed = save.chestsClaimed || [];
-  const slots = chestSlots(save);
-  const pendingRelic = RELIC_LIST.some((r) => !(save.relics || []).includes(r.id));
+// Premios: cofres (por nivel alcanzado) e hitos (por objetivos permanentes).
+// Entre los dos se consiguen las ocho reliquias.
+export default function ChestSlots({ save, onClaim, onClaimMilestone }) {
+  const abiertos = save.chestsClaimed || [];
+  const reliquiaCofre = pickRelic(save);
 
   return (
-    <div className="flex flex-col gap-1">
-      <div className="chest-slots">
-        {slots.map((slot, i) => {
-          const open = claimed.includes(i);
-          const ready = !open && save.maxLevel >= slot.level;
-          const cls = open ? 'chest-slot chest-slot-done' : ready ? 'chest-slot chest-slot-ready' : 'chest-slot';
+    <div className="fichas-columnas">
+      <section className="fichas">
+        <h3 className="section-title">Cofres</h3>
+        {chestSlots(save).map((cofre, i) => {
+          const abierto = abiertos.includes(i);
+          const listo = !abierto && save.maxLevel >= cofre.level;
           return (
-            <button
-              key={i}
-              type="button"
-              className={cls}
-              disabled={!ready}
-              onClick={() => onClaim(i)}
+            <FichaObjeto
+              key={cofre.level}
+              icono={`cofre-${abierto ? 'abierto' : listo ? 'listo' : 'cerrado'}`}
+              nombre={`Cofre del nivel ${cofre.level}`}
+              descripcion={`${formatNumber(monedasPremio(save, cofre.coins))} monedas${
+                !abierto && reliquiaCofre ? ' y una reliquia' : ''
+              }`}
             >
-              <div className="text-[13px] leading-none">{open ? '📦' : ready ? '🎁' : '🔒'}</div>
-              <div className="mt-1">
-                {open
-                  ? 'abierto'
-                  : ready
-                    ? `+${formatNumber(slot.coins)}${pendingRelic ? ' 🧿' : ''}`
-                    : `niv. ${slot.level}`}
-              </div>
-            </button>
+              {listo ? (
+                <button type="button" className="btn-buy" onClick={() => onClaim(i)}>Abrir</button>
+              ) : (
+                <span className="ficha-estado">{abierto ? 'Abierto' : `Llega al ${cofre.level}`}</span>
+              )}
+            </FichaObjeto>
           );
         })}
-      </div>
+      </section>
+
+      <section className="fichas">
+        <h3 className="section-title">Hitos</h3>
+        {HITOS.map((hito) => {
+          const cobrado = (save.hitos || []).includes(hito.id);
+          const progreso = progresoHito(save, hito);
+          return (
+            <FichaObjeto
+              key={hito.id}
+              icono={cobrado ? `reliquia-${hito.reliquia}` : hitoListo(save, hito) ? 'hito-logrado' : 'hito'}
+              nombre={hito.nombre}
+              descripcion={`${hito.desc}${hito.id === 'porLosPelos' ? ` (${hito.meta} veces)` : ''}. Premio: ${
+                RELICS[hito.reliquia].name
+              } y ${formatNumber(monedasPremio(save, hito.monedas))} monedas.`}
+            >
+              {hitoListo(save, hito) ? (
+                <button type="button" className="btn-buy" onClick={() => onClaimMilestone(hito.id)}>Cobrar</button>
+              ) : (
+                <span className="ficha-estado num">{cobrado ? 'Hecho' : `${progreso}/${hito.meta}`}</span>
+              )}
+            </FichaObjeto>
+          );
+        })}
+      </section>
     </div>
   );
 }

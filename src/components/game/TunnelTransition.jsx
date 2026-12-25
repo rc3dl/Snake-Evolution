@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { coloresDe } from '@/game/aspectos';
 
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 
 // Animación barata y reutilizable: los segmentos siguen una línea de puntos
 // hasta el agujero y se dejan de dibujar al llegar. Sin imágenes.
-export default function TunnelTransition({ from, to, count = 8, duration = 1200, onDone }) {
+export default function TunnelTransition({ from, to, count = 8, duration = 1200, aspecto, onDone }) {
+  const colores = coloresDe(aspecto);
   const ref = useRef(null);
   const doneRef = useRef(onDone);
   doneRef.current = onDone;
@@ -72,8 +74,8 @@ export default function TunnelTransition({ from, to, count = 8, duration = 1200,
               y={p.y - r}
               width={r * 2}
               height={r * 2}
-              fill={i === 0 ? '#4ad66d' : '#3ec162'}
-              stroke="#1b5c33"
+              fill={i === 0 ? colores.cabeza : colores.cuerpo}
+              stroke={colores.contorno}
               strokeWidth="2"
               shapeRendering="crispEdges"
               opacity={0.95 - 0.6 * shrink}

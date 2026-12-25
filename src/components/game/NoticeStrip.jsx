@@ -8,8 +8,8 @@ export default function NoticeStrip({ notice, rest, queued }) {
         <span className="truncate font-body text-[0.82rem] text-ink">{notice}</span>
       )}
       {!notice && rest && (
-        <span className="truncate font-heading text-[0.42rem] uppercase tracking-[0.12em] text-gold">
-          sala de descanso · pisa un objeto para comprarlo
+        <span className="truncate font-heading text-[0.5rem] uppercase tracking-[0.12em] text-gold">
+          pisa un objeto para comprarlo
         </span>
       )}
       {!notice && !rest && (

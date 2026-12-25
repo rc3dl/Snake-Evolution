@@ -5,6 +5,8 @@
 
 import { CONFIG, HAZARD_LABEL, RELICS } from './config';
 import { buildLevel } from './maps';
+import { crearAzar, nuevaSemilla } from './azar';
+import { VERSION_GENERADOR, generarNivel } from './generador';
 import { CARD_DEFS, buildOffer, cardData, cardMax } from './cards';
 import * as Stats from './stats';
 import { draw } from './renderer';
@@ -14,6 +16,7 @@ import * as Radar from './radar';
 import * as Rest from './rest';
 import * as Shield from './shield';
 import { stack } from './stack';
+import * as Director from './director';
 
 const cellKey = (x, y) => `${x},${y}`;
 
@@ -32,7 +35,7 @@ const KEY_DIRS = {
 const PAUSABLE = ['playing', 'countdown', 'choosing', 'rest', 'transition'];
 
 export default class SnakeEngine {
-  constructor({ canvas, options, save, onSnapshot, onOffer, onEnd, onTransition }) {
+  constructor({ canvas, options, save, onSnapshot, onOffer, onEnd, onTransition, onCheckpoint, onSonido }) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.options = { amulet: null, consumible: null, challenge: false, ...options };
@@ -46,6 +49,10 @@ export default class SnakeEngine {
     this.onOffer = onOffer || (() => {});
     this.onEnd = onEnd || (() => {});
     this.onTransition = onTransition || (() => {});
+    // Aviso de «guarda esto»: tras cada nivel y cada compra en el descanso.
+    this.onCheckpoint = onCheckpoint || (() => {});
+    // (nombre, opciones) → ver EFECTOS en audio/motorAudio.js.
+    this.onSonido = onSonido || (() => {});
     this.pendingNext = null;
 
     this.state = 'idle'; // idle | countdown | playing | choosing | rest | transition | paused | dying | over
@@ -74,6 +81,16 @@ export default class SnakeEngine {
 
   // ---------------------------------------------------------- setup
   initRun() {
+    // Misma semilla = mismos mapas, manzanas y cartas. Cada cosa tiene su flujo.
+    this.seed = this.options.semilla || nuevaSemilla();
+    this.azar = { cartas: crearAzar(this.seed, 'cartas'), manzanas: null };
+    this.lastGrids = [];
+    // Reglas de un reto (retos.js); vacío en una partida normal.
+    this.reglas = this.options.reglas || {};
+    // Con semilla elegida no hay adaptación: todos juegan lo mismo.
+    this.director = this.options.semilla && !this.options.adaptarConSemilla
+      ? Director.estadoInicial(null, 'fija')
+      : Director.estadoInicial(this.options.adaptacion, this.options.dificultad);
     this.run = {
       level: 1,
       coins: 0,
@@ -99,6 +116,9 @@ export default class SnakeEngine {
       ended: false,
       won: false,
       maxLevel: 1,
+      cleared: 0,
+      comboMax: 0,
+      escapes: 0,
     };
 
     if (this.hasAmulet('caparazon')) this.run.shieldUses += 1;
@@ -122,10 +142,11 @@ export default class SnakeEngine {
     return Stats.hasRelic(this, id);
   }
 
-  // L mínima para abrir la salida (Cola larga la sube a 10).
+  // L mínima para abrir la salida (Cola larga pide más).
   minExitLength() {
+    const n = this.levelState ? this.levelState.n : 1;
     const colaLarga = this.cardLvl('colaLarga');
-    return colaLarga ? cardData('colaLarga', colaLarga).minExit : CONFIG.snake.minForExit;
+    return CONFIG.snake.minForExit[n - 1] + (colaLarga ? cardData('colaLarga', colaLarga).minExit : 0);
   }
 
   maxPendingTurns() {
@@ -137,12 +158,20 @@ export default class SnakeEngine {
   grantRandomCard() {
     const pool = (this.cardsUnlocked || []).filter((id) => CARD_DEFS[id]);
     if (!pool.length) return;
-    const id = pool[Math.floor(Math.random() * pool.length)];
+    const id = pool[Math.floor(this.azar.cartas() * pool.length)];
     this.applyCard(id);
   }
 
   loadLevel(n) {
-    const map = buildLevel(n, !!this.options.challenge);
+    const arena = !!this.options.challenge;
+    // La adaptación solo cambia al empezar un nivel, nunca a mitad.
+    this.efectos = Director.efectos(this.director.paso);
+    const map = this.options.caminos === 'clasicos'
+      ? buildLevel(n, arena)
+      : generarNivel({ semilla: this.seed, nivel: n, arena, ajuste: this.efectos.ajuste, previos: this.lastGrids });
+    // Copia: Perforar y el escudo rompen muros del tablero en juego.
+    this.lastGrids = [...this.lastGrids, map.grid.map((fila) => Uint8Array.from(fila))].slice(-3);
+    this.azar.manzanas = crearAzar(this.seed, 'manzanas', n);
     const zone = n <= 5 ? 'meadow' : 'cave';
 
     this.levelState = {
@@ -174,6 +203,7 @@ export default class SnakeEngine {
       items: [],
       radar: null,
       grace: null,
+      golpes: 0, // rescates y escudos gastados: los lee la adaptación
       tunnel: 0,
       armor: 0,
       hazard: {
@@ -184,6 +214,12 @@ export default class SnakeEngine {
         freeze: 0,
       },
     };
+
+    // Reto «Cuerpo largo»: los segmentos de más salen desplegándose de la cola.
+    const extra = (this.reglas.largoInicial || 0) - this.levelState.snake.length;
+    for (let i = 0; i < extra; i += 1) {
+      this.levelState.snake.push({ ...this.levelState.snake[this.levelState.snake.length - 1] });
+    }
 
     // Túnel y Armadura de piedra se reinician en cada nivel.
     this.levelState.tunnel = this.cardLvl('tunel')
@@ -237,11 +273,15 @@ export default class SnakeEngine {
     this.isMobile = window.matchMedia?.('(max-width: 760px), (pointer: coarse)').matches || false;
     const dpr = Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.5 : 2);
     const pixelSize = Math.floor(cssSize * dpr);
-    if (this.canvas.width !== pixelSize || this.canvas.height !== pixelSize) {
+    const cambia = this.canvas.width !== pixelSize || this.canvas.height !== pixelSize;
+    if (cambia) {
       this.canvas.width = pixelSize;
       this.canvas.height = pixelSize;
     }
     this.view = { size: cssSize, dpr };
+    this.dibujadoEnPausa = false;
+    // Cambiar el tamaño borra el lienzo: se repinta ya, para que no parpadee.
+    if (cambia && this.levelState) this.draw();
   }
 
   // ---------------------------------------------------------- loop
@@ -393,7 +433,8 @@ export default class SnakeEngine {
 
   targetRaw() {
     const n = this.levelState ? this.levelState.n : 1;
-    return CONFIG.value.baseTarget * Math.pow(CONFIG.value.targetMult, n - 1);
+    const segments = CONFIG.value.segments[n - 1];
+    return segments * n * CONFIG.value.wBase;
   }
 
   effectiveTarget() {
@@ -425,12 +466,25 @@ export default class SnakeEngine {
   }
 
   // ---------------------------------------------------------- peligro
-  // Derrumbe más lento comprado en la sala de descanso.
+  // Factor de velocidad del derrumbe: árbol, arena, reto, adaptación y Puntal
+  // de la sala de descanso. Menos de 1 = más lento.
   hazardSlowFactor() {
     const slow = this.run && this.run.hazardSlow;
     const L = this.levelState;
-    if (!slow || !L || L.n > slow.until) return 1;
-    return CONFIG.rest.slowFactor;
+    const base =
+      this.treeHazardFactor() *
+      (this.options.challenge ? CONFIG.hazard.arenaHaste : 1) *
+      (this.reglas.derrumbe || 1) *
+      this.efectos.derrumbe;
+    if (!slow || !L || L.n > slow.until) return base;
+    return base * CONFIG.rest.slowFactor;
+  }
+
+  // Mejoras del árbol que frenan el derrumbe (Paso suave y Cimientos).
+  treeHazardFactor() {
+    const paso = 1 - 0.03 * Tree.statLevel(this.save, 'pasoTranquilo');
+    const cimientos = 1 - 0.04 * Tree.statLevel(this.save, 'cimientos');
+    return paso * cimientos;
   }
 
   hazardHaste() {
@@ -700,7 +754,9 @@ export default class SnakeEngine {
         L.grace = null;
         this.run.lastCollision = null;
         this.acc = 0;
+        L.golpes += 1;
         this.notify('¡Giro a tiempo!');
+        this.onSonido('rescate');
         this.emit();
         return;
       }
@@ -720,10 +776,13 @@ export default class SnakeEngine {
       L.armor = 0;
       L.prevSnake = L.snake.map((p) => ({ ...p }));
       this.notify('Armadura de piedra: choque perdonado');
+      this.onSonido('escudo');
       this.emit();
       return;
     }
     if (this.run.shieldUses > 0) {
+      L.golpes += 1;
+      this.onSonido('escudo');
       Shield.absorb(this, g.nx, g.ny);
       return;
     }
@@ -780,6 +839,7 @@ export default class SnakeEngine {
       L.exitUnlocked = true;
       L.radar = this.computeRadar();
       this.notify('La trampilla se ha abierto');
+      this.onSonido('salida');
     }
   }
 
@@ -953,7 +1013,7 @@ export default class SnakeEngine {
         if (this.isSolid(x, y)) continue;
         if (this.hazardCovers(x, y)) continue;
         if (x === L.exit.x && y === L.exit.y) continue; // la salida queda despejada
-        if (this.hazardRowsLeft(x, y) <= CONFIG.hazard.appleSafeRows) continue;
+        if (this.hazardRowsLeft(x, y) <= CONFIG.hazard.appleSafeRows + this.efectos.filasSeguras) continue;
         if (this.hazardTicksTo(x, y) < CONFIG.apples.distance.safeTicks) continue;
         const isReachable = reachable.has(k);
         let freeNeighbours = 0;
@@ -977,12 +1037,13 @@ export default class SnakeEngine {
     // La mayoría busca lejos del frente, pero ~30 % apunta a las zonas de
     // multiplicador alto (x2 / x3) para premiar el riesgo.
     const high = pool.filter((c) => this.appleDistanceMult(c.x, c.y) >= 2);
-    if (high.length && Math.random() < CONFIG.apples.distance.highShare) {
-      return high[Math.floor(Math.random() * high.length)];
+    const azar = this.azar.manzanas;
+    if (high.length && azar() < CONFIG.apples.distance.highShare) {
+      return high[Math.floor(azar() * high.length)];
     }
     const rest = pool.filter((c) => this.appleDistanceMult(c.x, c.y) < 2);
     const finalPool = rest.length ? rest : pool;
-    return finalPool[Math.floor(Math.random() * finalPool.length)];
+    return finalPool[Math.floor(azar() * finalPool.length)];
   }
 
   // Distancia al frente del derrumbe y su multiplicador de monedas.
@@ -1046,7 +1107,7 @@ export default class SnakeEngine {
       ? 0
       : CONFIG.apples.crystalChance * (cristal ? cardData('cristal', cristal).m : 1) + 0.005 * fortuna;
 
-    const roll = Math.random();
+    const roll = this.azar.manzanas();
     if (roll < pGold) this.spawnApple('gold');
     else if (roll < pGold + pCrystal) this.spawnApple('crystal');
   }
@@ -1095,6 +1156,7 @@ export default class SnakeEngine {
   eatApple(apple, pos) {
     const L = this.levelState;
     this.run.combo += 1;
+    this.run.comboMax = Math.max(this.run.comboMax, this.run.combo);
     this.run.comboWindow = this.comboWindowTicks();
     this.run.comboTimer = this.run.comboWindow;
     const mult = this.comboMult();
@@ -1114,6 +1176,8 @@ export default class SnakeEngine {
     this.run.coins += total;
 
     this.run.applesEaten += 1;
+    const sonido = { gold: 'oro', crystal: 'cristal' }[apple.type] || 'manzana';
+    this.onSonido(sonido, { paso: Math.min(8, this.run.combo - 1) });
 
     // Arrancada: la dorada enciende velocidad y monedas durante unos ticks.
     if (apple.type === 'gold' && this.cardLvl('arrancada')) {
@@ -1146,7 +1210,7 @@ export default class SnakeEngine {
     const shouldOffer = isCrystal || this.run.offerCounter >= CONFIG.cards.perOffer;
     if (shouldOffer) {
       this.run.offerCounter = 0;
-      this.openOffer();
+      if (!this.reglas.sinCartas) this.openOffer();
     }
     this.emit();
   }
@@ -1189,10 +1253,18 @@ export default class SnakeEngine {
       if (gain > 0) this.notify(`Interés: +${gain} monedas`);
     }
 
-    if (L.n >= 10) {
+    // Lo que cuenta para hitos y para la adaptación.
+    this.run.cleared = L.n;
+    if (left <= 3) this.run.escapes += 1;
+    const frenado = L.hazard.freeze > 0 || this.hazardReduction() > 0 || Boolean(this.run.hazardSlow);
+    this.director = Director.trasNivel(this.director, { margen: left, golpes: L.golpes, frenado });
+
+    if (L.n >= (this.options.metaNivel || 10)) {
       this.finish(true, 'victory');
       return;
     }
+    this.checkpoint();
+    this.onSonido('nivel');
 
     this.notify(
       bonus > 0 ? `Nivel ${L.n} completado · +${bonus} por tiempo` : `Nivel ${L.n} completado`,
@@ -1206,6 +1278,16 @@ export default class SnakeEngine {
 
     // Transición visual: la serpiente entra por la trampilla antes de seguir.
     this.beginTransition(L, () => this.loadLevel(L.n + 1));
+  }
+
+  // Lo ganado hasta ahora, por si la app se cierra a mitad de partida.
+  checkpoint() {
+    this.onCheckpoint({
+      coins: this.run.coins,
+      level: this.run.level,
+      superados: this.run.cleared,
+      semilla: this.seed,
+    });
   }
 
   // Congela el juego (ningún reloj corre) mientras se dibuja la entrada.
@@ -1241,20 +1323,33 @@ export default class SnakeEngine {
     }
     this.run.won = won;
     this.run.ended = true;
-    this.run.maxLevel = won ? 10 : this.run.maxLevel;
+    this.run.maxLevel = won ? this.levelState.n : this.run.maxLevel;
+    if (!won && reason !== 'quit') this.director = Director.trasDerrota(this.director);
 
     this.endPayload = {
       won,
       reason,
+      choque: reason === 'hazard' ? 'derrumbe' : kind || null,
+      superados: this.run.cleared,
+      comboMax: this.run.comboMax,
+      escapes: this.run.escapes,
+      arena: !!this.options.challenge,
+      reto: this.options.reto || null,
+      semillaElegida: Boolean(this.options.semilla),
+      adaptacion: { paso: this.director.paso, notas: this.director.notas },
       level: this.run.level,
       maxLevel: this.run.maxLevel,
       coins: this.run.coins,
       breakdown: { ...this.run.breakdown },
       applesEaten: this.run.applesEaten,
       cards: { ...this.run.cards },
+      semilla: this.seed,
+      versionMapas: this.options.caminos === 'clasicos' ? 0 : VERSION_GENERADOR,
     };
 
     this.debugDeath(won, reason, kind);
+    if (won) this.onSonido('victoria');
+    else if (reason !== 'quit') this.onSonido('muerte');
 
     // Pausa de muerte: se resalta la casilla del choque antes de los resultados.
     const crash = this.run.lastCollision;
@@ -1334,11 +1429,13 @@ export default class SnakeEngine {
     const cards = buildOffer(this.run.cards, this.cardsUnlocked, size, {
       maxActive: CONFIG.cards.maxActive,
       activeOrder: this.run.activeOrder,
+      rng: this.azar.cartas,
     });
     this.run.firstOffer = false;
     if (!cards.length) return;
     this.offer = cards;
     this.state = 'choosing';
+    this.onSonido('carta');
     this.onOffer(cards.map((id) => ({ id, ...CARD_DEFS[id], level: (this.run.cards[id] || 0) + 1 })), {
       rerolls: this.run.rerolls,
     });
@@ -1367,6 +1464,7 @@ export default class SnakeEngine {
       maxActive: CONFIG.cards.maxActive,
       activeOrder: this.run.activeOrder,
       avoid: this.offer || [],
+      rng: this.azar.cartas,
     });
     this.offer = cards;
     this.onOffer(cards.map((id) => ({ id, ...CARD_DEFS[id], level: (this.run.cards[id] || 0) + 1 })), {
@@ -1409,6 +1507,7 @@ export default class SnakeEngine {
       L.snake = L.snake.slice(0, keep);
       this.pushFloat(L.snake[0].x, L.snake[0].y, 'Muda', 'shield');
     }
+    this.onSonido('habilidad');
     this.emit();
   }
 
@@ -1553,6 +1652,8 @@ export default class SnakeEngine {
     item.bought = true;
     this.pushFloat(item.x, item.y, `−${item.price}`, 'coin');
     this.notify(`${item.name} comprado`);
+    this.onSonido('compra');
+    this.checkpoint();
   }
 
   applyRestItem(item) {
@@ -1563,6 +1664,9 @@ export default class SnakeEngine {
   drawIfDue(timestamp) {
     if (this.isMobile && timestamp - this.lastDrawAt < 1000 / 60) return;
     this.lastDrawAt = timestamp;
+    // En pausa nada cambia: con un dibujo basta (y no se gasta batería).
+    if (this.state === 'paused' && this.dibujadoEnPausa) return;
+    this.dibujadoEnPausa = this.state === 'paused';
     this.draw();
   }
 
@@ -1579,7 +1683,7 @@ export default class SnakeEngine {
     const w = this.w();
     const T = this.effectiveTarget();
     const V = this.value();
-    const requiredL = Math.ceil(T / w - 1e-9);
+    const requiredL = Math.max(this.minExitLength(), Math.ceil(T / w - 1e-9));
 
     const skills = this.run.activeOrder.map((id, i) => {
       const level = this.run.cards[id] || 0;
@@ -1596,7 +1700,6 @@ export default class SnakeEngine {
       return {
         id,
         name: CARD_DEFS[id].name,
-        icon: CARD_DEFS[id].icon,
         type: CARD_DEFS[id].type,
         key: i === 0 ? 'Espacio' : 'E',
         level,
@@ -1613,7 +1716,6 @@ export default class SnakeEngine {
       .map((id) => ({
         id,
         name: CARD_DEFS[id].name,
-        icon: CARD_DEFS[id].icon,
         type: CARD_DEFS[id].type,
         kind: CARD_DEFS[id].kind,
         rarity: CARD_DEFS[id].rarity,
@@ -1632,6 +1734,7 @@ export default class SnakeEngine {
 
     this.onSnapshot({
       state: this.state,
+      seed: this.seed,
       level: L.n,
       zone: L.zone,
       tps: this.tps(),
@@ -1679,6 +1782,8 @@ export default class SnakeEngine {
         freezeLeft: Math.ceil(L.hazard.freeze),
         reduction: this.hazardReduction(),
         rowsToExit: this.hazardRowsLeft(L.exit.x, L.exit.y),
+        // Filas entre el frente y el segmento más expuesto (para la música).
+        rowsToSnake: Math.min(...L.snake.map((s) => Hazard.distance(L, s.x, s.y))),
       },
     });
   }

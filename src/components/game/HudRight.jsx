@@ -1,4 +1,5 @@
 import React from 'react';
+import IconoPixel from '@/components/ui/IconoPixel';
 import SkillBar from '@/components/game/SkillBar';
 
 const ROMAN = ['I', 'II', 'III'];
@@ -21,7 +22,7 @@ export default function HudRight({ snap, onActivate }) {
           )}
           {snap.cards.map((c) => (
             <div key={c.id} className={`card-ico rar-${c.rarity}`} title={`${c.name} · ${c.desc}`}>
-              <span>{c.icon}</span>
+              <IconoPixel nombre={`carta-${c.id}`} px={2} />
               <span className="card-ico-level">{ROMAN[c.level - 1]}</span>
             </div>
           ))}
@@ -38,9 +39,9 @@ export default function HudRight({ snap, onActivate }) {
         </div>
       </div>
 
-      <div className="panel-flat label-pixel text-[0.4rem]">
+      <div className="panel-flat label-pixel text-[0.5rem]">
         <div className="flex justify-between">
-          <span>cartas</span>
+          <span>próxima carta</span>
           <span className="num text-[0.8rem] text-ink">
             {snap.offerCounter}/{snap.applesForOffer}
           </span>

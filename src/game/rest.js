@@ -36,6 +36,7 @@ export function applyItem(engine, item) {
     const pool = buildOffer(run.cards, engine.cardsUnlocked, 1, {
       maxActive: CONFIG.cards.maxActive,
       activeOrder: run.activeOrder,
+      rng: engine.azar.cartas,
     });
     const id = pool[0];
     if (!id) return false;
@@ -49,7 +50,7 @@ export function applyItem(engine, item) {
       (id) => run.cards[id] > 0 && run.cards[id] < cardMax(id),
     );
     if (!owned.length) return false;
-    const id = owned[Math.floor(Math.random() * owned.length)];
+    const id = owned[Math.floor(engine.azar.cartas() * owned.length)];
     engine.applyCard(id);
     engine.notify(`${CARD_DEFS[id].name} sube a ${ROMAN[run.cards[id] - 1]}`);
     return true;

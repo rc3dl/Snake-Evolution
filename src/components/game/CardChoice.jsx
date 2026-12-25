@@ -1,5 +1,7 @@
 import React from 'react';
-import { RefreshCw } from 'lucide-react';
+import IconoPixel from '@/components/ui/IconoPixel';
+
+import { CONFIG } from '@/game/config';
 
 const ROMAN = ['I', 'II', 'III'];
 
@@ -27,7 +29,7 @@ export default function CardChoice({ offer, hazard, onChoose, onReroll }) {
           {hazard && (
             <p className="mt-2 font-body text-[0.8rem] text-crimson">
               El peligro no se detiene · próximo avance en{' '}
-              <span className="num">{hazard.remaining} t</span>
+              <span className="num">{Math.ceil(hazard.remaining / CONFIG.hazard.refTps)} s</span>
             </p>
           )}
         </div>
@@ -53,11 +55,11 @@ export default function CardChoice({ offer, hazard, onChoose, onReroll }) {
                 <span className="num text-[0.8rem] text-dim">
                   {card.kind === 'curse'
                     ? 'maldita'
-                    : `${card.level > 1 ? `${ROMAN[card.level - 2]} → ` : ''}${ROMAN[card.level - 1]}`}
+                    : `${card.level > 1 ? `${ROMAN[card.level - 2]} > ` : ''}${ROMAN[card.level - 1]}`}
                 </span>
               </div>
               <div className="mt-3 flex items-center gap-2">
-                <span className="text-[20px] leading-none">{card.icon}</span>
+                <IconoPixel nombre={`carta-${card.id}`} px={3} />
                 <span className="text-left font-heading text-[0.55rem] leading-relaxed text-ink">
                   {card.name}
                 </span>
@@ -65,8 +67,8 @@ export default function CardChoice({ offer, hazard, onChoose, onReroll }) {
               <div className="mt-2 text-left font-body text-[0.85rem] leading-snug text-ink/80">
                 {card.levels[card.level - 1].desc}
               </div>
-              <div className="mt-3 flex items-center gap-1 font-heading text-[0.42rem] uppercase text-dim">
-                elegir ▸
+              <div className="mt-3 flex items-center gap-1 font-heading text-[0.5rem] uppercase text-dim">
+                elegir
               </div>
             </button>
           ))}
@@ -79,7 +81,7 @@ export default function CardChoice({ offer, hazard, onChoose, onReroll }) {
             disabled={rerolls <= 0}
             className="btn-ghost"
           >
-            <RefreshCw className="h-3.5 w-3.5" />
+            <IconoPixel nombre="consumible-relanzar" px={1} />
             Relanzar ({rerolls})
           </button>
         </div>

@@ -81,7 +81,7 @@ test('K-09: si la transición acaba en pausa, el nivel siguiente espera a «Cont
 
 test('K-13: cuenta larga al empezar nivel y corta tras elegir carta', () => {
   const { motor, jugar } = partida();
-  assert.equal(motor.countdownMs, 3000);
+  assert.equal(motor.countdownMs, 2000);
   jugar();
   motor.openOffer();
   motor.chooseCard(motor.offer[0]);
@@ -134,7 +134,7 @@ test('K-23: la carta de una manzana comida en la salida no se pierde', () => {
   L.snake = [{ x: 5, y: 5 }, { x: 4, y: 5 }, { x: 3, y: 5 }];
   L.dir = { x: 1, y: 0 };
   L.apples = [manzana(6, 5)];
-  motor.run.offerCounter = 3;
+  motor.run.offerCounter = 4;
   motor.tick();
   assert.equal(motor.state, 'choosing');
   motor.chooseCard(registro.ofertas.at(-1).cartas[0].id);

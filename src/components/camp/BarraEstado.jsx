@@ -51,7 +51,8 @@ export default function BarraEstado({ save }) {
             <div className="pc-barra-relleno" style={{ width: `${avance * 100}%` }} />
           </div>
           <span className="pc-barra-texto">
-            {metaCofre ? `Próximo cofre: nivel ${metaCofre}` : 'Todos los cofres abiertos'}
+            {!metaCofre && 'Todos los cofres abiertos'}
+            {metaCofre && (avance < 1 ? `Próximo cofre: nivel ${metaCofre}` : 'Cofre listo en Premios')}
           </span>
         </div>
       </div>

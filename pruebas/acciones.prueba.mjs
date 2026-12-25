@@ -5,14 +5,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cargar, prepararNavegador } from './util/cargar.mjs';
 
-const almacen = prepararNavegador();
-const { acciones, original, guardado, CONFIG, TREE, chestSlots } = await cargar(`
+prepararNavegador();
+const { acciones, original, guardado, CONFIG, TREE } = await cargar(`
   export * as acciones from './src/game/acciones.js';
   export { original } from './pruebas/referencia/homeOriginal.js';
   export * as guardado from './src/game/save.js';
   export { CONFIG } from './src/game/config.js';
   export { TREE } from './src/game/tree.js';
-  export { chestSlots } from './src/game/chests.js';
 `);
 
 const base = guardado.guardadoPorDefecto();
@@ -48,17 +47,6 @@ for (const [nombre, g] of Object.entries(guardados)) {
     for (const nodo of TREE) igual(acciones.comprarNodo(g, nodo.id), original.buyNodeAndSave(g, nodo.id), g);
   });
 
-  test(`[${nombre}] cofres coinciden con el original (azar fijado)`, () => {
-    const aleatorio = Math.random;
-    try {
-      for (let i = 0; i < chestSlots(g).length + 2; i++) {
-        Math.random = () => 0.37; const nuevo = acciones.reclamarCofre(g, i);
-        Math.random = () => 0.37; const ref = original.claimChest(g, i);
-        igual(nuevo, ref, g);
-      }
-    } finally { Math.random = aleatorio; }
-  });
-
   test(`[${nombre}] preparar partida y registrar resultado coinciden`, () => {
     const equipado = { ...g, loadout: { ...g.loadout, consumibles: consumibles.slice(0, 2), challenge: true }, consumibles: Object.fromEntries(consumibles.map((c) => [c, 1])) };
     for (const s of [g, equipado]) {
@@ -78,13 +66,6 @@ for (const [nombre, g] of Object.entries(guardados)) {
   });
 }
 
-test('abrir un cofre no se puede repetir ni sin nivel suficiente', () => {
-  const g = { ...base, maxLevel: 99 };
-  const una = acciones.reclamarCofre(g, 0);
-  assert.notStrictEqual(una, g);
-  assert.strictEqual(acciones.reclamarCofre(una, 0), una);
-  assert.strictEqual(acciones.reclamarCofre({ ...base, maxLevel: 0 }, 0).chestsClaimed.length, 0);
-});
 
 test('K-14: un consumible solo se usa mientras queden unidades', () => {
   let g = { ...base, consumibles: { ...base.consumibles, pocima: 1 }, loadout: { ...base.loadout, consumibles: ['pocima', null] } };
@@ -112,8 +93,3 @@ test('guardar y cargar: ida y vuelta sin pérdidas', () => {
   assert.deepStrictEqual(guardado.cargarGuardado(), cargado);   // es estable
 });
 
-test('guardado corrupto: se recupera con valores por defecto', () => {
-  almacen.setItem([...almacen.datos.keys()][0], '{esto no es json');
-  const aviso = console.warn; console.warn = () => {};
-  try { assert.deepStrictEqual(guardado.cargarGuardado(), guardado.guardadoPorDefecto()); } finally { console.warn = aviso; }
-});

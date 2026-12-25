@@ -1,5 +1,5 @@
 import React from 'react';
-import { Coins } from 'lucide-react';
+import IconoPixel from '@/components/ui/IconoPixel';
 import { formatNumber, formatDecimal } from '@/game/format';
 
 const ROMAN = ['I', 'II', 'III'];
@@ -11,14 +11,15 @@ const GESTO_RANURA = ['toca', '2 dedos'];
 // controla con gestos (deslizar, tocar, tocar con dos dedos, mantener).
 export default function HudMovil({ snap }) {
   if (!snap) return null;
-  const barras = snap.multBars || [];
+  // El combo ya tiene su casilla, y la zona solo interesa si multiplica.
+  const barras = (snap.multBars || []).filter((b) => b.id === 'valor' || (b.id === 'zona' && b.value !== 1));
   const habilidades = snap.skills || [];
 
   return (
     <div className="hud-movil" aria-live="off">
       <div className="hm-fila">
         <span className="hm-chip hm-monedas">
-          <Coins className="h-3.5 w-3.5 text-gold" />
+          <IconoPixel nombre="moneda" px={1} />
           <span className="num">{formatNumber(snap.coins)}</span>
         </span>
         <span className={`hm-chip ${snap.comboMult > 1 ? 'hm-chip-caliente' : ''}`}>
@@ -28,7 +29,7 @@ export default function HudMovil({ snap }) {
         </span>
         {barras.map((b) => (
           <span key={b.id} className="hm-chip hm-chip-tenue">
-            <span className="hm-etiqueta">{String(b.label).slice(0, 3)}</span>
+            <span className="hm-etiqueta">{b.label}</span>
             <span className="num">×{formatDecimal(b.value, 2)}</span>
           </span>
         ))}
@@ -43,7 +44,7 @@ export default function HudMovil({ snap }) {
           const ratio = s.cooldownMax ? Math.min(1, s.cooldown / s.cooldownMax) : 0;
           return (
             <div key={s.id} className={`hm-habilidad ${lista ? 'hm-habilidad-lista' : ''} ${s.active ? 'hm-habilidad-activa' : ''}`}>
-              <span className="hm-icono">{s.icon}</span>
+              <IconoPixel nombre={`carta-${s.id}`} px={2} />
               <span className="hm-habilidad-datos">
                 <span className="hm-habilidad-nombre">
                   {s.name} <span className="num">{ROMAN[s.level - 1]}</span>

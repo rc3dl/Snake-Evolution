@@ -1,22 +1,22 @@
-// Cofres: ranuras del campamento y entrega de reliquias.
+// Cofres del campamento: se abren al alcanzar un nivel. Las reliquias que dan
+// son las de CONFIG.chests.relics; el resto se consigue con hitos (hitos.js).
 
-import { CONFIG, RELIC_LIST } from './config';
+import { CONFIG, RELICS } from './config';
 import { statLevel } from './tree';
 
 export function chestSlots(save) {
   const slots = [...CONFIG.chests.slots];
-  if (statLevel(save, 'cofreExtra') >= 1) slots.push({ level: 12, coins: 900 });
+  if (statLevel(save, 'cofreExtra') >= 1) slots.push(CONFIG.chests.extra);
   return slots;
 }
 
-// Reliquia al azar entre las que aún no tienes. `luck` sube la probabilidad
-// de que salga de la mitad más rara de la lista.
-export function pickRelic(save, luck = 0) {
-  const owned = save.relics || [];
-  const pool = RELIC_LIST.filter((r) => !owned.includes(r.id));
-  if (!pool.length) return null;
-  const rare = pool.slice(Math.ceil(pool.length / 2));
-  const useRare = rare.length > 0 && Math.random() < 0.5 + luck;
-  const list = useRare ? rare : pool;
-  return list[Math.floor(Math.random() * list.length)];
+/** Monedas de un premio con la mejora «Suerte» del árbol. */
+export function monedasPremio(save, monedas) {
+  return Math.round(monedas * (1 + CONFIG.chests.luckPerLevel * statLevel(save, 'suerteCofre')));
+}
+
+/** Próxima reliquia de cofre que falta, en orden fijo, o null. */
+export function pickRelic(save) {
+  const id = CONFIG.chests.relics.find((r) => !(save.relics || []).includes(r));
+  return id ? RELICS[id] : null;
 }

@@ -65,7 +65,7 @@ export default function Hud({ snap, compacto = false }) {
               )} segmentos`}
         </span>
         <span className="num shrink-0 text-dim/70">
-          L {snap.length} · w {formatDecimal(snap.w)} · n {snap.requiredL}
+          Cuerpo {snap.length}/{snap.requiredL} · valor por segmento {formatDecimal(snap.w)}
         </span>
       </div>
 

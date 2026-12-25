@@ -1,4 +1,6 @@
 import React from 'react';
+import IconoPixel from '@/components/ui/IconoPixel';
+import { iconoNodo } from '@/game/tree';
 
 // Nodo del árbol: círculo redondeado con icono, estado y coste.
 export default function TreeNode({ node, vis, level, cost, selected, x, y, onSelect }) {
@@ -17,7 +19,7 @@ export default function TreeNode({ node, vis, level, cost, selected, x, y, onSel
       onClick={() => onSelect(node.id)}
       title={node.name}
     >
-      <span>{vis === 'next' ? '?' : node.icon}</span>
+      <IconoPixel nombre={vis === 'next' ? 'nodo-oculto' : iconoNodo(node)} px={2} />
 
       {node.kind === 'stat' && level > 0 && (
         <span className="tnode-dots">
@@ -27,7 +29,6 @@ export default function TreeNode({ node, vis, level, cost, selected, x, y, onSel
         </span>
       )}
 
-      {(vis === 'next' || vis === 'locked') && <span className="tnode-lock">🔒</span>}
       {showCost && <span className="tnode-cost num">{cost}</span>}
       {vis !== 'next' && <span className="tnode-label">{node.name}</span>}
     </button>

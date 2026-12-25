@@ -1,4 +1,5 @@
 import React from 'react';
+import IconoPixel from '@/components/ui/IconoPixel';
 
 const ROMAN = ['I', 'II', 'III'];
 
@@ -31,7 +32,7 @@ export default function SkillBar({ snap, onActivate }) {
             title={s.name}
           >
             <div className="flex items-center gap-1">
-              <span className="text-[12px] leading-none">{s.icon}</span>
+              <IconoPixel nombre={`carta-${s.id}`} px={1} />
               <span className="flex-1 truncate font-body text-[0.78rem] font-bold text-ink">{s.name}</span>
               <span className="num text-[0.7rem] text-dim">{ROMAN[s.level - 1]}</span>
             </div>

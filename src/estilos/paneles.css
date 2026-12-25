@@ -56,3 +56,95 @@
 .ficha-accion .btn-buy { min-width: 64px; min-height: 36px; }
 .ficha-estado { font-family: var(--font-body); font-size: 0.82rem; color: var(--ink-dim); }
 .ficha--marcada .ficha-estado { color: #9cf5b0; }
+
+/* ---- Ajustes ------------------------------------------------------------- */
+.ajuste {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 10px;
+  border: 2px solid #2b2350;
+  background: linear-gradient(180deg, #1b1637, #120e26);
+  box-shadow: inset 0 0 0 1px #0a0818;
+  text-align: left;
+}
+.ajuste-nombre { flex: 0 0 auto; font-family: var(--font-body); font-size: 0.95rem; font-weight: 700; color: var(--ink); }
+.ajuste input[type='range'] { flex: 1 1 60px; min-width: 60px; height: 32px; accent-color: var(--emerald); }
+.ajuste-valor { flex: 0 0 2.2em; text-align: right; color: var(--ink-dim); }
+.ajuste-boton { min-height: 44px; }
+
+.interruptor {
+  margin-left: auto;
+  width: 46px;
+  height: 24px;
+  padding: 3px;
+  border: 2px solid #4a3f7d;
+  background: #08060f;
+}
+.interruptor i { display: block; width: 14px; height: 14px; background: var(--ink-dim); }
+.interruptor--si { border-color: var(--emerald); background: #10281a; }
+.interruptor--si i { margin-left: 22px; background: var(--emerald); }
+
+.ajuste-opciones { min-width: 0; margin: 4px 0 0; padding: 0; border: 0; }
+.ajuste-opciones legend { padding: 0 0 6px; font-family: var(--font-body); font-size: 0.95rem; font-weight: 700; color: var(--ink); }
+.ajuste-opciones .ficha-descripcion { margin-top: 6px; }
+.opciones { display: flex; flex-wrap: wrap; gap: 6px; }
+.opcion {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 2px solid #2b2350;
+  background: #120e26;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  color: var(--ink-dim);
+}
+.opcion--marcada { border-color: var(--emerald); background: #10281a; color: var(--ink); }
+
+.campo-texto {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 2px solid #4a3f7d;
+  background: #08060f;
+  font-family: var(--font-body);
+  font-size: 16px; /* menos de 16 px haría zoom en algunos teléfonos */
+  color: var(--ink);
+  user-select: text;
+  -webkit-user-select: text;
+}
+.campo-texto::placeholder { color: #8b80a6; }
+.semilla-formulario { display: flex; gap: 8px; }
+.semilla-formulario .campo-texto { flex: 1 1 auto; letter-spacing: 0.15em; }
+.texto-aviso { color: var(--gold); }
+.confirmacion { display: grid; gap: 10px; padding: 12px; border: 2px solid var(--gold-deep); font-family: var(--font-body); font-size: 0.9rem; line-height: 1.35; color: var(--ink); }
+
+:is(.ajuste, .opcion, .ficha--boton, .campo-texto):focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+/* ---- Aviso del campamento (guardado recuperado, partida interrumpida…) ---- */
+.pc-aviso {
+  position: absolute; /* flota sobre la escena: no mueve nada */
+  z-index: 5;
+  top: calc(max(12px, var(--sa-top)) + 92px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 24px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 620px;
+  padding: 10px 14px;
+  border: 2px solid var(--gold-deep);
+  background: #1a1430;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.pc-aviso .btn-ghost { flex: 0 0 auto; }
+
+/* Semillas: con la letra cuadrada se distinguen bien el 2, el 8, la E y la B. */
+.semilla { font-family: var(--font-heading); font-size: 0.75em; letter-spacing: 0.08em; color: var(--gold); }
+.campo-texto.semilla { font-size: 16px; }
