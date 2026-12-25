@@ -18,7 +18,8 @@ es la superficie de control.
 | Salir de la app o bloquear la pantalla | Pausa automática |
 
 La primera partida muestra una guía de gestos sobre el tablero; la pausa la
-repite. Hay una vibración corta al girar y al usar habilidades.
+repite. Hay una vibración corta al girar y al usar habilidades. En Ajustes se
+puede apagar, y elegir cuánto hay que deslizar para girar.
 
 Los **menús** (campamento, cartas, pausa, resultados) sí usan botones, grandes
 (mínimo 44 px). En el campamento, el botón Atrás cierra la hoja abierta; desde
@@ -56,7 +57,7 @@ aplica `scripts/configurar-android.cjs` y compila con Gradle.
 Requisitos: Node 22, Java 21 y Android Studio (o el SDK de Android).
 
 ```bash
-npm install
+npm ci
 npm run build
 npm run android:init     # crea android/ y aplica la configuración nativa
 npm run android:open     # abre Android Studio y pulsa «Run»
@@ -66,7 +67,10 @@ Después de cambiar la web: `npm run android:sync`.
 
 ### Qué configura `scripts/configurar-android.cjs`
 - Pantalla completa inmersiva y uso de la zona de la muesca (sin franjas negras).
-- Pantalla siempre encendida mientras la app está abierta.
+- Pantalla encendida solo mientras se juega (no en menús ni en pausa).
+- Botón y gesto Atrás: preguntan primero al juego y solo salen desde el campamento.
+- Versión tomada de `package.json` y firma de la versión release, si hay clave
+  ([guía](docs/ANDROID-RELEASE.md)).
 - WebView sin rebote, sin menú contextual y sin vibración del sistema.
 - Permiso de vibración.
 - Icono clásico, redondo y adaptable con la serpiente, y pantalla de arranque

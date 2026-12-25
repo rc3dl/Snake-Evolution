@@ -1,3 +1,34 @@
+# Versión 1.1.0 — Caminos vivos (25-12-2026)
+
+**Nuevo**
+- Mapas distintos en cada partida, con semilla para repetirlos o compartirlos.
+- Dificultad adaptativa, fija o relajada.
+- Seis retos permanentes, cinco hitos con reliquia y seis aspectos de color.
+- Música y efectos de sonido, con volúmenes y silencio.
+- Hoja de Ajustes: sonido, vibración, sensibilidad, animaciones, dificultad y caminos.
+- Copiar y recuperar la partida como texto, también entre PC y Android.
+- Serpiente guardiana rediseñada y 84 iconos pixel propios: ya no hay emojis.
+
+**Cambia**
+- Curva de dificultad y precios del árbol. Lo comprado se conserva y la diferencia se
+  devuelve en monedas.
+- Una carta cada 5 manzanas y cuentas atrás más cortas.
+- Los cofres dicen lo que dan. Cinco reliquias pasan a conseguirse con hitos.
+- Los resultados explican de qué moriste.
+- En la sala de descanso se ve qué es cada objeto y cuánto cuesta.
+
+**Corregido**
+- En Android, Atrás podía cerrar el juego en plena partida.
+- El 5 y el 8 se confundían en los números.
+- El tablero parpadeaba en negro al aparecer un aviso.
+- Una partida interrumpida se perdía entera.
+- La pantalla no se apagaba nunca, tampoco en los menús.
+- Fallos del motor detallados en el commit `23e8c77`.
+
+Estado y pendientes: [docs/REQUISITOS.md](docs/REQUISITOS.md).
+
+---
+
 # Registro de cambios — Rediseño del campamento y depuración
 
 Fecha: 29-11-2026. Copia de seguridad del estado anterior: el ZIP original

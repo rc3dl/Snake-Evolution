@@ -1,0 +1,64 @@
+# Arquitectura
+
+Una sola aplicación web (React 18 + Vite) con el tablero en Canvas 2D. En Android,
+Capacitor la empaqueta dentro de un WebView; no hay código duplicado por plataforma.
+
+```text
+src/
+├── pages/Home.jsx        Decide la pantalla y guarda. Único sitio que escribe el guardado.
+├── game/                 Reglas. No dependen de React.
+│   ├── engine.js         Partida: tiempo, movimiento, choques, cartas, derrumbe
+│   ├── renderer.js       Dibujo del tablero
+│   ├── generador.js      Mapas a partir de una semilla (maps.js: los diez clásicos)
+│   ├── azar.js           Azar repetible y formato de las semillas
+│   ├── director.js       Dificultad adaptativa
+│   ├── config.js         Todos los números del balance
+│   ├── cards.js tree.js chests.js hitos.js retos.js aspectos.js rest.js
+│   ├── acciones.js       Comprar, equipar, empezar y cobrar (funciones puras)
+│   ├── save.js           Guardado v4: migrar, reparar, exportar, importar
+│   └── ajustes.js        Preferencias del jugador
+├── audio/                motorAudio.js sintetiza; partituras.js compone; sonido.js conecta
+├── animacion/            Serpiente guardiana y secuencia de JUGAR
+├── components/camp|game|ui   Pantallas, HUD e iconos pixel
+├── lib/                  Gestos, botón Atrás, vibración y pantalla encendida
+└── estilos/, index.css
+```
+
+## Ideas que conviene conocer
+
+**Tiempo.** La serpiente avanza por *ticks*; el derrumbe tiene su propio reloj, así que
+una carta que cambia la velocidad no cambia el derrumbe por accidente. En pausa no
+corre nada y el tablero deja de redibujarse.
+
+**Azar.** Mapas, cartas y manzanas usan flujos separados que salen de la misma semilla.
+No uses `Math.random()` en `src/game`: rompería la repetición de partidas.
+
+**Generador.** Cada mapa pasa unas reglas antes de usarse (casillas libres, todo
+accesible, sin pasos estrechos al principio, salida lejos, sitio al empezar…). Si no
+lo consigue, usa un mapa de reserva. **Si cambias el resultado de una semilla, sube
+`VERSION_GENERADOR`** y las 20 huellas fijas de `pruebas/generador.prueba.mjs`.
+
+**Guardado.** Clave `snake_evolution_save_v1` en `localStorage` (el nombre no cambia:
+es la que tienen los jugadores). Al cargar se migra y se repara campo a campo; si el
+texto está dañado se usa la copia `_copia`. Para añadir un campo: ponlo en
+`guardadoPorDefecto` y en `sanear`. Si cambia el significado de uno existente, sube
+`VERSION_GUARDADO` y escribe su migración con una prueba.
+
+**Iconos.** Todos son pixel art en texto (`iconosJuego.js` 16×16, `iconosPixel.js`
+14×14) y se dibujan con `<IconoPixel nombre="carta-escudo" />`. No se usan emojis:
+cada sistema los dibuja distintos. Una prueba comprueba que no falta ni sobra ninguno.
+
+**Cifras.** La fuente de lectura hace casi iguales el 5 y el 8; `index.css` dibuja los
+números con la otra fuente (`Cifras`).
+
+**Animaciones reducidas.** `html[data-movimiento="reducido"]` combina el ajuste del
+juego y el del sistema. Usa ese selector, no `prefers-reduced-motion`.
+
+**Android.** La carpeta `android/` no se versiona: `scripts/configurar-android.cjs` la
+prepara tras crearla. El botón Atrás llama a `window.snakeAtras()`; si devuelve
+`false`, la app sale. En el navegador se usa el historial.
+
+## La serpiente guardiana
+
+`herramientas/generar_serpiente.py` crea la hoja de 37 fotogramas de 160×160 y su
+`.json`. Después de cambiarla: `python herramientas/comprobar_serpiente.py src/assets/sprites`.
