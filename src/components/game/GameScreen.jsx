@@ -118,29 +118,24 @@ export default function GameScreen({ runOptions, onFinish }) {
 
   // Pausa automática si la app pasa a segundo plano (llamada, pantalla
   // bloqueada, cambio de app) y con el botón Atrás de Android.
-  const pausarSiJuega = () => {
-    const engine = engineRef.current;
-    if (engine && engine.state === 'playing') engine.togglePause();
-  };
+  const pausar = () => engineRef.current?.pause();
 
   useEffect(() => {
     const alOcultar = () => {
-      if (document.visibilityState === 'hidden') pausarSiJuega();
+      if (document.visibilityState === 'hidden') pausar();
     };
     document.addEventListener('visibilitychange', alOcultar);
-    window.addEventListener('pagehide', pausarSiJuega);
+    window.addEventListener('pagehide', pausar);
+    // En ordenador, cambiar de ventana no oculta la pestaña: solo quita el foco.
+    window.addEventListener('blur', pausar);
     return () => {
       document.removeEventListener('visibilitychange', alOcultar);
-      window.removeEventListener('pagehide', pausarSiJuega);
+      window.removeEventListener('pagehide', pausar);
+      window.removeEventListener('blur', pausar);
     };
   }, []);
 
-  useBotonAtras(true, () => {
-    const engine = engineRef.current;
-    if (!engine || offerRef.current) return;
-    if (engine.state === 'playing') engine.togglePause();
-    else if (engine.state === 'paused') engine.resume();
-  });
+  useBotonAtras(true, () => engineRef.current?.togglePause());
 
   const choose = (id) => {
     engineRef.current?.chooseCard(id);
@@ -189,7 +184,7 @@ export default function GameScreen({ runOptions, onFinish }) {
       },
       alPausa: () => {
         if (offerRef.current) return;
-        pausarSiJuega();
+        pausar();
         vibrar(28);
       },
     });
@@ -333,16 +328,16 @@ export default function GameScreen({ runOptions, onFinish }) {
         </div>
       )}
 
-      {offer && (
+      {offer && !paused && (
         <CardChoice offer={offer} hazard={snap?.hazard} onChoose={choose} onReroll={reroll} />
       )}
 
-      {paused && !offer && (
+      {paused && (
         <div className="overlay">
           <div className="panel panel-gold studs animate-pop w-full max-w-sm p-6 text-center">
             <h3 className="title-pixel text-[1rem] text-gold">Pausa</h3>
             <p className="mt-3 font-body text-[0.85rem] text-dim">
-              La partida está detenida. Los ticks no avanzan.
+              Todo está detenido, también el derrumbe.
             </p>
             {tactil && <GuiaGestos compacta />}
             <div className="mt-5 flex flex-col gap-2">

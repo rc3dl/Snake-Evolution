@@ -102,7 +102,9 @@ function sanitize(raw) {
     coins: Math.max(0, num(raw.coins, 0)),
     tree,
     amuletsUnlocked,
-    amuletSelected: amuletsUnlocked.includes(raw.amuletSelected) ? raw.amuletSelected : 'semilla',
+    // `null` = el jugador se quitó el amuleto; solo un valor desconocido vuelve a «Semilla».
+    amuletSelected:
+      raw.amuletSelected === null || amuletsUnlocked.includes(raw.amuletSelected) ? raw.amuletSelected : 'semilla',
     consumibles,
     loadout,
     relics,
@@ -138,7 +140,7 @@ export function guardarProgreso(save) {
 export function reiniciarGuardado() {
   try {
     window.localStorage.removeItem(SAVE_KEY);
-  } catch (error) {
+  } catch {
     /* ignore */
   }
   return guardadoPorDefecto();

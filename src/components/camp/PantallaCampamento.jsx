@@ -56,6 +56,7 @@ function prefiereMenosMovimiento() {
 // única vez. Cualquier tecla o clic durante la secuencia la acelera.
 export default function PantallaCampamento({
   save,
+  seccionInicial = null,
   alJugar,
   alAbrirRegistro,
   alAbrirAyuda,
@@ -70,7 +71,7 @@ export default function PantallaCampamento({
 }) {
   const [fase, setFase] = useState('reposo');
   const [rafaga, setRafaga] = useState(0);
-  const [seccion, setSeccion] = useState(null);
+  const [seccion, setSeccion] = useState(seccionInicial);
   const [reducirMovimiento] = useState(prefiereMenosMovimiento);
 
   // La función de fin siempre llama a la versión más reciente de `alJugar`.

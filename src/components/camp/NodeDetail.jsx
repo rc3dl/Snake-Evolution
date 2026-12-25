@@ -1,5 +1,5 @@
 import React from 'react';
-import { BRANCHES, costOf, effectPreview, isMaxed, nodeLevel, nodeMax, parentOf, visibility } from '@/game/tree';
+import { BRANCHES, canBuy, costOf, effectPreview, isAvailable, isMaxed, nodeLevel, nodeMax, parentOf, visibility } from '@/game/tree';
 import { formatNumber } from '@/game/format';
 
 const BRANCH_COLOR = {
@@ -31,9 +31,9 @@ export default function NodeDetail({ save, node, onBuy }) {
   const parent = parentOf(node);
   const branch = BRANCHES.find((b) => b.id === node.branch);
   const { before, after } = effectPreview(save, node);
-  const owned = vis === 'owned';
   const maxed = isMaxed(save, node);
-  const buyable = vis === 'available' && !maxed && save.coins >= cost;
+  const unlocked = isAvailable(save, node);
+  const buyable = canBuy(save, node);
   const hidden = vis === 'next';
 
   return (
@@ -75,16 +75,16 @@ export default function NodeDetail({ save, node, onBuy }) {
             <span>
               {node.kind === 'root' ? 'raíz' : node.kind === 'card' ? (level ? 'desbloqueada' : 'bloqueada') : `nivel ${level}/${max}`}
             </span>
-            {!owned && <span className="num text-gold">{formatNumber(cost)}</span>}
+            {!maxed && <span className="num text-gold">{formatNumber(cost)}</span>}
           </div>
 
           {node.kind === 'root' ? (
-            <div className="font-body text-[0.72rem] text-dim/80">De aquí salen las tres ramas.</div>
+            <div className="font-body text-[0.72rem] text-dim/80">De aquí salen las seis ramas.</div>
           ) : maxed ? (
             <div className="font-heading text-[0.45rem] text-jade">Completado</div>
           ) : (
             <button type="button" className="btn-primary btn-sm w-full" disabled={!buyable} onClick={() => onBuy(node.id)}>
-              {vis === 'available' ? 'Comprar' : `Requiere ${parent ? parent.name : 'el nodo anterior'}`}
+              {unlocked ? (level ? 'Mejorar' : 'Comprar') : `Requiere ${parent ? parent.name : 'el nodo anterior'}`}
             </button>
           )}
         </>

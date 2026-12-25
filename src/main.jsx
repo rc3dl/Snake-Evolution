@@ -6,6 +6,7 @@ import '@fontsource/pixelify-sans'
 import '@fontsource/pixelify-sans/700.css'
 import '@/index.css'
 import '@/estilos/campamento.css'
+import '@/estilos/paneles.css'
 import '@/estilos/movil.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(

@@ -142,17 +142,22 @@ export function reclamarCofre(save, indice) {
  */
 export function prepararPartida(save) {
   const ranuras = numeroRanurasConsumibles(save);
-  const equipados = (save.loadout.consumibles || []).filter(Boolean).slice(0, ranuras);
   const consumibles = { ...save.consumibles };
+  // Solo se llevan los que quedan: sin unidades, no hay efecto.
+  const equipados = (save.loadout.consumibles || [])
+    .filter((id) => id && (consumibles[id] || 0) > 0)
+    .slice(0, ranuras);
   equipados.forEach((id) => {
-    consumibles[id] = Math.max(0, (consumibles[id] || 0) - 1);
+    consumibles[id] -= 1;
   });
+  // La ranura se vacía al gastar la última unidad.
+  const siguen = equipados.filter((id) => consumibles[id] > 0);
   const guardado = {
     ...save,
     consumibles,
     loadout: {
       ...save.loadout,
-      consumibles: Array.from({ length: ranuras }, (_, i) => equipados[i] || null),
+      consumibles: Array.from({ length: ranuras }, (_, i) => siguen[i] || null),
     },
   };
   const opciones = {

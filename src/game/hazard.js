@@ -10,14 +10,15 @@ export function reduction(cards) {
   return lvl ? cardData('ceniza', lvl).r : 0;
 }
 
-// Intervalo de avance en ticks de peligro:
-// max(intervalMin, (base − 2·(n−1)) · compensación · zona · (1 − ceniza))
+// Intervalo de avance en ticks de peligro (MÁS alto = MÁS lento):
+// max(intervalMin, (base − 2·(n−1)) · compensación · zona · (1 − prisa) / (1 − ceniza) / lentitud)
+// Las reducciones DIVIDEN: «un 20 % más lento» alarga la espera entre filas.
 export function interval(L, cards, slow = 1, haste = 0) {
   const c = CONFIG.hazard;
   const comp = c.levelCompensation[L.n - 1] || 1;
   const zone = c.zoneMult[L.zone] || 1;
   const base = c.intervalBase - c.intervalPerLevel * (L.n - 1);
-  const raw = base * comp * zone * (1 - reduction(cards)) * slow * (1 - haste);
+  const raw = (base * comp * zone * (1 - haste)) / (1 - reduction(cards)) / slow;
   return Math.max(c.intervalMin, Math.round(raw));
 }
 
@@ -57,17 +58,17 @@ export function distance(L, x, y) {
   return Math.max(0, index(L, x, y) - L.hazard.covered);
 }
 
-export function remaining(L, cards, slow = 1) {
+export function remaining(L, cards, slow = 1, haste = 0) {
   const h = L.hazard;
   if (h.delay > 0) return Math.ceil(h.delay);
-  return Math.max(0, Math.ceil(interval(L, cards, slow) - h.timer));
+  return Math.max(0, Math.ceil(interval(L, cards, slow, haste) - h.timer));
 }
 
 // 0 = sin aviso, 1 = justo antes de cubrir la fila.
-export function warnRatio(L, cards, slow = 1) {
+export function warnRatio(L, cards, slow = 1, haste = 0) {
   const h = L.hazard;
   if (h.delay > 0 || h.freeze > 0) return 0;
-  const left = interval(L, cards, slow) - h.timer;
+  const left = interval(L, cards, slow, haste) - h.timer;
   if (left > CONFIG.hazard.warnTicks) return 0;
   return Math.min(1, 1 - left / CONFIG.hazard.warnTicks);
 }

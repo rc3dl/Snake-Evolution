@@ -1,5 +1,6 @@
 import React from 'react';
 import { Flame, Mountain, Snowflake } from 'lucide-react';
+import { CONFIG } from '@/game/config';
 
 export default function HazardBar({ snap, compacto = false }) {
   const h = snap?.hazard;
@@ -8,7 +9,7 @@ export default function HazardBar({ snap, compacto = false }) {
   const cave = snap.zone === 'cave';
   const Icon = cave ? Flame : Mountain;
   const ratio = h.total ? h.covered / h.total : 0;
-  const seconds = Math.max(0, Math.ceil(h.remaining / (snap.tps || 7)));
+  const seconds = Math.max(0, Math.ceil(h.remaining / CONFIG.hazard.refTps));
   const urgent = h.warning && !h.frozen;
 
   return (

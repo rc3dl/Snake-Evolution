@@ -8,15 +8,15 @@ const BLOCKS = [
   },
   {
     title: 'Longitud y valor',
-    text: 'V = L × w. La longitud necesaria es T / w. w se multiplica ×2 en cada nivel y las cartas de valor la potencian, así que cada nivel necesitas menos segmentos si mejoras tu valor.',
+    text: 'Tu valor es la longitud multiplicada por lo que vale cada segmento. Cada nivel sube lo que vale un segmento, y las cartas de valor lo multiplican: con buenas cartas necesitas menos cuerpo para abrir la trampilla.',
   },
   {
     title: 'Controles en teléfono',
-    text: 'No hay botones en pantalla: desliza el dedo en cualquier parte para girar (puedes encadenar giros sin levantarlo), toca con un dedo para usar la primera habilidad, toca con dos dedos a la vez para la segunda y mantén pulsado para pausar. También se pausa solo si sales de la app o pulsas Atrás. No puedes girar 180°.',
+    text: 'No hay botones en pantalla: desliza el dedo en cualquier parte para girar (puedes encadenar giros sin levantarlo), toca con un dedo para usar la primera habilidad, toca con dos dedos a la vez para la segunda y mantén pulsado para pausar. También se pausa si sales de la app o pulsas Atrás, en cualquier momento de la partida. No puedes girar 180°.',
   },
   {
     title: 'Controles en ordenador',
-    text: 'Flechas o WASD para girar. Puedes encolar hasta dos giros. Espacio activa la primera habilidad y E la segunda. Escape pausa.',
+    text: 'Flechas o WASD para girar. Puedes encolar hasta dos giros. Espacio activa la primera habilidad y E la segunda. Escape pausa, y también cambiar de ventana.',
   },
   {
     title: 'Manzanas',

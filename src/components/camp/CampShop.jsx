@@ -1,57 +1,62 @@
 import React from 'react';
 import { AMULETS, CONFIG, CONSUMIBLES } from '@/game/config';
 import { formatNumber } from '@/game/format';
+import FichaObjeto from './FichaObjeto';
+
+function BotonCompra({ precio, monedas, nombre, alComprar }) {
+  return (
+    <button
+      type="button"
+      className="btn-buy"
+      disabled={monedas < precio}
+      onClick={alComprar}
+      aria-label={`Comprar ${nombre} por ${precio} monedas`}
+    >
+      {formatNumber(precio)}
+    </button>
+  );
+}
 
 // Tienda del campamento: amuletos y consumibles.
 export default function CampShop({ save, onBuyAmulet, onBuyConsumible }) {
   return (
-    <div className="shop-grid">
-      <div className="shop-col">
-        <div className="section-title">Amuletos</div>
-        {Object.values(AMULETS).map((a) => {
-          const unlocked = save.amuletsUnlocked.includes(a.id);
-          const price = CONFIG.unlocks.amulets[a.id];
-          return (
-            <div key={a.id} className="shop-item" title={a.desc}>
-              <span className="shop-item-name">{a.name}</span>
-              {unlocked ? (
-                <span className="shop-owned">propio</span>
-              ) : (
-                <button
-                  type="button"
-                  className="btn-buy"
-                  disabled={save.coins < price}
-                  onClick={() => onBuyAmulet(a.id)}
-                >
-                  {formatNumber(price)}
-                </button>
-              )}
-            </div>
-          );
-        })}
-      </div>
+    <div className="fichas-columnas">
+      <section className="fichas">
+        <h3 className="section-title">Amuletos</h3>
+        {Object.values(AMULETS).map((a) => (
+          <FichaObjeto key={a.id} nombre={a.name} descripcion={a.desc}>
+            {save.amuletsUnlocked.includes(a.id) ? (
+              <span className="ficha-estado">Tuyo</span>
+            ) : (
+              <BotonCompra
+                precio={CONFIG.unlocks.amulets[a.id]}
+                monedas={save.coins}
+                nombre={a.name}
+                alComprar={() => onBuyAmulet(a.id)}
+              />
+            )}
+          </FichaObjeto>
+        ))}
+      </section>
 
-      <div className="shop-col">
-        <div className="section-title">Consumibles</div>
-        {Object.values(CONSUMIBLES).map((c) => {
-          const owned = save.consumibles[c.id] || 0;
-          const price = CONFIG.unlocks.consumibles[c.id];
-          return (
-            <div key={c.id} className="shop-item" title={c.desc}>
-              <span className="shop-item-name">{c.name}</span>
-              <span className="num text-[0.75rem] text-dim">×{owned}</span>
-              <button
-                type="button"
-                className="btn-buy"
-                disabled={save.coins < price}
-                onClick={() => onBuyConsumible(c.id)}
-              >
-                {formatNumber(price)}
-              </button>
-            </div>
-          );
-        })}
-      </div>
+      <section className="fichas">
+        <h3 className="section-title">Consumibles</h3>
+        {Object.values(CONSUMIBLES).map((c) => (
+          <FichaObjeto
+            key={c.id}
+            nombre={c.name}
+            detalle={`×${save.consumibles[c.id] || 0}`}
+            descripcion={c.desc}
+          >
+            <BotonCompra
+              precio={CONFIG.unlocks.consumibles[c.id]}
+              monedas={save.coins}
+              nombre={c.name}
+              alComprar={() => onBuyConsumible(c.id)}
+            />
+          </FichaObjeto>
+        ))}
+      </section>
     </div>
   );
 }

@@ -15,8 +15,6 @@ export const BRANCHES = [
 ];
 
 const dec = (n) => String(Math.round(n * 100) / 100).replace('.', ',');
-const ROMAN = ['I', 'II', 'III'];
-const pct = (n) => `${Math.round(n * 100)} %`;
 
 export const TREE = [
   {
@@ -418,7 +416,7 @@ export const TREE = [
     base: 110,
     max: 1,
     desc: '+1 relanzado por partida',
-    effect: (lvl) => `Relanzados por partida: ${1 + lvl}`,
+    effect: (lvl) => `Relanzados por partida: ${lvl}`,
   },
   {
     id: 'mercader',
@@ -541,24 +539,8 @@ export const NODE_BY_ID = TREE.reduce((acc, node) => {
   return acc;
 }, {});
 
-// Límites del dibujo, para escalar el árbol al panel sin scroll.
-export const TREE_BOUNDS = TREE.reduce(
-  (acc, n) => ({
-    minCol: Math.min(acc.minCol, n.col),
-    maxCol: Math.max(acc.maxCol, n.col),
-    minRow: Math.min(acc.minRow, n.row),
-    maxRow: Math.max(acc.maxRow, n.row),
-  }),
-  { minCol: Infinity, maxCol: -Infinity, minRow: Infinity, maxRow: -Infinity },
-);
-
 export function parentOf(node) {
   return node && node.parent ? NODE_BY_ID[node.parent] : null;
-}
-
-// Orden de dibujo: de abajo (raíz) hacia arriba.
-export function branchNodes(branchId) {
-  return TREE.filter((n) => n.branch === branchId).sort((a, b) => a.row - b.row || a.col - b.col);
 }
 
 export function nodeMax(node) {
@@ -579,6 +561,11 @@ export function isOwned(save, node) {
 
 export function boughtTotal(save) {
   return Object.values((save && save.tree) || {}).reduce((sum, lvl) => sum + (lvl || 0), 0);
+}
+
+/** Niveles que se pueden comprar en total (para «compradas / total»). */
+export function maxTotal() {
+  return TREE.reduce((sum, n) => sum + (n.kind === 'root' ? 0 : nodeMax(n)), 0);
 }
 
 // El coste sube con cada nodo comprado en cualquier rama.
@@ -650,17 +637,13 @@ export function effectPreview(save, node) {
   return { before, after };
 }
 
-export function levelLabel(level) {
-  return ROMAN[Math.min(2, Math.max(0, level - 1))] || '';
-}
-
 // Mejora recomendada: la más barata que ya se pueda comprar.
 export function recommendNode(save) {
   const affordable = affordableNodes(save);
   if (affordable.length) {
     return affordable.reduce((best, n) => (costOf(save, n) < costOf(save, best) ? n : best));
   }
-  const available = TREE.filter((n) => isAvailable(save, n) && !isMaxed(save, n));
+  const available = TREE.filter((n) => n.kind !== 'root' && isAvailable(save, n) && !isMaxed(save, n));
   if (!available.length) return null;
   return available.reduce((best, n) => (costOf(save, n) < costOf(save, best) ? n : best));
 }
@@ -675,5 +658,3 @@ export function buyNode(save, id) {
     tree: { ...save.tree, [id]: nodeLevel(save, id) + 1 },
   };
 }
-
-export { pct };

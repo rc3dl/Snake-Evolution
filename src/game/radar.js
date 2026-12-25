@@ -31,7 +31,7 @@ export function compute(engine) {
   return {
     main: toExit || toApple,
     toExit: !!toExit,
-    apple: toExit ? toApple : null,
+    apple: toExit && lvl >= 2 ? toApple : null,
     glow: lvl >= 3,
   };
 }

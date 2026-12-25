@@ -3,29 +3,17 @@
 // se empaqueta con esbuild (dependencia de Vite) antes de importarlo.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { build } from 'esbuild';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { cargar, prepararNavegador } from './util/cargar.mjs';
 
-const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const tmp = mkdtempSync(path.join(tmpdir(), 'snake-pruebas-'));
-const entrada = path.join(tmp, 'entrada.js');
-await import('node:fs').then(({ writeFileSync }) => writeFileSync(entrada, `
-  export * as acciones from '${raiz}/src/game/acciones.js';
-  export { original } from '${raiz}/pruebas/referencia/homeOriginal.js';
-  export * as guardado from '${raiz}/src/game/save.js';
-  export { CONFIG } from '${raiz}/src/game/config.js';
-  export { TREE } from '${raiz}/src/game/tree.js';
-  export { chestSlots } from '${raiz}/src/game/chests.js';
-`));
-await build({ entryPoints: [entrada], bundle: true, format: 'esm', platform: 'node', outfile: path.join(tmp, 'paquete.mjs'), alias: { '@': path.join(raiz, 'src') }, logLevel: 'error' });
-// localStorage mínimo para save.js
-const memoria = new Map();
-globalThis.window = globalThis;   // save.js usa window.localStorage
-globalThis.localStorage = { getItem: (k) => (memoria.has(k) ? memoria.get(k) : null), setItem: (k, v) => memoria.set(k, String(v)), removeItem: (k) => memoria.delete(k) };
-const { acciones, original, guardado, CONFIG, TREE, chestSlots } = await import(pathToFileURL(path.join(tmp, 'paquete.mjs')));
+const almacen = prepararNavegador();
+const { acciones, original, guardado, CONFIG, TREE, chestSlots } = await cargar(`
+  export * as acciones from './src/game/acciones.js';
+  export { original } from './pruebas/referencia/homeOriginal.js';
+  export * as guardado from './src/game/save.js';
+  export { CONFIG } from './src/game/config.js';
+  export { TREE } from './src/game/tree.js';
+  export { chestSlots } from './src/game/chests.js';
+`);
 
 const base = guardado.guardadoPorDefecto();
 const amuletos = Object.keys(CONFIG.unlocks.amulets);
@@ -76,6 +64,8 @@ for (const [nombre, g] of Object.entries(guardados)) {
     for (const s of [g, equipado]) {
       const nueva = acciones.prepararPartida(s);
       const ref = original.startRun(s);
+      // Único cambio frente al original (K-14): la ranura se vacía con la última unidad.
+      ref.next.loadout.consumibles = ref.next.loadout.consumibles.map((id) => (ref.next.consumibles[id] > 0 ? id : null));
       assert.deepStrictEqual(nueva.guardado, ref.next);
       assert.deepStrictEqual(nueva.opciones, ref.runOptions);
       for (const res of [{ coins: 123.6, level: 4, maxLevel: 6, won: false }, { coins: -5, level: 1, maxLevel: 1, won: true }, { coins: 0, level: 0, maxLevel: 0 }]) {
@@ -96,6 +86,22 @@ test('abrir un cofre no se puede repetir ni sin nivel suficiente', () => {
   assert.strictEqual(acciones.reclamarCofre({ ...base, maxLevel: 0 }, 0).chestsClaimed.length, 0);
 });
 
+test('K-14: un consumible solo se usa mientras queden unidades', () => {
+  let g = { ...base, consumibles: { ...base.consumibles, pocima: 1 }, loadout: { ...base.loadout, consumibles: ['pocima', null] } };
+  const usos = [];
+  for (let i = 0; i < 3; i += 1) {
+    const p = acciones.prepararPartida(g);
+    usos.push(p.opciones.consumibles.length);
+    g = acciones.registrarResultado(p.guardado, { coins: 0, level: 1, maxLevel: 1 }).guardado;
+  }
+  assert.deepEqual(usos, [1, 0, 0]);
+});
+
+test('K-22: quitarse el amuleto se conserva al reabrir', () => {
+  guardado.guardarProgreso(acciones.elegirAmuleto(base, 'semilla'));
+  assert.equal(guardado.cargarGuardado().amuletSelected, null);
+});
+
 test('guardar y cargar: ida y vuelta sin pérdidas', () => {
   const g = { ...guardados.rico, coins: 4321 };
   guardado.guardarProgreso(g);
@@ -107,7 +113,7 @@ test('guardar y cargar: ida y vuelta sin pérdidas', () => {
 });
 
 test('guardado corrupto: se recupera con valores por defecto', () => {
-  memoria.set([...memoria.keys()][0], '{esto no es json');
+  almacen.setItem([...almacen.datos.keys()][0], '{esto no es json');
   const aviso = console.warn; console.warn = () => {};
   try { assert.deepStrictEqual(guardado.cargarGuardado(), guardado.guardadoPorDefecto()); } finally { console.warn = aviso; }
 });

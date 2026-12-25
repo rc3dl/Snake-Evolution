@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowLeft, Skull, Trophy } from 'lucide-react';
-import { boughtTotal, TREE } from '@/game/tree';
+import { boughtTotal, maxTotal } from '@/game/tree';
 import { formatNumber } from '@/game/format';
 
 function Stat({ label, value }) {
@@ -27,8 +27,8 @@ export default function Log({ save, onBack }) {
       <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label="Partidas" value={save.runs} />
         <Stat label="Nivel máx." value={save.maxLevel} />
-        <Stat label="Mejor run" value={formatNumber(save.bestScore)} />
-        <Stat label="Nodos" value={`${boughtTotal(save)}/${TREE.length}`} />
+        <Stat label="Mejor botín" value={formatNumber(save.bestScore)} />
+        <Stat label="Mejoras" value={`${boughtTotal(save)}/${maxTotal()}`} />
       </div>
 
       <h2 className="section-title mt-6">Últimas partidas</h2>

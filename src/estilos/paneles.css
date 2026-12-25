@@ -1,0 +1,58 @@
+/* Paneles del campamento: fichas de objetos, ajustes, retos y aspectos.
+   Tamaños de letra pensados para leerse en un teléfono (12 px o más). */
+.fichas-columnas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 16px;
+}
+
+.fichas-pila { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.fichas { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+
+.fichas .section-title { font-size: 0.6rem; }
+.fichas .section-title .num { font-size: 0.95rem; color: var(--ink-dim); }
+
+.fichas-vacio {
+  border: 2px dashed #3d3468;
+  padding: 10px 12px;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  line-height: 1.35;
+  color: var(--ink-dim);
+}
+
+.ficha {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 10px;
+  border: 2px solid #2b2350;
+  background: linear-gradient(180deg, #1b1637, #120e26);
+  box-shadow: inset 0 0 0 1px #0a0818;
+  text-align: left;
+}
+
+.ficha--boton { cursor: pointer; }
+.ficha--boton:active:not(:disabled) { transform: translateY(1px); }
+.ficha--boton:disabled { opacity: 0.45; cursor: not-allowed; }
+.ficha--marcada {
+  border-color: var(--emerald);
+  background: linear-gradient(180deg, #10281a, #0a1a10);
+}
+
+@media (hover: hover) {
+  .ficha--boton:hover:not(:disabled) { border-color: var(--gold-deep); }
+  .ficha--marcada:hover:not(:disabled) { border-color: var(--emerald); }
+}
+
+.ficha-icono { flex: 0 0 auto; font-size: 20px; line-height: 1; }
+.ficha-texto { display: flex; flex: 1 1 auto; flex-direction: column; gap: 2px; min-width: 0; }
+.ficha-nombre { font-family: var(--font-body); font-size: 0.95rem; font-weight: 700; color: var(--ink); }
+.ficha-detalle { font-weight: 400; color: var(--gold); }
+.ficha-descripcion { font-family: var(--font-body); font-size: 0.82rem; line-height: 1.3; color: var(--ink-dim); }
+.ficha-accion { flex: 0 0 auto; }
+.ficha-accion .btn-buy { min-width: 64px; min-height: 36px; }
+.ficha-estado { font-family: var(--font-body); font-size: 0.82rem; color: var(--ink-dim); }
+.ficha--marcada .ficha-estado { color: #9cf5b0; }

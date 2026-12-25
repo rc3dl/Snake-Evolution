@@ -27,6 +27,7 @@ export default function Home() {
   const [pantalla, setPantalla] = useState('campamento');
   const [opcionesPartida, setOpcionesPartida] = useState(null);
   const [resultado, setResultado] = useState(null);
+  const [seccionInicial, setSeccionInicial] = useState(null);
 
   // Guarda en memoria y en localStorage.
   const confirmar = (nuevo) => {
@@ -57,7 +58,11 @@ export default function Home() {
     setPantalla('resultados');
   };
 
-  const irAlCampamento = () => setPantalla('campamento');
+  // `seccion`: hoja del campamento que se abre al llegar (p. ej. el árbol).
+  const irAlCampamento = (seccion = null) => {
+    setSeccionInicial(typeof seccion === 'string' ? seccion : null);
+    setPantalla('campamento');
+  };
 
   // Botón Atrás de Android: desde Registro, Ayuda o Resultados vuelve al campamento.
   useBotonAtras(['registro', 'ayuda', 'resultados'].includes(pantalla), irAlCampamento);
@@ -69,6 +74,7 @@ export default function Home() {
         {pantalla === 'campamento' && (
           <PantallaCampamento
             save={guardado}
+            seccionInicial={seccionInicial}
             alJugar={iniciarPartida}
             alAbrirRegistro={() => setPantalla('registro')}
             alAbrirAyuda={() => setPantalla('ayuda')}
@@ -98,7 +104,7 @@ export default function Home() {
             onBuyNode={(id) => aplicar(comprarNodo, id)}
             onRetry={iniciarPartida}
             onMenu={irAlCampamento}
-            onTree={irAlCampamento}
+            onTree={() => irAlCampamento('arbol')}
           />
         )}
       </div>

@@ -241,9 +241,9 @@ export const CARD_DEFS = {
     rarity: 'comun',
     kind: 'passive',
     levels: [
-      { dist: false, glow: false, desc: 'Una flecha señala la dirección de la salida' },
-      { dist: true, glow: false, desc: 'Flecha hacia la salida y distancia en casillas' },
-      { dist: true, glow: true, desc: 'Flecha, distancia y la salida brilla en el tablero' },
+      { desc: 'Dibuja el camino hasta la manzana o, si está abierta, hasta la salida' },
+      { desc: 'Con la salida abierta, muestra también el camino a la manzana' },
+      { desc: 'Los caminos esquivan el derrumbe que viene y la salida brilla' },
     ],
   },
   freno: {
@@ -449,6 +449,23 @@ export function shuffle(list) {
   return out;
 }
 
+/** Elige `count` cartas distintas; la rareza decide cuánto pesa cada una. */
+function pickWeighted(ids, count) {
+  const rest = [...ids];
+  const out = [];
+  while (rest.length && out.length < count) {
+    const weights = rest.map((id) => CONFIG.cards.rarityWeight[CARD_DEFS[id].rarity] || 1);
+    let roll = Math.random() * weights.reduce((a, b) => a + b, 0);
+    let i = 0;
+    while (i < rest.length - 1 && roll >= weights[i]) {
+      roll -= weights[i];
+      i += 1;
+    }
+    out.push(rest.splice(i, 1)[0]);
+  }
+  return out;
+}
+
 /**
  * Genera una oferta de cartas distintas, sin cartas al máximo y limitando
  * las cartas activas a CONFIG.cards.maxActive por partida. Con probabilidad
@@ -467,7 +484,13 @@ export function buildOffer(owned, unlocked, size, opts = {}) {
     return true;
   });
 
-  const picks = shuffle(pool).slice(0, size);
+  // «Relanzar» evita repetir las cartas que ya se ofrecían, si hay otras.
+  const avoid = opts.avoid || [];
+  const fresh = pool.filter((id) => !avoid.includes(id));
+  const picks = pickWeighted(fresh, size);
+  if (picks.length < size) {
+    picks.push(...pickWeighted(pool.filter((id) => !picks.includes(id)), size - picks.length));
+  }
 
   // Regla de seguridad: al menos una carta de valor si el jugador aún no
   // tiene multiplicadores de valor.
@@ -477,7 +500,7 @@ export function buildOffer(owned, unlocked, size, opts = {}) {
     if (!anyValue) {
       const valueCandidates = pool.filter((id) => CARD_DEFS[id].type === 'Valor' && !picks.includes(id));
       if (valueCandidates.length) {
-        picks[picks.length - 1] = valueCandidates[0];
+        picks[picks.length - 1] = pickWeighted(valueCandidates, 1)[0];
       }
     }
   }

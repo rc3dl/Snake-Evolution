@@ -15,17 +15,11 @@ const REASON = {
 export default function Results({ result, save, onBuyNode, onRetry, onMenu, onTree }) {
   const retryRef = useRef(null);
 
+  // Enter pulsa el botón enfocado: por defecto «Jugar de nuevo», pero si se
+  // lleva el foco a «Menú principal», Enter va al menú.
   useEffect(() => {
     retryRef.current?.focus();
-    const onKey = (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        onRetry();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onRetry]);
+  }, []);
 
   if (!result) return null;
 

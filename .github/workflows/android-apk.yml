@@ -31,7 +31,7 @@ jobs:
           cache: npm
 
       - name: Instalar dependencias
-        run: npm install
+        run: npm ci
 
       - name: Pruebas automáticas
         run: npm run probar
@@ -55,7 +55,7 @@ jobs:
           java-version: 21
 
       - name: Instalar el SDK de Android y aceptar licencias
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
 
       - name: Compilar el APK de depuración
         working-directory: android

@@ -37,7 +37,7 @@ export const CONFIG = {
   death: { freezeMs: 250 },
 
   // Traza de depuración en la consola al morir.
-  debug: { enabled: true },
+  debug: { enabled: Boolean(import.meta.env?.DEV) },
 
   // Tope de la regla de apilado (valor y monedas).
   stack: { cap: 1e12 },
@@ -116,6 +116,8 @@ export const CONFIG = {
     luckyOfferSize: 4,
     maxActive: 2,
     maxLevel: 3,
+    // Peso de cada rareza al ofrecer cartas: más bajo = sale menos.
+    rarityWeight: { comun: 10, rara: 6, epica: 3 },
     curseChance: 0.1, // probabilidad de que una oferta incluya una maldita
   },
 
@@ -128,7 +130,8 @@ export const CONFIG = {
   notices: { duration: 2000, maxQueue: 2 },
 
   // Cuenta atrás tras elegir carta, al empezar nivel y al salir de la sala.
-  countdown: { seconds: 3 },
+  // `short`: tras elegir carta o al salir de la pausa.
+  countdown: { seconds: 3, short: 0.8 },
 
   // Escudo: absorbe el golpe, invulnerabilidad y velocidad a la mitad.
   shield: { invulnTicks: 10, slowMult: 0.5 },
@@ -193,20 +196,20 @@ export const AMULETS = {
 
 export const CONSUMIBLES = {
   manzana: { id: 'manzana', name: 'Manzana de oro', desc: 'Garantiza la primera manzana dorada' },
-  pocima: { id: 'pocima', name: 'Pócima de valor', desc: 'w ×1,5 durante los niveles 1–3' },
+  pocima: { id: 'pocima', name: 'Pócima de valor', desc: 'Cada segmento vale un 50 % más en los niveles 1 a 3' },
   relanzar: { id: 'relanzar', name: 'Relanzar', desc: 'Una vez por partida, cambia las cartas ofrecidas' },
 };
 
 // Reliquias: premios de cofres, pasivas y equipables (máximo 3).
 export const RELICS = {
-  colmillo: { id: 'colmillo', name: 'Colmillo de oro', icon: '🦷', goldChance: 0.03 },
-  escama: { id: 'escama', name: 'Escama dura', icon: '🛡️', startShield: 1 },
-  ojo: { id: 'ojo', name: 'Ojo de águila', icon: '🦅', radarLevel: 1 },
-  reloj: { id: 'reloj', name: 'Reloj de arena', icon: '⏳', extraDelay: 40 },
-  talisman: { id: 'talisman', name: 'Talismán de racha', icon: '🧿', comboWindow: 0.2 },
-  moneda: { id: 'moneda', name: 'Moneda del abismo', icon: '🪙', coins: 0.1 },
-  cuenco: { id: 'cuenco', name: 'Cuenco sin fondo', icon: '🥣', earlyGrowth: 1, earlyLevels: 3 },
-  brujula: { id: 'brujula', name: 'Brújula rota', icon: '🧭', offerBonus: 1 },
+  colmillo: { id: 'colmillo', name: 'Colmillo de oro', icon: '🦷', goldChance: 0.03, desc: '+3 % de probabilidad de manzana dorada' },
+  escama: { id: 'escama', name: 'Escama dura', icon: '🛡️', startShield: 1, desc: 'Empiezas cada partida con un escudo' },
+  ojo: { id: 'ojo', name: 'Ojo de águila', icon: '🦅', radarLevel: 1, desc: 'Empiezas con la carta Radar I' },
+  reloj: { id: 'reloj', name: 'Reloj de arena', icon: '⏳', extraDelay: 40, desc: 'El derrumbe tarda unos 6 s más en empezar en cada nivel' },
+  talisman: { id: 'talisman', name: 'Talismán de racha', icon: '🧿', comboWindow: 0.2, desc: 'El combo aguanta un 20 % más entre manzanas' },
+  moneda: { id: 'moneda', name: 'Moneda del abismo', icon: '🪙', coins: 0.1, desc: '+10 % de monedas de las manzanas' },
+  cuenco: { id: 'cuenco', name: 'Cuenco sin fondo', icon: '🥣', earlyGrowth: 1, earlyLevels: 3, desc: 'En los niveles 1 a 3, cada manzana da un segmento más' },
+  brujula: { id: 'brujula', name: 'Brújula rota', icon: '🧭', offerBonus: 1, desc: 'Una carta más para elegir en cada oferta' },
 };
 
 export const RELIC_LIST = Object.values(RELICS);
