@@ -17,6 +17,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 enum class Fase { REPOSO, BUSCANDO, AL_DIA, DISPONIBLE, DESCARGANDO, COMPROBANDO, LISTA, INSTALANDO, FALLO }
 
@@ -37,7 +38,8 @@ object Actualizador {
     private const val CADA = 6 * 60 * 60 * 1000L
     private const val MANIFIESTO_MAXIMO = 64 * 1024
     private val hilo = Executors.newSingleThreadExecutor()
-    private val ocupado = AtomicBoolean(false)
+    private val pendientes = AtomicInteger(0)
+    private val descargaPedida = AtomicBoolean(false)
     @Volatile private var parar = false
     @Volatile private var conexionActiva: HttpURLConnection? = null
     @Volatile var estado = Estado()
@@ -51,17 +53,16 @@ object Actualizador {
 
     private fun fallo(motivo: Motivo) = poner(estado.copy(fase = Fase.FALLO, motivo = motivo))
 
-    /** Una tarea a la vez: si ya hay una en marcha, la nueva petición se ignora. */
+    /** Las tareas van en fila: un toque mientras termina la anterior no se pierde. */
     private fun tarea(bloque: () -> Unit) {
-        if (!ocupado.compareAndSet(false, true)) return
-        parar = false
+        pendientes.incrementAndGet()
         hilo.execute {
             try {
                 bloque()
             } catch (_: Exception) {
                 fallo(Motivo.ARCHIVO)
             } finally {
-                ocupado.set(false)
+                pendientes.decrementAndGet()
             }
         }
     }
@@ -86,6 +87,7 @@ object Actualizador {
      */
     fun buscar(context: Context, forzar: Boolean) {
         val app = context.applicationContext
+        if (pendientes.get() > 0) return // ya se está buscando, bajando o instalando
         if (estado.fase in setOf(Fase.DESCARGANDO, Fase.COMPROBANDO, Fase.LISTA, Fase.INSTALANDO) && !colgada()) return
         tarea {
             val datos = memoria(app)
@@ -162,13 +164,12 @@ object Actualizador {
 
     // ---- Descargar ----------------------------------------------------------------
     fun descargar(context: Context) {
-        val a = estado.anuncio ?: return
-        if (estado.fase != Fase.DISPONIBLE && estado.fase != Fase.FALLO) return
+        if (estado.fase == Fase.DESCARGANDO || estado.fase == Fase.COMPROBANDO) return
+        if (!descargaPedida.compareAndSet(false, true)) return // doble toque
+        parar = false
         val app = context.applicationContext
         tarea {
-            val motivo = revisarAnuncio(a, instalada(app), Build.VERSION.SDK_INT)
-            if (motivo != null) { fallo(motivo); return@tarea }
-            poner(Estado(Fase.DESCARGANDO, a, leido = parcial(app, a).length()))
+            val a = try { empezarDescarga(app) } finally { descargaPedida.set(false) } ?: return@tarea
             val error = try {
                 bajar(app, a)
             } catch (_: IOException) {
@@ -180,6 +181,15 @@ object Actualizador {
                 else -> { poner(Estado(Fase.COMPROBANDO, a)); revisar(app, a) }
             }
         }
+    }
+
+    private fun empezarDescarga(app: Context): Anuncio? {
+        val a = estado.anuncio ?: return null
+        if (estado.fase != Fase.DISPONIBLE && estado.fase != Fase.FALLO) return null
+        val motivo = revisarAnuncio(a, instalada(app), Build.VERSION.SDK_INT)
+        if (motivo != null) { fallo(motivo); return null }
+        poner(Estado(Fase.DESCARGANDO, a, leido = parcial(app, a).length()))
+        return a
     }
 
     fun cancelar() {
@@ -291,13 +301,15 @@ object Actualizador {
         Build.VERSION.SDK_INT < Build.VERSION_CODES.O || context.packageManager.canRequestPackageInstalls()
 
     /** El jugador salió sin contestar a Android: la respuesta no llegará y hay que poder reintentar. */
-    private fun colgada() = estado.fase == Fase.INSTALANDO && !ocupado.get()
+    private fun colgada() = estado.fase == Fase.INSTALANDO && pendientes.get() == 0
 
     fun instalar(context: Context) {
-        val a = estado.anuncio ?: return
-        if (estado.fase != Fase.LISTA && !colgada()) return
+        val reintento = colgada()
+        if (estado.fase != Fase.LISTA && !reintento) return
         val app = context.applicationContext
         tarea {
+            if (estado.fase != Fase.LISTA && !(reintento && estado.fase == Fase.INSTALANDO)) return@tarea // doble toque
+            val a = estado.anuncio ?: return@tarea
             if (!revisar(app, a)) return@tarea // el archivo pudo cambiar desde que se comprobó
             poner(Estado(Fase.INSTALANDO, a, leido = a.tamano))
             val instalador = app.packageManager.packageInstaller

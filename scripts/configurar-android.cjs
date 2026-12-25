@@ -32,6 +32,7 @@ const path = require('node:path');
 
 const RAIZ = process.cwd();
 const ANDROID = path.join(RAIZ, 'android');
+const PAQUETE = JSON.parse(fs.readFileSync(path.join(RAIZ, 'capacitor.config.json'), 'utf8')).appId;
 const COLOR_FONDO = '#07050f';
 const MARCA_INICIO = '    // <snake-evolution-config>';
 const MARCA_FIN = '    // </snake-evolution-config>';
@@ -338,11 +339,13 @@ function configurarGradle() {
   const archivo = path.join(ANDROID, 'app', 'build.gradle');
   const { version, codigo } = leerVersion();
   let gradle = fs.readFileSync(archivo, 'utf8');
-  if (!/versionCode \d+/.test(gradle) || !/versionName "[^"]*"/.test(gradle)) {
-    console.error('app/build.gradle no tiene la estructura esperada; no se pudo poner la versión.');
+  if (!/versionCode \d+/.test(gradle) || !/versionName "[^"]*"/.test(gradle) || !/applicationId "[^"]*"/.test(gradle)) {
+    console.error('app/build.gradle no tiene la estructura esperada; no se pudieron poner el identificador y la versión.');
     process.exit(1);
   }
   gradle = gradle
+    // El identificador manda sobre cualquier cambio hecho a mano: con otro, sería otra app.
+    .replace(/applicationId "[^"]*"/, `applicationId "${PAQUETE}"`)
     .replace(/versionCode \d+/, `versionCode ${codigo}`)
     .replace(/versionName "[^"]*"/, `versionName "${version}"`)
     .replace(/\n*\/\/ <snake-evolution-kotlin>[\s\S]*?\/\/ <\/snake-evolution-kotlin>\n/, '')
