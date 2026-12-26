@@ -27,18 +27,17 @@ Registro, Ayuda o Resultados vuelve al campamento; en el campamento cierra la ap
 
 ## 2. Diseño para teléfono
 
-- **Vertical:** HUD compacto arriba, tablero casi a todo el ancho y una franja
-  informativa debajo (monedas, combo, multiplicadores, habilidades y cartas).
-- **Horizontal:** datos de nivel a la izquierda, tablero en el centro y franja
-  de datos a la derecha.
+- **Vertical:** arriba nivel, monedas, tamaño y derrumbe; tablero a todo el ancho;
+  debajo combo, defensas, habilidades y cartas.
+- **Horizontal:** los mismos dos bloques, a izquierda y derecha del tablero.
 - La zona de la muesca y las esquinas redondeadas se respeta con
-  `--sa-top/right/bottom/left` (ver `src/estilos/movil.css`).
+  `--sa-top/right/bottom/left` (ver `src/index.css`).
 - Sin zoom, sin selección de texto, sin menú de pulsación larga y sin rebote.
-- En teléfono hay menos partículas y sin filtros animados.
+- En teléfono hay menos partículas y las brasas van a 15 cuadros por segundo.
 
 El código está en `src/lib/gestos.js` (reconocedor de gestos, sin dependencias),
 `src/lib/movil.js` (táctil, botón Atrás, vibración), `GameScreen.jsx`,
-`HudMovil.jsx` y `src/estilos/movil.css`.
+`Hud.jsx` (`HudArriba` y `HudAbajo`) y `src/estilos/partida.css`.
 
 ## 3. APK de Android
 

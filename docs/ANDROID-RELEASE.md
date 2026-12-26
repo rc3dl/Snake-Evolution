@@ -33,6 +33,15 @@ cualquier APK firmado con otra clave. El resultado (APK, `release-manifest.json`
 Instala antes el APK y juega. Los tres archivos van en una Release de GitHub con la
 etiqueta `vX.Y.Z`, que no sea borrador ni versión preliminar.
 
+Si algo sale mal, edita la Release y márcala como preliminar: los juegos dejan de verla.
+Corrige y publica un número de versión mayor. No sustituyas un APK ya publicado.
+
+**Pruebas:** para ensayar sin avisar a los jugadores, publica con la etiqueta `vX.Y.Z-beta.N`
+marcada como preliminar. El actualizador solo mira la última versión estable.
+
+**GitHub Actions** solo compila la copia de depuración. La firma se hace en tu ordenador
+para que la clave no salga de él.
+
 ## Versiones
 
 Cambia solo `package.json` y escribe las novedades en `docs/versiones/X.Y.Z.md`. El código

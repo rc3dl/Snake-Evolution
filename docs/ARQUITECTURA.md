@@ -20,8 +20,9 @@ src/
 ├── audio/                motorAudio.js sintetiza; partituras.js compone; sonido.js conecta
 ├── animacion/            Serpiente guardiana y secuencia de JUGAR
 ├── components/camp|game|ui   Pantallas, HUD e iconos pixel
-├── lib/                  Gestos, botón Atrás, vibración y pantalla encendida
-└── estilos/, index.css
+├── lib/                  Gestos, botón Atrás, vibración, pantalla encendida y actualizaciones
+├── assets/interfaz/      Marcos, texturas y fondos (los crea generar_interfaz.py)
+└── estilos/, index.css   Materiales y estilos de cada pantalla
 ```
 
 ## Ideas que conviene conocer
@@ -48,15 +49,16 @@ texto está dañado se usa la copia `_copia`. Para añadir un campo: ponlo en
 14×14) y se dibujan con `<IconoPixel nombre="carta-escudo" />`. No se usan emojis:
 cada sistema los dibuja distintos. Una prueba comprueba que no falta ni sobra ninguno.
 
-**Cifras.** La fuente de lectura hace casi iguales el 5 y el 8; `index.css` dibuja los
-números con la otra fuente (`Cifras`).
+**Aspecto.** Tres materiales con función fija y colores con dueño. Antes de añadir una
+pantalla o un color, lee el [sistema visual](diseno/SISTEMA-VISUAL.md).
 
 **Animaciones reducidas.** `html[data-movimiento="reducido"]` combina el ajuste del
 juego y el del sistema. Usa ese selector, no `prefers-reduced-motion`.
 
 **Android.** La carpeta `android/` no se versiona: `scripts/configurar-android.cjs` la
 prepara tras crearla. El botón Atrás llama a `window.snakeAtras()`; si devuelve
-`false`, la app sale. En el navegador se usa el historial.
+`false`, la app sale. En el navegador se usa el historial. El actualizador nativo está en
+`recursos-android/` y la interfaz solo le pide pasos: buscar, descargar, instalar.
 
 ## La serpiente guardiana
 

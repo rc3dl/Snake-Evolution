@@ -8,8 +8,12 @@
 - Hoja de Ajustes: sonido, vibración, sensibilidad, animaciones, dificultad y caminos.
 - Copiar y recuperar la partida como texto, también entre PC y Android.
 - Serpiente guardiana rediseñada y 84 iconos pixel propios: ya no hay emojis.
+- Aspecto nuevo en todas las pantallas: [sistema visual](docs/diseno/SISTEMA-VISUAL.md).
+- En PC el tablero ocupa todo el alto y las cartas se eligen también con las teclas 1 a 4.
+- El juego se actualiza desde GitHub Releases, con permiso del jugador.
 
 **Cambia**
+- Las monedas se muestran completas hasta 100.000 y las cartas hablan de «pasos», no de «ticks».
 - Curva de dificultad y precios del árbol. Lo comprado se conserva y la diferencia se
   devuelve en monedas.
 - Una carta cada 5 manzanas y cuentas atrás más cortas.
@@ -19,7 +23,7 @@
 
 **Corregido**
 - En Android, Atrás podía cerrar el juego en plena partida.
-- El 5 y el 8 se confundían en los números.
+- Varias letras y cifras se confundían entre sí.
 - El tablero parpadeaba en negro al aparecer un aviso.
 - Una partida interrumpida se perdía entera.
 - La pantalla no se apagaba nunca, tampoco en los menús.

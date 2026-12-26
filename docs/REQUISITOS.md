@@ -13,7 +13,8 @@ contexto de la sesión y bocetos de la serpiente. Donde se contradicen manda el 
 | F5 Adaptación y retos | Hecho, sin validar con personas | Seis retos permanentes |
 | F6 Android firmado | Preparado | Falta la clave, que es del usuario ([guía](ANDROID-RELEASE.md)) |
 | F7 Audio y aspectos | Hecho | Nadie ha escuchado todavía la mezcla con altavoces reales |
-| F8 Actualizador | Programado, sin publicar | Pruebas nativas correctas; falta la clave y probar el recorrido completo |
+| F8 Actualizador | Programado, sin publicar | Recorrido completo probado en emulador contra un servidor local, con claves de prueba. Falta repetirlo con la clave real y GitHub |
+| F9 Identidad visual | Hecho, sin validar con personas | [Sistema visual](diseno/SISTEMA-VISUAL.md), con antes y después |
 
 ## Peticiones concretas
 
@@ -21,7 +22,8 @@ contexto de la sesión y bocetos de la serpiente. Donde se contradicen manda el 
 |---|---|
 | Serpiente guardiana icónica | Hecha de nuevo; los bocetos a medias no se usan |
 | Iconos pixel propios, sin emojis | 84 iconos del juego y 4 de gestos |
-| PC y Android con el mismo núcleo | Probado en navegador y en emulador (Android 17) |
+| PC y Android con el mismo núcleo | Probado en navegador (de 900×600 a 2560×1080, 375×812, 812×375 y 412×915) y en emulador (Android 17) |
+| Jugar y navegar solo con teclado | Probado: Tab, Enter, Escape y teclas 1 a 4 en las cartas |
 | Pasar la partida entre PC y Android | Copiar y pegar un texto en Ajustes; sin cuentas ni servidor |
 | Iconos de la app con la serpiente nueva | **Pendiente de permiso**: `npm run android:iconos` los regenera |
 | Borrar `app-debug.apk` del repositorio | **Pendiente de permiso**: es de una versión antigua |
@@ -34,7 +36,9 @@ quedan para más adelante.
 
 ## Sin probar
 
-- Teléfonos reales: rendimiento, batería, vibración y sonido.
+- Teléfonos reales: rendimiento, batería, vibración y sonido. En el emulador el campamento
+  va a 17 ms por cuadro; no se midió una partida larga.
+- Actualizar con el teléfono sin espacio, y versiones de Android anteriores a la 17.
 - Los flujos de GitHub Actions con estos cambios (no se ha hecho push).
 - Personas jugando.
 

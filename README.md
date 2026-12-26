@@ -3,8 +3,9 @@
 Un snake roguelike en pixel art para PC y Android. Diez niveles, un derrumbe
 que no espera, cartas que cambian cada partida y mejoras que se quedan contigo.
 
-**Versión 1.1.0** · Identificador Android `com.snakeevolution.game` · Sin cuentas,
-sin anuncios y sin conexión: todo el progreso vive en el dispositivo.
+**Versión 1.1.0** · Identificador Android `com.snakeevolution.game` · Sin cuentas
+ni anuncios. Se juega sin conexión y todo el progreso vive en el dispositivo; la red solo
+sirve para buscar actualizaciones en Android.
 
 ## Empezar
 
@@ -26,7 +27,7 @@ usa `npm.cmd`.
 | `npm run lint` | Revisión del código |
 | `npm run probar` | Pruebas automáticas (motor, mapas, guardado, audio, gestos…) |
 | `npm run simular` | Un jugador automático mide la dificultad ([balance](docs/BALANCE.md)) |
-| `npm run sprites` | Regenera la serpiente guardiana (Python, ver abajo) |
+| `npm run sprites` / `interfaz` | Regenera la serpiente guardiana / los marcos y fondos (Python, ver abajo) |
 | `npm run android:init` / `android:sync` / `android:open` | Proyecto Android ([guía](README-MOBILE.md)) |
 
 Los generadores de dibujos usan Python 3 con lo que indica
@@ -60,6 +61,7 @@ copiarla como texto y recuperarla en otro dispositivo, también entre PC y Andro
 ## Documentación
 
 - [Arquitectura](docs/ARQUITECTURA.md): cómo está hecho y dónde tocar cada cosa.
+- [Sistema visual](docs/diseno/SISTEMA-VISUAL.md): materiales, colores, letra y antes/después.
 - [Balance](docs/BALANCE.md): curva, economía y mediciones.
 - [Teléfono y Android](README-MOBILE.md) · [Primera versión firmada](docs/ANDROID-RELEASE.md)
 - [Requisitos y estado](docs/REQUISITOS.md) · [Registro de cambios](REGISTRO-DE-CAMBIOS.md)
