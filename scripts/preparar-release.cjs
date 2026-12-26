@@ -107,7 +107,8 @@ function principal() {
   let firma;
   try {
     firma = leerFirma(ejecutar(java, '-jar', jar, 'verify', '--print-certs', apk));
-  } catch {
+  } catch (e) {
+    if (e.code === 'ENOENT') salir('No encuentro Java. Define JAVA_HOME con la carpeta de un JDK 21.');
     salir('El APK no está firmado o la firma no es válida.');
   }
   let registrada = fs.existsSync(HUELLA) ? fs.readFileSync(HUELLA, 'utf8').trim() : null;
