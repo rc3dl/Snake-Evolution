@@ -1,81 +1,173 @@
 import React from 'react';
-import { Shield, Zap } from 'lucide-react';
-import { formatNumber, formatDecimal } from '@/game/format';
+import IconoPixel from '@/components/ui/IconoPixel';
+import MedidorCuerpo from '@/components/game/MedidorCuerpo';
+import Derrumbe from '@/components/game/Derrumbe';
+import Habilidades from '@/components/game/Habilidades';
+import { formatDecimal, formatNumber } from '@/game/format';
 import { ZONE_LABEL } from '@/game/config';
-import HazardBar from '@/components/game/HazardBar';
 
-// Margen superior: barra V / T y peligro del derrumbe.
-// `compacto` (teléfono) quita la línea de detalle para dejar sitio al tablero.
-export default function Hud({ snap, compacto = false }) {
-  if (!snap) return null;
-  const pct = Math.min(100, (snap.value / snap.target) * 100);
-  const unlocked = snap.exitUnlocked;
+// Datos de la partida. Van escritos sobre el muro, sin cajas: el tablero es lo
+// único enmarcado. En el ordenador se reparten a los lados (HudIzquierdo y
+// HudDerecho); en pantallas estrechas, encima y debajo (HudArriba y HudAbajo).
 
+const ROMANOS = ['I', 'II', 'III'];
+
+function Lugar({ snap }) {
   return (
-    <div className="space-y-1">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="chip chip-accent">NIVEL {snap.level}</span>
-          <span className="label-pixel truncate">
-            {ZONE_LABEL[snap.zone]}
-          </span>
-        </div>
+    <h2 className="hud-lugar">
+      Nivel {snap.level} <span>{ZONE_LABEL[snap.zone]}</span>
+    </h2>
+  );
+}
 
-        <div className="flex shrink-0 items-center gap-1.5">
-          {compacto && !unlocked && (
-            <span className="chip num">faltan {Math.max(0, snap.requiredL - snap.length)} seg</span>
-          )}
-          {snap.invuln > 0 && (
-            <span className="chip chip-hot">
-              <Zap className="h-2.5 w-2.5" />
-              <span className="num">{snap.invuln}</span>
-            </span>
-          )}
-          {snap.shieldUses > 0 && (
-            <span className="chip">
-              <Shield className="h-2.5 w-2.5 text-ice" />
-              <span className="num">{snap.shieldUses}</span>
-            </span>
-          )}
-        </div>
-      </div>
+function Monedas({ snap }) {
+  return (
+    <span className="hud-monedas" title="Monedas de esta partida">
+      <IconoPixel nombre="moneda" px={2} />
+      <span className="num">{formatNumber(Math.floor(snap.coins))}</span>
+    </span>
+  );
+}
 
-      <div className="flex items-center gap-2">
-        <span className="label-pixel shrink-0">
-          Valor
-        </span>
-        <div className="progress flex-1">
-          <div
-            className={`progress-fill ${unlocked ? 'progress-fill-done' : ''}`}
-            style={{ width: `${pct}%` }}
-          />
-        </div>
-        <span className={`shrink-0 font-heading text-[0.55rem] ${unlocked ? 'text-jade' : 'text-ink'}`}>
-          {formatNumber(snap.value)} / {formatNumber(snap.target)}
-        </span>
-      </div>
+// Lo que protege a la serpiente ahora mismo.
+function Defensas({ snap }) {
+  if (!snap.shieldUses && !snap.invuln) return null;
+  return (
+    <p className="hud-defensas">
+      <IconoPixel nombre="carta-escudo" px={1} />
+      {snap.invuln > 0 ? <span>Intocable <span className="num">{snap.invuln}</span></span> : (
+        <span><span className="num">{snap.shieldUses}</span> {snap.shieldUses === 1 ? 'escudo' : 'escudos'}</span>
+      )}
+    </p>
+  );
+}
 
-      <div className={`flex items-center justify-between gap-2 text-[0.78rem] ${compacto ? 'hidden' : ''}`}>
-        <span className="truncate font-body text-dim">
-          {unlocked
-            ? 'Trampilla abierta · cruza la salida'
-            : `Faltan ${formatNumber(Math.max(0, snap.target - snap.value))} de valor · ${Math.max(
-                0,
-                snap.requiredL - snap.length,
-              )} segmentos`}
-        </span>
-        <span className="num shrink-0 text-dim/70">
-          Cuerpo {snap.length}/{snap.requiredL} · valor por segmento {formatDecimal(snap.w)}
-        </span>
-      </div>
+function Combo({ snap }) {
+  const queda = snap.comboWindow > 0 ? Math.max(0, snap.comboTimer / snap.comboWindow) : 0;
+  return (
+    <div className={`hud-combo ${snap.comboMult > 1 ? 'hud-combo--vivo' : ''}`}>
+      <span>Combo <span className="num">{snap.combo}</span></span>
+      <span className="hud-combo-mult num">×{snap.comboMult}</span>
+      <i style={{ transform: `scaleX(${queda})` }} />
+    </div>
+  );
+}
 
-      {snap.hazard ? (
-        <HazardBar snap={snap} compacto={compacto} />
-      ) : (
-        <div className="chip chip-gold w-full justify-center py-1.5">
-          sala de descanso · sin derrumbe
+function Cartas({ snap }) {
+  return (
+    <div className="hud-cartas">
+      {snap.cards.map((c) => (
+        <span key={c.id} className="hud-carta" title={`${c.name} ${ROMANOS[c.level - 1]}: ${c.desc}`}>
+          <IconoPixel nombre={`carta-${c.id}`} px={2} />
+          <span className="hud-carta-nivel">{ROMANOS[c.level - 1]}</span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function ProximaCarta({ snap }) {
+  const faltan = Math.max(0, snap.applesForOffer - snap.offerCounter);
+  return (
+    <p className="texto-tenue">
+      Próxima carta en <span className="num">{faltan}</span> {faltan === 1 ? 'manzana' : 'manzanas'}
+    </p>
+  );
+}
+
+// Sitio reservado: los avisos aparecen aquí sin mover nada.
+function Avisos({ snap }) {
+  return (
+    <p className="hud-aviso" role="status">
+      {snap.notice || (snap.rest ? 'Pisa un objeto para comprarlo' : '')}
+    </p>
+  );
+}
+
+function fraseCuerpo(snap) {
+  if (snap.exitUnlocked) return 'Trampilla abierta. ¡Crúzala!';
+  const faltan = Math.max(0, snap.requiredL - snap.length);
+  return faltan === 1 ? 'Falta 1 segmento' : `Faltan ${faltan} segmentos`;
+}
+
+export function HudIzquierdo({ snap, aspecto }) {
+  return (
+    <aside className="hud-lado hud-lado--izquierdo">
+      <Lugar snap={snap} />
+      {!snap.rest && (
+        <div className={`hud-cuerpo ${snap.exitUnlocked ? 'hud-cuerpo--abierta' : ''}`}>
+          <p>{fraseCuerpo(snap)}</p>
+          <MedidorCuerpo largo={snap.length} meta={snap.requiredL} abierta={snap.exitUnlocked} aspecto={aspecto} />
+          <p className="texto-tenue num">
+            Valor {formatNumber(snap.value)} de {formatNumber(snap.target)}
+          </p>
         </div>
       )}
+      <Derrumbe hazard={snap.hazard} />
+      <Avisos snap={snap} />
+    </aside>
+  );
+}
+
+export function HudDerecho({ snap, alActivar, alPausar }) {
+  const multiplicadores = (snap.multBars || []).filter((b) => b.id !== 'combo' && b.value !== 1);
+  return (
+    <aside className="hud-lado hud-lado--derecho">
+      <Monedas snap={snap} />
+      <Combo snap={snap} />
+      {multiplicadores.map((b) => (
+        <p key={b.id} className="hud-linea">
+          <span>{b.id === 'valor' ? 'Valor por segmento' : b.label}</span>
+          <span className="num">×{formatDecimal(b.value, 2)}</span>
+        </p>
+      ))}
+      <Defensas snap={snap} />
+      <div className="hud-grupo">
+        <Cartas snap={snap} />
+        <ProximaCarta snap={snap} />
+      </div>
+      <Habilidades habilidades={snap.skills} alActivar={alActivar} />
+      <div className="hud-pie">
+        <p className="texto-tenue">Muévete con las flechas o WASD.</p>
+        <button type="button" className="btn-ghost btn-sm" onClick={alPausar}>
+          {snap.state === 'paused' ? 'Continuar' : 'Pausa'} <span className="tecla">Esc</span>
+        </button>
+      </div>
+    </aside>
+  );
+}
+
+export function HudArriba({ snap, aspecto }) {
+  return (
+    <div className="hud-arriba">
+      <div className="hud-fila">
+        <Lugar snap={snap} />
+        <Monedas snap={snap} />
+      </div>
+      {!snap.rest && (
+        <div className={`hud-cuerpo ${snap.exitUnlocked ? 'hud-cuerpo--abierta' : ''}`}>
+          <p>{fraseCuerpo(snap)}</p>
+          <MedidorCuerpo largo={snap.length} meta={snap.requiredL} abierta={snap.exitUnlocked} aspecto={aspecto} enLinea />
+        </div>
+      )}
+      <Derrumbe hazard={snap.hazard} breve />
+      <Avisos snap={snap} />
+    </div>
+  );
+}
+
+export function HudAbajo({ snap, tactil, alActivar }) {
+  return (
+    <div className="hud-abajo">
+      <div className="hud-fila">
+        <Combo snap={snap} />
+        <Defensas snap={snap} />
+      </div>
+      {snap.skills.length > 0 && <Habilidades habilidades={snap.skills} alActivar={alActivar} tactil={tactil} />}
+      <div className="hud-grupo">
+        <Cartas snap={snap} />
+        <ProximaCarta snap={snap} />
+      </div>
     </div>
   );
 }

@@ -1,4 +1,5 @@
-// Formato numérico reutilizable: 2,5K / 5M / 1B / 1T
+// Formato numérico reutilizable: 4.380 / 120K / 5M / 1B / 1T. Hasta 100.000 se
+// escribe entero: con los precios hace falta la cifra exacta.
 
 const UNITS = [
   { suffix: 'T', div: 1e12 },
@@ -14,6 +15,7 @@ export function formatNumber(value) {
   if (abs < 1000) {
     return String(Math.round(n * 10) / 10).replace(/\.0$/, '').replace('.', ',');
   }
+  if (abs < 100000) return String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '.');
   for (const { suffix, div } of UNITS) {
     if (abs >= div) {
       const v = n / div;

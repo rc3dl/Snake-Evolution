@@ -1,13 +1,13 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from '@/App.jsx'
-import '@fontsource/press-start-2p'
-import '@fontsource/pixelify-sans'
-import '@fontsource/pixelify-sans/700.css'
+import '@fontsource/jersey-10/latin.css'
+import '@fontsource/jersey-25/latin.css'
 import '@/index.css'
+import '@/estilos/materiales.css'
 import '@/estilos/campamento.css'
 import '@/estilos/paneles.css'
-import '@/estilos/movil.css'
+import '@/estilos/partida.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <App />

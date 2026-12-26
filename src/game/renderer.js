@@ -19,77 +19,51 @@ import { ICONOS_JUEGO, PALETA_JUEGO } from '@/components/ui/iconosJuego';
 const T = 16; // píxeles del búfer por casilla
 
 // ---------------------------------------------------------------- paletas
+// El suelo es lo más oscuro y tranquilo; la piedra se aparta por su canto claro.
 const PALETTE = {
-  meadow: {
-    bg: '#0e1f15',
-    bg2: '#08140d',
-    grid: '#183524',
-    wallTop: '#7fa86a',
-    hazard: '#8a6a3a',
-    hazardTop: '#c9a86a',
-    accent: '#4ad66d',
-    glow: '#8ef0a6',
-  },
-  cave: {
-    bg: '#0f0c22',
-    bg2: '#080614',
-    grid: '#1d1840',
-    wallTop: '#6f5fa8',
-    hazard: '#a8461f',
-    hazardTop: '#ff8a4a',
-    accent: '#9a6bff',
-    glow: '#bda6ff',
-  },
+  meadow: { bg: '#16241c', bg2: '#1a2a20', detalle: '#2f4d38', hazardTop: '#e0a45c', hazard: 'escombro', glow: '#b48cff' },
+  cave: { bg: '#131b20', bg2: '#172127', detalle: '#2a3a42', hazardTop: '#ff9a3c', hazard: 'lava', glow: '#b48cff' },
 };
 
 // El nivel se calienta a medida que avanza el derrumbe.
 const WARM = {
-  meadow: { bg: '#2a140c', bg2: '#1a0a06' },
-  cave: { bg: '#2d120b', bg2: '#1a0806' },
+  meadow: { bg: '#2b1d12', bg2: '#322315' },
+  cave: { bg: '#2c140e', bg2: '#351a12' },
 };
+
+const PELIGRO = '#e4513a';
 
 // Halo de la manzana según su multiplicador por distancia al derrumbe.
 const HALO = { 0.5: 0.3, 1: 0.55, 2: 1, 3: 1.4 };
 
 const FLOAT_STYLE = {
-  coin: { color: '#f6e7c1', scale: 0.38 },
-  gold: { color: '#ffc857', scale: 0.42 },
-  'coin-warm': { color: '#ff8f6a', scale: 0.48 },
-  'coin-hot': { color: '#ffe08a', scale: 0.58 },
-  shield: { color: '#5ad1e6', scale: 0.38 },
+  coin: { color: '#f1e4c3', scale: 0.6 },
+  gold: { color: '#ffcb62', scale: 0.7 },
+  'coin-warm': { color: '#f09a34', scale: 0.76 },
+  'coin-hot': { color: '#ffedb0', scale: 0.9 },
+  shield: { color: '#7fc4cf', scale: 0.65 },
 };
 
 // ---------------------------------------------------------------- sprites
 const ART = {
+  // Cabeza vista desde arriba, mirando a la derecha: simétrica para poder girarla.
   head: [
-    '........',
-    '..SSSSS.',
-    '.SssssSS',
-    '.SsWWWsS',
-    '.SsWbWsS',
-    '.SssssSS',
-    '..SSSSS.',
-    '........',
-  ],
-  body: [
-    '........',
-    '..SSSS..',
-    '.SSssSS.',
-    '.SshhsS.',
-    '.SshhsS.',
-    '.SSssSS.',
-    '..SSSS..',
-    '........',
-  ],
-  tail: [
-    '........',
-    '........',
-    '...SS...',
-    '..SssS..',
-    '..SssS..',
-    '...SS...',
-    '........',
-    '........',
+    '................',
+    '....KKKKKK......',
+    '..KKccccccKKK...',
+    '.KccccWWWcccKK..',
+    '.KccccWbbccccccK',
+    '.KccccWbbccccccK',
+    '.KcccccccccccccK',
+    '.KccrrrcccccccKK',
+    '.KccrrrcccccccKK',
+    '.KcccccccccccccK',
+    '.KccccWbbccccccK',
+    '.KccccWbbccccccK',
+    '.KccccWWWcccKK..',
+    '..KKccccccKKK...',
+    '....KKKKKK......',
+    '................',
   ],
   apple: [
     '...gg...',
@@ -121,15 +95,15 @@ const ART = {
     '.pPPPPp.',
     '..pppp..',
   ],
-  wall: [
+  crate: [
     'WWWWWWWW',
     'wwwwwwww',
-    'wwdwwwdw',
+    'wdwwwwdw',
+    'wwddddww',
     'wwwwwwww',
-    'wdwwwdww',
-    'wwwwwwww',
+    'wdwwwwdw',
     'dddddddd',
-    '........',
+    'dddddddd',
   ],
   mover: [
     'R.RRRR.R',
@@ -148,21 +122,12 @@ const PAL = {
   appleGold: { g: '#2a7f45', r: '#ffc857', h: '#fff0bf', H: '#ffffff', R: '#b8791b' },
   crystal: { c: '#2a8f9e', C: '#5ad1e6', w: '#eafcff' },
   portal: { p: '#7b4bd8', P: '#c9a4ff', w: '#f6e7c1' },
-  wall: { W: '#7a7195', w: '#5a5372', d: '#3a3450' },
   crate: { W: '#d9a55a', w: '#a8702c', d: '#5e3a14' },
   sweep: { W: '#ff8f6a', w: '#b83a1b', d: '#5a1a0a' },
   mover: { R: '#8f2b12', r: '#e4572e', W: '#ffe9d0', B: '#1a0a06' },
 };
 
-const FLASH = '#f6e7c1';
-
-// Paleta de cada parte de la serpiente según el aspecto elegido.
-function paletaSerpiente(parte, aspecto) {
-  const c = coloresDe(aspecto);
-  if (parte === 'head') return { S: c.contorno, s: c.cabeza, W: '#ffffff', b: '#0b0819' };
-  if (parte === 'body') return { S: c.contorno, s: c.cuerpo, h: c.brillo };
-  return { S: c.contorno, s: c.cola };
-}
+const FLASH = '#fff6da';
 
 // Qué dibujo y qué paleta usa cada variante.
 const SPRITE_SETS = {
@@ -170,9 +135,8 @@ const SPRITE_SETS = {
   appleGold: ['apple', PAL.appleGold],
   crystal: ['crystal', PAL.crystal],
   portal: ['portal', PAL.portal],
-  wall: ['wall', PAL.wall],
-  crate: ['wall', PAL.crate],
-  sweep: ['wall', PAL.sweep],
+  crate: ['crate', PAL.crate],
+  sweep: ['crate', PAL.sweep],
   mover: ['mover', PAL.mover],
 };
 
@@ -185,15 +149,16 @@ function sprite(name) {
   return crearSprite(name, ART[artName], palette);
 }
 
-// Parte de la serpiente con su aspecto. `destello`: al absorber un golpe, el
-// mismo dibujo en un solo color.
-function spriteSerpiente(parte, aspecto, destello) {
-  const clave = `${parte}:${destello ? 'destello' : aspecto}`;
+// Cabeza con los colores del aspecto. `destello`: al absorber un golpe, el mismo
+// dibujo en un solo color.
+function cabezaSerpiente(aspecto, destello) {
+  const clave = `cabeza:${destello ? 'destello' : aspecto}`;
   const cached = spriteCache.get(clave);
   if (cached) return cached;
-  const paleta = paletaSerpiente(parte, aspecto);
+  const c = coloresDe(aspecto);
+  const paleta = { K: c.contorno, c: c.cabeza, r: c.rombo, W: '#fff6da', b: '#0b1113' };
   if (destello) Object.keys(paleta).forEach((k) => { paleta[k] = FLASH; });
-  return crearSprite(clave, ART[parte], paleta);
+  return crearSprite(clave, ART.head, paleta);
 }
 
 /** Icono pixel de la interfaz, para dibujarlo en el tablero. */
@@ -220,20 +185,16 @@ function crearSprite(clave, art, palette) {
   return canvas;
 }
 
-let ditherCache = null;
-
-// Trama de puntos muy suave para que el suelo no sea un color plano.
-function ditherPattern(ctx) {
-  if (ditherCache) return ditherCache;
-  const c = document.createElement('canvas');
-  c.width = 4;
-  c.height = 4;
-  const cx = c.getContext('2d');
-  cx.fillStyle = 'rgba(0, 0, 0, 0.22)';
-  cx.fillRect(0, 0, 2, 2);
-  cx.fillRect(2, 2, 2, 2);
-  ditherCache = ctx.createPattern(c, 'repeat');
-  return ditherCache;
+// Casilla dibujada con código, guardada para no repetir el trabajo.
+function casilla(clave, pintar) {
+  const cached = spriteCache.get(clave);
+  if (cached) return cached;
+  const canvas = document.createElement('canvas');
+  canvas.width = T;
+  canvas.height = T;
+  pintar(canvas.getContext('2d'));
+  spriteCache.set(clave, canvas);
+  return canvas;
 }
 
 // ---------------------------------------------------------------- utilidades
@@ -275,63 +236,52 @@ function glow(b, cx, cy, radius, color, alpha) {
   b.globalAlpha = 1;
 }
 
-// ---------------------------------------------------------------- suelo
-function drawBackground(b, L, colors) {
-  const w = L.cols * T;
-  const h = L.rows * T;
-  b.fillStyle = colors.bg;
-  b.fillRect(0, 0, w, h);
-
-  b.fillStyle = ditherPattern(b);
-  b.fillRect(0, 0, w, h);
-
-  b.strokeStyle = colors.grid;
-  b.globalAlpha = 0.45;
-  b.lineWidth = 1;
-  b.beginPath();
-  for (let i = 1; i < L.cols; i += 1) {
-    b.moveTo(i * T + 0.5, 0);
-    b.lineTo(i * T + 0.5, h);
+/** Anillo de píxeles alrededor de la cabeza: escudo e invulnerabilidad. */
+function anillo(b, cx, cy, r, color, alpha) {
+  const m = Math.round(r * 0.55);
+  b.globalAlpha = alpha;
+  b.fillStyle = color;
+  b.fillRect(cx - m, cy - r, m * 2, 2);
+  b.fillRect(cx - m, cy + r - 2, m * 2, 2);
+  b.fillRect(cx - r, cy - m, 2, m * 2);
+  b.fillRect(cx + r - 2, cy - m, 2, m * 2);
+  const d = r - m - 2;
+  for (let k = 0; k < d; k += 1) {
+    [[-r + 1 + k, -m - 1 - k], [r - 3 - k, -m - 1 - k], [-r + 1 + k, m - 1 + k], [r - 3 - k, m - 1 + k]].forEach(([x, y]) => {
+      b.fillRect(cx + x, cy + y, 2, 2);
+    });
   }
-  for (let i = 1; i < L.rows; i += 1) {
-    b.moveTo(0, i * T + 0.5);
-    b.lineTo(w, i * T + 0.5);
-  }
-  b.stroke();
   b.globalAlpha = 1;
+}
 
-  // Briznas, piedras y grietas: el suelo tiene vida aunque nadie lo mire.
+// ---------------------------------------------------------------- suelo
+// Losas alternas, apenas distintas: se cuentan las casillas de un vistazo sin
+// necesitar líneas de cuadrícula.
+function drawBackground(b, L, colors) {
   for (let y = 0; y < L.rows; y += 1) {
     for (let x = 0; x < L.cols; x += 1) {
-      const hsh = cellHash(x, y);
-      const pick = Math.abs(hsh) % 11;
-      if (pick > 2) continue;
       const px = x * T;
       const py = y * T;
-      const jx = Math.abs(hsh >> 3) % 9;
-      const jy = Math.abs(hsh >> 7) % 9;
-      if (pick === 0) {
-        b.fillStyle = colors.wallTop;
-        b.globalAlpha = 0.28;
-        b.fillRect(px + 3 + jx, py + 5 + jy, 2, 4);
-        b.fillRect(px + 6 + jx, py + 4 + jy, 2, 3);
-        b.fillRect(px + 9 + jx, py + 6 + jy, 2, 3);
-      } else if (pick === 1) {
-        b.fillStyle = colors.grid;
-        b.globalAlpha = 0.7;
-        b.fillRect(px + 4 + jx, py + 8 + jy, 5, 3);
-        b.fillRect(px + 5 + jx, py + 7 + jy, 3, 1);
+      const hsh = Math.abs(cellHash(x, y));
+      b.fillStyle = (x + y) % 2 ? colors.bg2 : colors.bg;
+      b.fillRect(px, py, T, T);
+      if (hsh % 9) continue;
+      const jx = (hsh >> 3) % 8;
+      const jy = (hsh >> 7) % 8;
+      b.fillStyle = colors.detalle;
+      if (L.zone === 'cave') {
+        // Grieta corta.
+        b.fillRect(px + 2 + jx, py + 4 + jy, 4, 1);
+        b.fillRect(px + 5 + jx, py + 5 + jy, 1, 3);
       } else {
-        b.fillStyle = '#000';
-        b.globalAlpha = 0.22;
-        b.fillRect(px + 2 + jx, py + 11, 6, 1);
-        b.fillRect(px + 8 + jx, py + 12, 3, 1);
+        // Mata de hierba.
+        b.fillRect(px + 2 + jx, py + 5 + jy, 1, 3);
+        b.fillRect(px + 4 + jx, py + 3 + jy, 1, 5);
+        b.fillRect(px + 6 + jx, py + 4 + jy, 1, 4);
       }
-      b.globalAlpha = 1;
     }
   }
 }
-
 
 // Fondo estático cacheado por paleta y dimensiones: evita recorrer todas las
 // casillas decorativas en cada fotograma. El derrumbe solo cambia entre pocos
@@ -339,7 +289,7 @@ function drawBackground(b, L, colors) {
 const backgroundCache = new Map();
 
 function getBackground(L, colors) {
-  const key = [L.cols, L.rows, colors.bg, colors.grid, colors.wallTop].join('|');
+  const key = [L.zone, L.cols, L.rows, colors.bg].join('|');
   const cached = backgroundCache.get(key);
   if (cached) return cached;
 
@@ -357,11 +307,35 @@ function getBackground(L, colors) {
   return canvas;
 }
 
+// Bloque de piedra según los vecinos que tenga: el canto claro va arriba, la cara
+// oscura abajo, y los bloques pegados se leen como un solo muro.
+function bloque(arriba, abajo, izquierda, derecha, variante) {
+  return casilla(`muro:${+arriba}${+abajo}${+izquierda}${+derecha}${variante}`, (c) => {
+    const poner = (color, x, y, w, h) => { c.fillStyle = color; c.fillRect(x, y, w, h); };
+    poner('#5b6b6c', 0, 0, T, T);
+    // Juntas de sillar.
+    poner('#485658', 0, 7, T, 1);
+    poner('#485658', variante ? 4 : 10, 0, 1, 7);
+    poner('#485658', variante ? 11 : 5, 8, 1, 8);
+    poner('#6d7e7e', 2 + variante * 5, 3, 3, 1);
+    if (!arriba) { poner('#a9b8b1', 0, 0, T, 2); poner('#7f908d', 0, 2, T, 1); }
+    if (!abajo) { poner('#2f3b3e', 0, T - 5, T, 5); poner('#1b2427', 0, T - 1, T, 1); poner('#232d30', variante ? 11 : 5, T - 5, 1, 4); }
+    if (!izquierda) poner('#7f908d', 0, 0, 1, abajo ? T : T - 5);
+    if (!derecha) poner('#38464a', T - 1, 2, 1, T - 2);
+  });
+}
+
 function drawWalls(b, L) {
-  const wall = sprite('wall');
+  const hay = (x, y) => Boolean(L.grid[y] && L.grid[y][x]);
   for (let y = 0; y < L.rows; y += 1) {
     for (let x = 0; x < L.cols; x += 1) {
-      if (L.grid[y][x]) b.drawImage(wall, x * T, y * T);
+      if (!hay(x, y)) continue;
+      const variante = Math.abs(cellHash(x, y)) % 2;
+      b.drawImage(bloque(hay(x, y - 1), hay(x, y + 1), hay(x - 1, y), hay(x + 1, y), variante), x * T, y * T);
+      if (!hay(x, y + 1)) {
+        b.fillStyle = 'rgba(0, 0, 0, 0.35)';
+        b.fillRect(x * T, (y + 1) * T, T, 3);
+      }
     }
   }
 }
@@ -374,109 +348,130 @@ function hazardBand(L, h, i) {
   return { x: i * T, y: 0, w: T, h: L.rows * T };
 }
 
+const VARIANTES = 5;
+
+// Lo que ya ha caído: cascotes en la pradera, costra y lava en las cuevas.
+function terrenoCaido(tipo, variante) {
+  return casilla(`${tipo}:${variante}`, (c) => {
+    const azar = (n) => { const v = Math.sin((variante + 1) * 91.7 + n * 37.3) * 9973; return v - Math.floor(v); };
+    const poner = (color, x, y, w, h) => { c.fillStyle = color; c.fillRect(x, y, w, h); };
+    if (tipo === 'lava') {
+      // Lava viva con placas de costra sueltas, de tamaños desiguales.
+      poner('#b83c16', 0, 0, T, T);
+      for (let i = 0; i < 5; i += 1) poner(i % 2 ? '#ff9a3c' : '#e0661f', Math.floor(azar(i) * 12), Math.floor(azar(i + 5) * 15), 4 + Math.floor(azar(i + 9) * 5), 1);
+      for (let i = 0; i < 1 + variante % 3; i += 1) {
+        const x = Math.floor(azar(i + 20) * 9);
+        const y = Math.floor(azar(i + 30) * 11);
+        const w = 5 + Math.floor(azar(i + 40) * 5);
+        poner('#3a120c', x + 1, y, w - 2, 5);
+        poner('#3a120c', x, y + 1, w, 3);
+        poner('#7a2a14', x + 1, y, w - 2, 1);
+      }
+      return;
+    }
+    poner('#241710', 0, 0, T, T);
+    for (let i = 0; i < 6; i += 1) {
+      const w = 5 + Math.floor(azar(i) * 4);
+      const h = 4 + Math.floor(azar(i + 7) * 3);
+      const x = Math.min(T - w, (i % 2) * 7 + Math.floor(azar(i + 14) * 3));
+      const y = Math.min(T - h, Math.floor(i / 2) * 5 + Math.floor(azar(i + 21) * 2));
+      poner('#1a0f09', x, y, w, h);
+      poner(i % 3 ? '#6f4c2e' : '#85603a', x, y, w - 1, h - 1);
+      poner(i % 3 ? '#93693f' : '#b0834f', x, y, w - 1, 1);
+    }
+  });
+}
+
+// Suelo a punto de ceder. Cuanto más cerca, más grietas.
+function grietas(variante, nivel) {
+  return casilla(`grieta:${variante}:${nivel}`, (c) => {
+    c.fillStyle = '#060809';
+    let x = 1 + (variante * 3) % 6;
+    let y = 2;
+    for (let i = 0; i < 5 + nivel * 4; i += 1) {
+      const giro = Math.abs(cellHash(variante * 7 + i, nivel * 3 + i * 5)) % 4;
+      const w = giro % 2 ? 3 : 1;
+      const h = giro % 2 ? 1 : 3;
+      c.fillRect(x, y, w, h);
+      x = (x + (giro % 2 ? 3 : giro - 1) + T) % (T - 2);
+      y = (y + (giro % 2 ? giro - 2 : 3) + T) % (T - 2);
+    }
+  });
+}
+
 function drawHazard(b, engine, pal) {
   const L = engine.levelState;
   const h = L.hazard;
-  if (!h) return;
+  if (!h || L.rest) return;
   const time = engine.time;
+  const enFilas = h.dir === 'up' || h.dir === 'down';
+  const largo = enFilas ? L.cols : L.rows;
+  const total = enFilas ? L.rows : L.cols;
+  const porCasilla = (r, pintar) => {
+    for (let j = 0; j < largo; j += 1) pintar(r.x + (enFilas ? j * T : 0), r.y + (enFilas ? 0 : j * T), j);
+  };
+  // Franja de `g` píxeles en el lado por el que avanza.
+  const frente = (r, g) => {
+    if (h.dir === 'up') b.fillRect(r.x, r.y, r.w, g);
+    else if (h.dir === 'down') b.fillRect(r.x, r.y + r.h - g, r.w, g);
+    else if (h.dir === 'left') b.fillRect(r.x, r.y, g, r.h);
+    else b.fillRect(r.x + r.w - g, r.y, g, r.h);
+  };
 
-  // Bandas ya cubiertas: más claras cuanto más cerca del frente.
   for (let i = 0; i < h.covered; i += 1) {
     const r = hazardBand(L, h, i);
-    const heat = Math.min(1, Math.max(0, 1 - (h.covered - 1 - i) / 8));
-    b.fillStyle = mixHex(pal.hazard, pal.hazardTop, heat * 0.4);
+    porCasilla(r, (x, y, j) => {
+      b.drawImage(terrenoCaido(pal.hazard, Math.abs(cellHash(i, j)) % VARIANTES), x, y);
+      if (pal.hazard === 'lava' && (i * 7 + j * 5) % 6 === 0) {
+        b.globalAlpha = 0.5 + 0.5 * Math.sin(time / 380 + i + j * 2);
+        b.fillStyle = '#ffedb0';
+        b.fillRect(x + 6, y + 7, 3, 2);
+        b.globalAlpha = 1;
+      }
+    });
+    // Lo más lejano se apaga: importa el frente.
+    b.fillStyle = `rgba(6, 9, 10, ${Math.min(0.55, (h.covered - 1 - i) * 0.12)})`;
     b.fillRect(r.x, r.y, r.w, r.h);
-
-    const horizontal = r.w > r.h;
-    const count = horizontal ? L.cols : L.rows;
-    for (let j = 0; j < count; j += 1) {
-      if ((i + j) % 2 === 0) continue;
-      const seed = Math.abs(Math.sin((i * 31 + j * 17) * 0.7)) % 1;
-      const pulse = 0.5 + 0.5 * Math.sin(time / 420 + seed * 6.28);
-      const cx = r.x + (horizontal ? j * T + 4 + Math.floor(seed * 8) : 7);
-      const cy = r.y + (horizontal ? 7 : j * T + 4 + Math.floor(seed * 8));
-      b.fillStyle = '#fff2c2';
-      b.globalAlpha = 0.18 + 0.4 * pulse;
-      b.fillRect(cx, cy, 2, 2);
-      b.fillStyle = pal.hazardTop;
-      b.globalAlpha = 0.16;
-      b.fillRect(cx - 3, cy + 3, 6, 2);
-    }
-    b.globalAlpha = 1;
   }
-
-  // Filo brillante del frente.
   if (h.covered > 0) {
-    const edge = hazardBand(L, h, h.covered - 1);
-    b.save();
-    b.shadowColor = pal.hazardTop;
-    b.shadowBlur = 6;
     b.fillStyle = pal.hazardTop;
-    if (h.dir === 'up') b.fillRect(edge.x, edge.y, edge.w, 3);
-    else if (h.dir === 'down') b.fillRect(edge.x, edge.y + edge.h - 3, edge.w, 3);
-    else if (h.dir === 'left') b.fillRect(edge.x, edge.y, 3, edge.h);
-    else b.fillRect(edge.x + edge.w - 3, edge.y, 3, edge.h);
-    b.restore();
+    frente(hazardBand(L, h, h.covered - 1), 2);
   }
 
-  // Aviso de la siguiente fila.
-  const warn = engine.hazardWarnRatio();
-  const axisLen = h.dir === 'up' || h.dir === 'down' ? L.rows : L.cols;
-  if (warn > 0 && h.covered < axisLen) {
+  // La próxima fila en caer está siempre marcada; al acercarse la hora se agrieta
+  // más, se enrojece y late.
+  if (h.covered < total) {
+    const aviso = engine.hazardWarnRatio();
     const r = hazardBand(L, h, h.covered);
-    b.fillStyle = pal.hazardTop;
-    b.globalAlpha = 0.1 + 0.28 * warn;
-    b.fillRect(r.x, r.y, r.w, r.h);
-    b.globalAlpha = 0.5 + 0.5 * warn;
-    b.setLineDash([3, 3]);
-    b.lineDashOffset = -time / 60;
-    b.strokeStyle = pal.hazardTop;
-    b.lineWidth = 1;
-    b.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1);
-    b.setLineDash([]);
-    b.lineDashOffset = 0;
-    b.globalAlpha = 1;
-
-    // Piedras cayendo: anticipan la fila que va a cubrirse.
-    const horizontal = r.w > r.h;
-    const slots = Math.min(9, Math.max(4, Math.round((horizontal ? r.w : r.h) / T)));
-    for (let i = 0; i < slots; i += 1) {
-      const seed = Math.abs(Math.sin((i + 1) * 12.9898 + h.covered * 78.233)) % 1;
-      const fall = (warn + seed * 0.7) % 1;
-      const cx = Math.round(r.x + (horizontal ? (i + 0.5) * (r.w / slots) : r.w * 0.5));
-      const cy = Math.round(
-        r.y + (horizontal ? r.h * (0.05 + 0.75 * fall) : (i + 0.5) * (r.h / slots)),
-      );
-      const size = seed > 0.5 ? 3 : 2;
-      b.fillStyle = '#5c5470';
-      b.fillRect(cx - size, cy - size, size * 2, size * 2);
-      b.fillStyle = '#b9aec9';
-      b.fillRect(cx - size, cy - size, size * 2, 1);
-      b.globalAlpha = 0.35;
-      b.fillRect(cx, cy - size - 6, 1, 6);
-      b.globalAlpha = 1;
+    porCasilla(r, (x, y, j) => b.drawImage(grietas(j % 7, aviso > 0.5 ? 2 : aviso > 0 ? 1 : 0), x, y));
+    b.fillStyle = PELIGRO;
+    if (aviso > 0) {
+      const late = Math.sin(time / 90) > 0 ? 1 : 0.6;
+      b.globalAlpha = (0.2 + 0.4 * aviso) * late;
+      b.fillRect(r.x, r.y, r.w, r.h);
     }
+    b.globalAlpha = aviso > 0 ? 1 : 0.45;
+    frente(r, 1);
+    b.globalAlpha = 1;
   }
 }
 
-function drawForecast(b, engine, pal) {
+// Cartógrafo: las tres filas siguientes, con grietas cada vez más tenues.
+function drawForecast(b, engine) {
   const L = engine.levelState;
   const h = L.hazard;
   if (!engine.cartografo || !h || L.rest) return;
-  const axisLen = h.dir === 'up' || h.dir === 'down' ? L.rows : L.cols;
-  for (let k = 1; k <= 3; k += 1) {
-    const idx = h.covered + k;
-    if (idx >= axisLen) break;
-    const r = hazardBand(L, h, idx);
-    b.fillStyle = pal.hazardTop;
-    b.globalAlpha = 0.12 - k * 0.025;
+  const enFilas = h.dir === 'up' || h.dir === 'down';
+  const total = enFilas ? L.rows : L.cols;
+  for (let k = 1; k <= 3 && h.covered + k < total; k += 1) {
+    const r = hazardBand(L, h, h.covered + k);
+    b.fillStyle = PELIGRO;
+    b.globalAlpha = 0.16 - k * 0.035;
     b.fillRect(r.x, r.y, r.w, r.h);
-    b.globalAlpha = 0.4 - k * 0.09;
-    b.setLineDash([2, 4]);
-    b.strokeStyle = pal.hazardTop;
-    b.lineWidth = 1;
-    b.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1);
-    b.setLineDash([]);
+    b.globalAlpha = 0.6 - k * 0.12;
+    for (let j = 0; j < (enFilas ? L.cols : L.rows); j += 1) {
+      b.drawImage(grietas((j + k) % 7, 0), r.x + (enFilas ? j * T : 0), r.y + (enFilas ? 0 : j * T));
+    }
     b.globalAlpha = 1;
   }
 }
@@ -545,7 +540,7 @@ function drawExit(b, L, pal, time) {
     const bob = Math.round(Math.sin(time / 300));
     b.drawImage(sprite('portal'), px, py + bob);
   } else {
-    b.fillStyle = '#05040c';
+    b.fillStyle = '#06090a';
     b.fillRect(px + 1, py + 1, T - 2, T - 2);
     b.globalAlpha = 0.45;
     b.drawImage(sprite('portal'), px, py);
@@ -638,83 +633,61 @@ function segmentPositions(L, t) {
   return out;
 }
 
+// Un cuerpo continuo con rombos, como la guardiana del campamento.
 function drawSnake(b, engine) {
   const L = engine.levelState;
-  const total = L.snake.length;
-  const pos = segmentPositions(L, slideProgress(engine));
-  const shield = engine.run.shieldUses > 0;
   const flashing = L.shieldFlash > 0;
-  const boost = L.effects.impulso > 0;
   const aspecto = engine.options.aspecto || ASPECTO_INICIAL;
   const colores = coloresDe(aspecto);
   const time = engine.time;
+  const px = segmentPositions(L, slideProgress(engine)).map((p) => ({ x: Math.round(p.x * T), y: Math.round(p.y * T) }));
+  const ultimo = px.length - 1;
 
-  const px = pos.map((p) => ({ x: Math.round(p.x * T), y: Math.round(p.y * T) }));
-
-  // Sombra
-  b.globalAlpha = 0.25;
-  b.fillStyle = '#000';
-  px.forEach((s) => b.fillRect(s.x + 3, s.y + 12, T - 6, 4));
-  b.globalAlpha = 1;
-
-  // Espina dorsal: une los segmentos para que se lea como UNA criatura.
-  const spine = (w, color) => {
+  // Une los centros de los segmentos; la cola se afina en los dos últimos.
+  const cuerpo = (grosor, color, dy = 0) => {
     b.fillStyle = color;
-    for (let i = 1; i < px.length; i += 1) {
+    for (let i = 1; i <= ultimo; i += 1) {
       const a = px[i - 1];
       const c = px[i];
       if (Math.abs(a.x - c.x) > T * 2 || Math.abs(a.y - c.y) > T * 2) continue;
-      const ax = a.x + 8;
-      const ay = a.y + 8;
-      const bx = c.x + 8;
-      const by = c.y + 8;
-      b.fillRect(
-        Math.min(ax, bx) - w / 2,
-        Math.min(ay, by) - w / 2,
-        Math.abs(ax - bx) + w,
-        Math.abs(ay - by) + w,
-      );
+      const w = Math.max(2, grosor - (i === ultimo ? 6 : i === ultimo - 1 && ultimo > 3 ? 2 : 0));
+      b.fillRect(Math.min(a.x, c.x) + 8 - w / 2, Math.min(a.y, c.y) + 8 - w / 2 + dy, Math.abs(a.x - c.x) + w, Math.abs(a.y - c.y) + w);
     }
   };
-  spine(9, flashing ? FLASH : colores.contorno);
-  spine(5, flashing ? FLASH : colores.cuerpo);
+  b.globalAlpha = 0.35;
+  cuerpo(11, '#000', 3);
+  b.globalAlpha = 1;
+  cuerpo(12, flashing ? FLASH : colores.contorno);
+  cuerpo(8, flashing ? FLASH : colores.cuerpo);
 
-  for (let i = total - 1; i >= 1; i -= 1) {
-    const isTail = i === total - 1;
-    b.drawImage(spriteSerpiente(isTail ? 'tail' : 'body', aspecto, flashing), px[i].x, px[i].y);
+  if (!flashing) {
+    // Rombos en segmentos alternos: se cuentan y dan sensación de avance.
+    for (let i = 2; i < ultimo; i += 2) {
+      const { x, y } = px[i];
+      b.fillStyle = colores.rombo;
+      b.fillRect(x + 7, y + 5, 2, 6);
+      b.fillRect(x + 5, y + 7, 6, 2);
+      b.fillRect(x + 6, y + 6, 4, 4);
+      b.fillStyle = colores.brillo;
+      b.fillRect(x + 7, y + 5, 1, 2);
+    }
   }
 
   const head = px[0];
-  if (boost) glow(b, head.x + 8, head.y + 8, 16, '#ffc857', 0.55);
+  const cx = head.x + 8;
+  const cy = head.y + 8;
+  if (L.effects.impulso > 0) glow(b, cx, cy, 18, '#ffcb62', 0.6);
 
-  // Cabeza (girada según la dirección)
   const d = L.dir;
   const angle = d.x === 1 ? 0 : d.x === -1 ? Math.PI : d.y === 1 ? Math.PI / 2 : -Math.PI / 2;
   b.save();
-  b.translate(head.x + 8, head.y + 8);
+  b.translate(cx, cy);
   b.rotate(angle);
-  b.drawImage(spriteSerpiente('head', aspecto, flashing), -8, -8);
+  b.drawImage(cabezaSerpiente(aspecto, flashing), -8, -8);
   b.restore();
 
-  // Aura de escudo
-  if (shield) {
-    b.globalAlpha = 0.45 + Math.abs(Math.sin(time / 260)) * 0.35;
-    b.strokeStyle = '#5ad1e6';
-    b.lineWidth = 2;
-    b.strokeRect(head.x + 1, head.y + 1, T - 2, T - 2);
-    b.globalAlpha = 1;
-  }
-
-  // Destello de invulnerabilidad tras absorber un golpe.
-  if (L.invuln > 0) {
-    const pulse = 0.45 + 0.35 * Math.sin(time / 90);
-    const grow = Math.round(3 + 2 * pulse);
-    b.globalAlpha = Math.min(1, pulse + 0.2);
-    b.strokeStyle = '#a8f0ff';
-    b.lineWidth = 2;
-    b.strokeRect(head.x - grow, head.y - grow, T + grow * 2, T + grow * 2);
-    b.globalAlpha = 1;
-  }
+  if (engine.run.shieldUses > 0) anillo(b, cx, cy, 12, '#7fc4cf', 0.55 + Math.abs(Math.sin(time / 260)) * 0.35);
+  if (L.invuln > 0) anillo(b, cx, cy, 14 + Math.round(Math.sin(time / 90)), '#e6faff', 0.9);
 }
 
 // ---------------------------------------------------------------- ayudas
@@ -762,9 +735,9 @@ function drawRestItems(b, engine) {
     const affordable = !it.bought && coins >= it.price;
 
     b.globalAlpha = it.bought ? 0.25 : 1;
-    b.fillStyle = it.bought ? '#1d1839' : affordable ? '#10281a' : '#2a2210';
+    b.fillStyle = it.bought ? '#1c2427' : affordable ? '#1d3320' : '#2e2013';
     b.fillRect(px + 1, py + 1, T - 2, T - 2);
-    b.strokeStyle = it.bought ? '#3d3468' : affordable ? '#4ad66d' : '#c8892b';
+    b.strokeStyle = it.bought ? '#3d4a4d' : affordable ? '#4ad66d' : '#c8892b';
     b.lineWidth = 2;
     b.strokeRect(px + 1, py + 1, T - 2, T - 2);
     b.drawImage(spriteIcono(`descanso-${it.id}`), px, py);
@@ -797,19 +770,18 @@ function drawVignette(b, L) {
   const radius = Math.max(w, h);
   const grad = b.createRadialGradient(w / 2, h / 2, radius * 0.3, w / 2, h / 2, radius * 0.78);
   grad.addColorStop(0, 'rgba(0,0,0,0)');
-  grad.addColorStop(1, 'rgba(0,0,0,0.5)');
+  grad.addColorStop(1, 'rgba(0,0,0,0.36)');
   b.fillStyle = grad;
   b.fillRect(0, 0, w, h);
 }
 
 // ---------------------------------------------------------------- textos
 // Se escriben sobre el lienzo real (no sobre el búfer) para que se lean nítidos.
-const FONT_PIXEL = '"Press Start 2P", ui-monospace, monospace';
-const FONT_BODY = 'Cifras, "Pixelify Sans", ui-sans-serif, system-ui, sans-serif';
+const LETRA = '"Jersey 10", ui-sans-serif, system-ui, sans-serif';
 
 function hardText(ctx, text, x, y, color) {
   ctx.fillStyle = '#000';
-  ctx.fillText(text, x + 1, y + 1);
+  ctx.fillText(text, x + 1, y + 2);
   ctx.fillStyle = color;
   ctx.fillText(text, x, y);
 }
@@ -822,7 +794,7 @@ function drawFloats(ctx, L, cell) {
     const cy = Math.round((f.y + 0.2 - progress * 0.8) * cell);
     ctx.save();
     ctx.globalAlpha = Math.max(0, 1 - progress);
-    ctx.font = `${Math.max(8, Math.round(cell * style.scale * 0.9))}px ${FONT_PIXEL}`;
+    ctx.font = `${Math.max(15, Math.round(cell * style.scale))}px ${LETRA}`;
     ctx.textAlign = 'center';
     hardText(ctx, f.text, Math.round(cx), cy, style.color);
     ctx.restore();
@@ -842,7 +814,7 @@ function drawRestLabels(ctx, engine, cell) {
     ctx.save();
     ctx.textAlign = 'center';
     // Nombre encima de la casilla y precio debajo: el icono queda a la vista.
-    ctx.font = `700 ${Math.max(11, Math.round(cell * 0.5))}px ${FONT_BODY}`;
+    ctx.font = `${Math.max(16, Math.round(cell * 0.72))}px ${LETRA}`;
     hardText(ctx, it.name, Math.round(px + cell / 2), Math.round(py - cell * 0.25), '#f6e7c1');
     hardText(
       ctx,
@@ -868,7 +840,7 @@ export function draw(engine) {
   // El nivel se calienta a medida que avanza el derrumbe.
   const axis = L.hazard ? (L.hazard.dir === 'up' || L.hazard.dir === 'down' ? L.rows : L.cols) : 1;
   const heat = L.hazard ? Math.min(1, L.hazard.covered / Math.max(1, axis)) : 0;
-  const colors = { ...base, bg: mixHex(base.bg, warm.bg, heat * 0.85) };
+  const colors = { ...base, bg: mixHex(base.bg, warm.bg, heat * 0.85), bg2: mixHex(base.bg2, warm.bg2, heat * 0.85) };
 
   const buf = getBuffer(L.cols * T, L.rows * T);
   const b = buf.ctx;
@@ -888,7 +860,7 @@ export function draw(engine) {
   drawTemps(b, L, engine.time);
   drawSweep(b, L, engine.time);
   drawHazard(b, engine, base);
-  drawForecast(b, engine, base);
+  drawForecast(b, engine);
   drawMovers(b, L, engine.time);
   drawApples(b, engine, adorno);
   drawRadar(b, engine, adorno);

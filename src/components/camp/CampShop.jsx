@@ -48,7 +48,7 @@ export default function CampShop({ save, onBuyAmulet, onBuyConsumible, onChooseS
             )}
           </FichaObjeto>
         ))}
-        <h3 className="section-title mt-3">Consumibles</h3>
+        <h3 className="section-title">Consumibles</h3>
         {Object.values(CONSUMIBLES).map((c) => (
           <FichaObjeto
             key={c.id}

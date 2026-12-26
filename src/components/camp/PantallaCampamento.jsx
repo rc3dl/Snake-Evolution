@@ -25,18 +25,16 @@ const SECCIONES = {
     etiqueta: 'Árbol',
     icono: 'arbol',
     titulo: 'Árbol de habilidades',
-    descripcion: 'Valor, control, movimiento, supervivencia, fortuna y comercio.',
     ancha: true,
   },
-  tienda: { etiqueta: 'Tienda', icono: 'tienda', titulo: 'Tienda', descripcion: 'Amuletos, consumibles y aspectos.' },
-  equipo: { etiqueta: 'Equipo', icono: 'equipo', titulo: 'Equipo', descripcion: 'Elige lo que llevas a la próxima partida.' },
+  tienda: { etiqueta: 'Tienda', icono: 'tienda', titulo: 'Tienda' },
+  equipo: { etiqueta: 'Equipo', icono: 'equipo', titulo: 'Equipo' },
   cofres: {
     etiqueta: 'Premios',
     icono: 'cofres',
     titulo: 'Premios',
-    descripcion: 'Cofres por nivel e hitos permanentes. Dan monedas y reliquias.',
   },
-  retos: { etiqueta: 'Retos', icono: 'retos', titulo: 'Retos', descripcion: 'Caminos fijos y partidas con semilla.' },
+  retos: { etiqueta: 'Retos', icono: 'retos', titulo: 'Retos' },
   ajustes: { etiqueta: 'Ajustes', icono: 'ajustes', titulo: 'Ajustes' },
 };
 
@@ -48,8 +46,8 @@ const ENLACES = {
 
 const ORDEN_NAVEGACION = ['arbol', 'tienda', 'equipo', 'cofres', 'retos', 'registro', 'ayuda', 'ajustes'];
 
-// Campamento: escena central con la serpiente guardián, cabecera con monedas
-// y progreso, barra de navegación con iconos y el botón JUGAR.
+// Campamento: el rótulo y JUGAR a un lado, la serpiente guardián al otro y, abajo,
+// una repisa con los objetos que abren cada sección.
 //
 // Al pulsar JUGAR se ejecuta la SecuenciaJugar (la serpiente amenaza, sisea y
 // embiste; el escenario reacciona) y solo al final se llama a `alJugar`, una
@@ -176,19 +174,17 @@ export default function PantallaCampamento({
     <div className="pc" data-fase={fase}>
       <EscenarioCampamento fase={fase} rafaga={rafaga} reducirMovimiento={reducirMovimiento} />
 
-      <header className="pc-cabecera">
-        <BarraEstado save={save} />
-      </header>
+      <BarraEstado save={save} />
 
       {aviso && (
-        <div className="pc-aviso" role="status">
+        <div className="pergamino pc-aviso" role="status">
           <p>{aviso}</p>
           <button type="button" className="btn-ghost btn-sm" onClick={alCerrarAviso}>Entendido</button>
         </div>
       )}
 
       {!aviso && !hoja && !enSecuencia && actualizaciones?.avisar && (
-        <div className="pc-aviso" role="status">
+        <div className="pergamino pc-aviso" role="status">
           <p>
             {actualizaciones.estado.nueva.obligatoria ? 'Actualización importante' : 'Hay una versión nueva'}:{' '}
             <span className="num">{actualizaciones.estado.nueva.version}</span>
@@ -203,25 +199,20 @@ export default function PantallaCampamento({
       )}
 
       <main className="pc-escena">
-        <div className="pc-centro">
-          <SerpienteGuardian controlador={controlador} alCuadro={(dt) => secuencia.actualizar(dt)}>
-            <PlataformaPiedra />
-          </SerpienteGuardian>
-        </div>
+        <SerpienteGuardian controlador={controlador} alCuadro={(dt) => secuencia.actualizar(dt)}>
+          <PlataformaPiedra />
+        </SerpienteGuardian>
       </main>
 
-      <footer className="pc-pie">
-        <BarraNavegacion elementos={elementos} activo={seccion} deshabilitado={enSecuencia} alElegir={elegirSeccion} />
-        <button type="button" className="pc-jugar" onClick={() => empezar()} disabled={enSecuencia}>
-          Jugar
-        </button>
-      </footer>
+      <button type="button" className="btn-primary pc-jugar" onClick={() => empezar()} disabled={enSecuencia}>
+        Jugar
+      </button>
+      <BarraNavegacion elementos={elementos} activo={seccion} deshabilitado={enSecuencia} alElegir={elegirSeccion} />
 
       {hoja && (
         <HojaSeccion
           titulo={hoja.titulo}
           icono={hoja.icono}
-          descripcion={hoja.descripcion}
           ancha={hoja.ancha}
           alCerrar={() => setSeccion(null)}
         >

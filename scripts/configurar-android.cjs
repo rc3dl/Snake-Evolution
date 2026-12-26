@@ -33,7 +33,7 @@ const path = require('node:path');
 const RAIZ = process.cwd();
 const ANDROID = path.join(RAIZ, 'android');
 const PAQUETE = JSON.parse(fs.readFileSync(path.join(RAIZ, 'capacitor.config.json'), 'utf8')).appId;
-const COLOR_FONDO = '#07050f';
+const COLOR_FONDO = '#0b1113';
 const MARCA_INICIO = '    // <snake-evolution-config>';
 const MARCA_FIN = '    // </snake-evolution-config>';
 

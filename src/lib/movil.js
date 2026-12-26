@@ -13,15 +13,21 @@ export function esTactil() {
 
 /** Igual que esTactil(), pero se actualiza si cambia (p. ej. al conectar un ratón). */
 export function useEsTactil() {
-  const [tactil, setTactil] = useState(esTactil);
+  return useConsulta(CONSULTA_TACTIL);
+}
+
+/** Verdadero mientras se cumpla una consulta de medios de CSS. */
+export function useConsulta(texto) {
+  const [cumple, setCumple] = useState(() => Boolean(window.matchMedia?.(texto).matches));
   useEffect(() => {
     if (!window.matchMedia) return undefined;
-    const consulta = window.matchMedia(CONSULTA_TACTIL);
-    const alCambiar = () => setTactil(consulta.matches);
+    const consulta = window.matchMedia(texto);
+    const alCambiar = () => setCumple(consulta.matches);
+    alCambiar();
     consulta.addEventListener('change', alCambiar);
     return () => consulta.removeEventListener('change', alCambiar);
-  }, []);
-  return tactil;
+  }, [texto]);
+  return cumple;
 }
 
 // --- Botón Atrás -------------------------------------------------------------

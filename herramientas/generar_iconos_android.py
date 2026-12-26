@@ -25,7 +25,7 @@ from PIL import Image, ImageDraw
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SPRITES = os.path.join(RAIZ, 'src', 'assets', 'sprites')
 SALIDA = os.path.join(RAIZ, 'recursos-android', 'res')
-FONDO = (7, 5, 15)            # #07050f, el mismo de la app
+FONDO = (7, 5, 15)            # #0b1113, el mismo de la app
 FONDO_ICONO = (18, 9, 31)     # un poco más claro para que el icono destaque
 DENSIDADES = {'mdpi': 1.0, 'hdpi': 1.5, 'xhdpi': 2.0, 'xxhdpi': 3.0, 'xxxhdpi': 4.0}
 

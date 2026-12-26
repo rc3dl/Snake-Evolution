@@ -1,71 +1,48 @@
 import React from 'react';
-import { ArrowLeft, Skull } from 'lucide-react';
 import IconoPixel from '@/components/ui/IconoPixel';
 import { boughtTotal, maxTotal } from '@/game/tree';
 import { formatNumber } from '@/game/format';
 
-function Stat({ label, value }) {
-  return (
-    <div className="panel-flat">
-      <div className="label-pixel text-[0.5rem]">{label}</div>
-      <div className="num mt-2 text-[1.1rem] text-ink">{value}</div>
-    </div>
-  );
+function detalle(r) {
+  return [r.arena && 'arena', r.interrumpida && 'interrumpida'].filter(Boolean).join(', ');
 }
 
 export default function Log({ save, onBack }) {
-  const entries = save.log || [];
+  const entradas = save.log || [];
+  const cifras = [
+    ['Partidas', save.runs],
+    ['Nivel máximo', save.maxLevel],
+    ['Mejor botín', formatNumber(save.bestScore)],
+    ['Mejoras', `${boughtTotal(save)} de ${maxTotal()}`],
+  ];
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 py-6">
-      <button type="button" className="btn-ghost btn-sm" onClick={onBack}>
-        <ArrowLeft className="h-3.5 w-3.5" /> Volver
-      </button>
-
-      <h1 className="title-pixel mt-5 text-[1rem] text-gold">Registro</h1>
-      <p className="mt-2 font-body text-[0.85rem] text-dim">Tus partidas y el progreso de la serpiente.</p>
-
-      <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="Partidas" value={save.runs} />
-        <Stat label="Nivel máx." value={save.maxLevel} />
-        <Stat label="Mejor botín" value={formatNumber(save.bestScore)} />
-        <Stat label="Mejoras" value={`${boughtTotal(save)}/${maxTotal()}`} />
-      </div>
-
-      <h2 className="section-title mt-6">Últimas partidas</h2>
-      <div className="mt-3 space-y-2.5 pb-10">
-        {entries.length === 0 && (
-          <div className="panel-flat font-body text-[0.85rem] text-dim">
-            Aún no hay partidas registradas. Juega una y aparecerá aquí.
-          </div>
-        )}
-        {entries.map((r, i) => (
-          <div key={`${r.date}-${i}`} className="row">
-            <div className="flex items-center gap-2">
-              {r.won ? (
-                <IconoPixel nombre="copa" px={2} />
-              ) : (
-                <Skull className="h-3.5 w-3.5 text-crimson" />
-              )}
-              <div>
-                <div className="font-body text-[0.9rem] text-ink">
-                  {r.won ? 'Victoria' : `Nivel ${r.level}`}
-                  {r.arena ? ' · arena' : ''}
-                  {r.interrumpida ? ' · interrumpida' : ''}
-                </div>
-                <div className="num text-[0.8rem] text-dim">
-                  {r.date}
-                  {r.semilla && <> · <span className="semilla">{r.semilla}</span></>}
-                </div>
-              </div>
-            </div>
-            <div className="text-right">
-              <div className="num text-[0.95rem] text-gold">{formatNumber(r.coins)}</div>
-              <div className="label-pixel text-[0.5rem]">monedas</div>
-            </div>
+    <main className="pagina">
+      <button type="button" className="btn-ghost btn-sm" onClick={onBack}>Volver</button>
+      <h1 className="titulo">Registro</h1>
+      <dl className="cifras">
+        {cifras.map(([nombre, valor]) => (
+          <div key={nombre}>
+            <dt>{nombre}</dt>
+            <dd className="num">{valor}</dd>
           </div>
         ))}
-      </div>
-    </div>
+      </dl>
+
+      <section className="pergamino diario">
+        <h2 className="section-title">Últimas partidas</h2>
+        {entradas.length === 0 && <p>Aún no hay ninguna. Juega una y aparecerá aquí.</p>}
+        {entradas.map((r, i) => (
+          <div key={`${r.date}-${i}`} className="diario-linea">
+            {r.won ? <IconoPixel nombre="copa" px={2} /> : <span className="diario-nivel">{r.level}</span>}
+            <span className="diario-texto">
+              <span>{r.won ? 'Victoria' : `Hasta el nivel ${r.level}`}{detalle(r) && `, ${detalle(r)}`}</span>
+              <span className="num diario-fecha">{r.date} {r.semilla && <span className="semilla">{r.semilla}</span>}</span>
+            </span>
+            <span className="diario-monedas num" title="Monedas"><IconoPixel nombre="moneda" px={1} />{formatNumber(r.coins)}</span>
+          </div>
+        ))}
+      </section>
+    </main>
   );
 }

@@ -1,36 +1,43 @@
 import React from 'react';
 import IconoPixel from '@/components/ui/IconoPixel';
 import { iconoNodo } from '@/game/tree';
+import { formatNumber } from '@/game/format';
 
-// Nodo del árbol: círculo redondeado con icono, estado y coste.
-export default function TreeNode({ node, vis, level, cost, selected, x, y, onSelect }) {
+export const COLOR_RAMA = {
+  valor: '#f0b541',
+  control: '#e6d7ac',
+  movimiento: '#7fc4cf',
+  supervivencia: '#7ccf6a',
+  fortuna: '#f07f4a',
+  comercio: '#c98a4a',
+};
+
+// Nodo del árbol: una losa con su dibujo. Encendida si es tuya; con precio si se
+// puede comprar; apagada si aún no se ha descubierto.
+export default function TreeNode({ node, vis, level, cost, selected, buyable, x, y, onSelect }) {
   if (vis === 'hidden') return null;
-
-  const branch = vis === 'owned' ? `b-${node.branch || 'raiz'}` : '';
-  const state = vis === 'owned' ? 'tnode-owned' : vis === 'next' ? 'tnode-next' : 'tnode-available';
   const max = node.kind === 'stat' ? node.max : 1;
-  const showCost = vis === 'available' && level < max;
+  const nombre = vis === 'next' ? 'Nodo oculto' : node.name;
 
   return (
     <button
       type="button"
-      className={`tnode ${state} ${branch} ${selected ? 'tnode-selected' : ''}`}
-      style={{ left: `${x}%`, top: `${y}%` }}
+      className={`nodo nodo--${vis} ${buyable ? 'nodo--alcanza' : ''} ${selected ? 'nodo--elegido' : ''}`}
+      style={{ left: `${x}%`, top: `${y}%`, '--rama': COLOR_RAMA[node.branch] || '#f1e4c3' }}
       onClick={() => onSelect(node.id)}
-      title={node.name}
+      aria-label={nombre}
+      aria-pressed={selected}
     >
-      <IconoPixel nombre={vis === 'next' ? 'nodo-oculto' : iconoNodo(node)} px={2} />
-
-      {node.kind === 'stat' && level > 0 && (
-        <span className="tnode-dots">
-          {Array.from({ length: level }).map((_, i) => (
-            <i key={i} />
-          ))}
+      <span className="nodo-losa">
+        <IconoPixel nombre={vis === 'next' ? 'nodo-oculto' : iconoNodo(node)} px={2} />
+        {node.kind === 'stat' && level > 0 && <span className="nodo-nivel num">{level}/{max}</span>}
+      </span>
+      {vis !== 'next' && <span className="nodo-nombre">{node.name}</span>}
+      {vis !== 'next' && level < max && node.kind !== 'root' && (
+        <span className="nodo-precio num">
+          {formatNumber(cost)}
         </span>
       )}
-
-      {showCost && <span className="tnode-cost num">{cost}</span>}
-      {vis !== 'next' && <span className="tnode-label">{node.name}</span>}
     </button>
   );
 }

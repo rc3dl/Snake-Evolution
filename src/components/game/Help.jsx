@@ -1,5 +1,4 @@
 import React from 'react';
-import { ArrowLeft } from 'lucide-react';
 
 const BLOCKS = [
   {
@@ -54,19 +53,15 @@ const BLOCKS = [
 
 export default function Help({ onBack }) {
   return (
-    <main className="help-page help-screen mx-auto w-full max-w-2xl px-4 py-6">
-      <button type="button" className="btn-ghost btn-sm" onClick={onBack}>
-        <ArrowLeft className="h-3.5 w-3.5" /> Volver
-      </button>
-      <h1 className="title-pixel mt-5 text-[1rem] text-gold">
-        Cómo jugar
-      </h1>
-      <div className="mt-5 space-y-3 pb-10">
+    <main className="pagina">
+      <button type="button" className="btn-ghost btn-sm" onClick={onBack}>Volver</button>
+      <h1 className="titulo">Cómo jugar</h1>
+      <div className="pergamino manual">
         {BLOCKS.map((b) => (
-          <div key={b.title} className="panel-flat">
-            <div className="font-heading text-[0.58rem] leading-relaxed text-gold">{b.title}</div>
-            <p className="mt-2 font-body text-[0.9rem] leading-relaxed text-ink/80">{b.text}</p>
-          </div>
+          <section key={b.title}>
+            <h2 className="section-title">{b.title}</h2>
+            <p>{b.text}</p>
+          </section>
         ))}
       </div>
     </main>

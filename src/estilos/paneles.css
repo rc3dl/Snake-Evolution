@@ -1,157 +1,166 @@
-/* Paneles del campamento: fichas de objetos, ajustes, retos y aspectos.
-   Tamaños de letra pensados para leerse en un teléfono (12 px o más). */
-.fichas-columnas {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-  gap: 16px;
-}
+/* Contenido de las hojas (tienda, equipo, árbol, ajustes…) y páginas de texto.
+   Las listas van talladas en la losa: una ranura separa cada fila, sin cajas. */
 
-.fichas-pila { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.fichas { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-
-.fichas .section-title { font-size: 0.6rem; }
-.fichas .section-title .num { font-size: 0.95rem; color: var(--ink-dim); }
-
-.fichas-vacio {
-  border: 2px dashed #3d3468;
-  padding: 10px 12px;
-  font-family: var(--font-body);
-  font-size: 0.85rem;
-  line-height: 1.35;
-  color: var(--ink-dim);
-}
+/* ---- Listas de objetos --------------------------------------------------------- */
+.fichas-columnas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 26px 36px; }
+.fichas-pila { display: flex; flex-direction: column; gap: 26px; min-width: 0; }
+.fichas { display: flex; flex-direction: column; min-width: 0; }
+.fichas > .section-title { margin-bottom: 8px; }
+.ficha ~ .section-title { margin-top: 26px; }
+.fichas-vacio { color: var(--ink-dim); }
 
 .ficha {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 14px;
   width: 100%;
-  min-height: 52px;
-  padding: 8px 10px;
-  border: 2px solid #2b2350;
-  background: linear-gradient(180deg, #1b1637, #120e26);
-  box-shadow: inset 0 0 0 1px #0a0818;
+  min-height: 66px;
+  padding: 9px 6px;
+  border-top: 3px solid #0f1618;
+  box-shadow: inset 0 2px 0 #344145;
   text-align: left;
 }
+.ficha-texto { flex: 1 1 auto; min-width: 0; }
+.ficha-nombre { display: block; font-size: 1.35rem; line-height: 1.1; color: var(--ink); }
+.ficha-detalle { color: var(--oro); }
+.ficha-descripcion { display: block; font-size: 1.12rem; line-height: 1.15; color: var(--ink-dim); }
+.ficha-accion { display: flex; flex-wrap: wrap; justify-content: flex-end; flex: 0 0 auto; gap: 8px; }
+.ficha-estado { max-width: 7.5em; font-size: 1.12rem; line-height: 1.05; color: var(--ink-dim); text-align: right; }
 
+/* Ficha que se equipa: puesta, se ilumina como brasa en su hueco. */
 .ficha--boton { cursor: pointer; }
-.ficha--boton:active:not(:disabled) { transform: translateY(1px); }
-.ficha--boton:disabled { opacity: 0.45; cursor: not-allowed; }
-.ficha--marcada {
-  border-color: var(--emerald);
-  background: linear-gradient(180deg, #10281a, #0a1a10);
-}
-
+.ficha--boton:disabled { opacity: 0.5; cursor: not-allowed; }
+.ficha--marcada { background: linear-gradient(90deg, rgba(240, 154, 52, 0.26), rgba(240, 154, 52, 0.06)); box-shadow: inset 6px 0 0 var(--brasa), inset 0 2px 0 #344145; padding-left: 18px; }
+.ficha--marcada .ficha-estado { color: #ffcb62; }
 @media (hover: hover) {
-  .ficha--boton:hover:not(:disabled) { border-color: var(--gold-deep); }
-  .ficha--marcada:hover:not(:disabled) { border-color: var(--emerald); }
+  .ficha--boton:hover:not(:disabled):not(.ficha--marcada) { background: rgba(138, 154, 149, 0.12); }
 }
 
-.ficha-icono { flex: 0 0 auto; font-size: 20px; line-height: 1; }
-.ficha-texto { display: flex; flex: 1 1 auto; flex-direction: column; gap: 2px; min-width: 0; }
-.ficha-nombre { font-family: var(--font-body); font-size: 0.95rem; font-weight: 700; color: var(--ink); }
-.ficha-detalle { font-weight: 400; color: var(--gold); }
-.ficha-descripcion { font-family: var(--font-body); font-size: 0.82rem; line-height: 1.3; color: var(--ink-dim); }
-.ficha-accion { flex: 0 0 auto; }
-.ficha-accion .btn-buy { min-width: 64px; min-height: 36px; }
-.ficha-estado { font-family: var(--font-body); font-size: 0.82rem; color: var(--ink-dim); }
-.ficha--marcada .ficha-estado { color: #9cf5b0; }
-
-/* ---- Ajustes ------------------------------------------------------------- */
-.ajuste {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 52px;
-  padding: 8px 10px;
-  border: 2px solid #2b2350;
-  background: linear-gradient(180deg, #1b1637, #120e26);
-  box-shadow: inset 0 0 0 1px #0a0818;
-  text-align: left;
-}
-.ajuste-nombre { flex: 0 0 auto; font-family: var(--font-body); font-size: 0.95rem; font-weight: 700; color: var(--ink); }
-.ajuste input[type='range'] { flex: 1 1 60px; min-width: 60px; height: 32px; accent-color: var(--emerald); }
+/* ---- Ajustes --------------------------------------------------------------------- */
+.ajuste { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 58px; padding: 6px; border-top: 3px solid #0f1618; box-shadow: inset 0 2px 0 #344145; text-align: left; }
+.ajuste-nombre { flex: 0 0 5.2em; font-size: 1.35rem; }
 .ajuste-valor { flex: 0 0 2.2em; text-align: right; color: var(--ink-dim); }
-.ajuste-boton { min-height: 44px; }
+.ajuste-boton { align-self: flex-start; margin-top: 10px; }
 
-.interruptor {
-  margin-left: auto;
-  width: 46px;
-  height: 24px;
-  padding: 3px;
-  border: 2px solid #4a3f7d;
-  background: #08060f;
-}
-.interruptor i { display: block; width: 14px; height: 14px; background: var(--ink-dim); }
-.interruptor--si { border-color: var(--emerald); background: #10281a; }
-.interruptor--si i { margin-left: 22px; background: var(--emerald); }
+.ajuste input[type='range'] { flex: 1 1 60px; min-width: 60px; height: 44px; margin: 0; appearance: none; background: none; cursor: pointer; }
+.ajuste input[type='range']::-webkit-slider-runnable-track { height: 10px; background: #06090a; box-shadow: 0 2px 0 #4a585b; }
+.ajuste input[type='range']::-webkit-slider-thumb { appearance: none; width: 20px; height: 30px; margin-top: -10px; border: 3px solid #1a0e08; background: var(--brasa); box-shadow: inset 0 3px 0 #ffcb62, inset 0 -4px 0 #cf6a1c; }
+.ajuste input[type='range']::-moz-range-track { height: 10px; background: #06090a; }
+.ajuste input[type='range']::-moz-range-thumb { width: 14px; height: 24px; border: 3px solid #1a0e08; border-radius: 0; background: var(--brasa); }
 
-.ajuste-opciones { min-width: 0; margin: 4px 0 0; padding: 0; border: 0; }
-.ajuste-opciones legend { padding: 0 0 6px; font-family: var(--font-body); font-size: 0.95rem; font-weight: 700; color: var(--ink); }
-.ajuste-opciones .ficha-descripcion { margin-top: 6px; }
-.opciones { display: flex; flex-wrap: wrap; gap: 6px; }
+.interruptor { display: block; width: 60px; height: 30px; margin-left: auto; padding: 3px; background: #06090a; box-shadow: 0 2px 0 #4a585b; }
+.interruptor i { display: block; width: 26px; height: 24px; background: #5b6b6c; box-shadow: inset 0 3px 0 #8a9a95, inset 0 -4px 0 #3d4a4d; }
+.interruptor--si i { margin-left: 28px; background: var(--brasa); box-shadow: inset 0 3px 0 #ffcb62, inset 0 -4px 0 #cf6a1c; }
+
+.ajuste-opciones { min-width: 0; margin: 0; padding: 0; border: 0; }
+.ajuste-opciones + .ajuste-opciones, .ajuste + .ajuste-opciones { margin-top: 16px; }
+.ajuste-opciones legend { padding: 0 0 6px; font-size: 1.35rem; }
+.ajuste-opciones .ficha-descripcion { margin-top: 8px; }
+.opciones { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Tablilla que se marca: pestañas del árbol y opciones de los ajustes. */
 .opcion {
   flex: 1 1 auto;
   min-height: 44px;
-  padding: 6px 12px;
-  border: 2px solid #2b2350;
-  background: #120e26;
-  font-family: var(--font-body);
-  font-size: 0.9rem;
-  color: var(--ink-dim);
+  padding: 0 12px;
+  border: 4px solid #7f4d2b;
+  border-image: url('../assets/interfaz/marco-tablilla.png') 2 / 4px stretch;
+  background: url('../assets/interfaz/textura-madera.png') 0 0 / 96px auto padding-box;
+  image-rendering: pixelated;
+  font-size: 1.2rem;
+  line-height: 1;
+  color: #e2cda6;
+  cursor: pointer;
 }
-.opcion--marcada { border-color: var(--emerald); background: #10281a; color: var(--ink); }
+.opcion--marcada { border-image-source: url('../assets/interfaz/marco-tablilla-brasa.png'); background-image: url('../assets/interfaz/textura-brasa.png'); color: #2b0f05; }
+@media (hover: hover) { .opcion:hover { filter: brightness(1.12); } }
 
 .campo-texto {
   width: 100%;
   min-width: 0;
-  padding: 10px 12px;
-  border: 2px solid #4a3f7d;
-  background: #08060f;
-  font-family: var(--font-body);
-  font-size: 16px; /* menos de 16 px haría zoom en algunos teléfonos */
+  margin-top: 12px;
+  padding: 8px 10px;
+  border: 4px solid var(--canto);
+  border-image: url('../assets/interfaz/marco-hueco.png') 2 / 4px stretch;
+  background: #0a0f10 padding-box;
+  font: 1.3rem/1.2 var(--letra-texto);
   color: var(--ink);
   user-select: text;
   -webkit-user-select: text;
 }
-.campo-texto::placeholder { color: #8b80a6; }
-.semilla-formulario { display: flex; gap: 8px; }
-.semilla-formulario .campo-texto { flex: 1 1 auto; letter-spacing: 0.15em; }
-.texto-aviso { color: var(--gold); }
-.confirmacion { display: grid; gap: 10px; padding: 12px; border: 2px solid var(--gold-deep); font-family: var(--font-body); font-size: 0.9rem; line-height: 1.35; color: var(--ink); }
+.campo-texto::placeholder { color: #8a9a95; }
+.semilla-formulario { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+.semilla-formulario .campo-texto { flex: 1 1 auto; margin: 0; }
+.semilla { letter-spacing: 0.08em; color: var(--oro); }
+.pergamino .semilla { color: #7c4a08; }
+.texto-aviso { color: #ffcb62; }
+.fichas > .texto-aviso { margin-top: 10px; }
+.confirmacion { display: grid; gap: 10px; margin-top: 12px; }
 
-:is(.ajuste, .opcion, .ficha--boton, .campo-texto):focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.version-web { color: var(--ink-dim); }
+.version-novedades { max-height: 9.5em; margin-top: 10px; overflow-y: auto; white-space: pre-line; }
+.version-barra { height: 18px; margin-top: 10px; padding: 3px; background: #06090a; box-shadow: 0 2px 0 #4a585b; }
+.version-barra i { display: block; height: 100%; background: var(--brasa); }
 
-/* ---- Aviso del campamento (guardado recuperado, partida interrumpida…) ---- */
-.pc-aviso {
-  position: absolute; /* flota sobre la escena: no mueve nada */
-  z-index: 5;
-  top: calc(max(12px, var(--sa-top)) + 92px);
-  left: 50%;
-  transform: translateX(-50%);
-  width: calc(100% - 24px);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  max-width: 620px;
-  padding: 10px 14px;
-  border: 2px solid var(--gold-deep);
-  background: #1a1430;
-  font-family: var(--font-body);
-  font-size: 0.9rem;
-  line-height: 1.35;
-  color: var(--ink);
+/* ---- Árbol: tallado en el muro ------------------------------------------------------ */
+.arbol { flex: 1 1 auto; display: grid; grid-template: 'ramas ramas' auto 'muro nota' minmax(0, 1fr) / minmax(0, 1fr) 20rem; gap: 12px 16px; min-height: 0; }
+.arbol-ramas { grid-area: ramas; display: flex; flex-wrap: wrap; gap: 8px; }
+.arbol-muro { grid-area: muro; min-height: 0; overflow: auto; background: linear-gradient(rgba(6, 10, 11, 0.55), rgba(6, 10, 11, 0.55)) padding-box, var(--muro-dibujo) 0 0 / 144px auto padding-box; display: flex; }
+.arbol-lienzo { position: relative; flex: 1 1 auto; margin-top: auto; }
+.nota { grid-area: nota; }
+.arbol-canales { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+.nodo { position: absolute; display: grid; justify-items: center; width: max-content; transform: translate(-50%, -29px); cursor: pointer; }
+.nodo-losa { position: relative; display: grid; place-items: center; width: 58px; height: 58px; border: 4px solid var(--canto); border-image: url('../assets/interfaz/marco-hueco.png') 2 / 4px stretch; background: #10181a; image-rendering: pixelated; }
+.nodo-nombre { width: max-content; max-width: 150px; margin-top: 9px; padding: 0 4px; background: rgba(9, 14, 15, 0.86); font-size: 1.12rem; line-height: 1.05; color: var(--ink-dim); }
+.nodo-precio { width: max-content; padding: 0 4px 2px; background: rgba(9, 14, 15, 0.86); font-size: 1.05rem; line-height: 1.05; color: #a08a5c; }
+.nodo--owned .nodo-losa { border-image: none; border-color: var(--rama); background: #2a3538; box-shadow: 0 0 0 4px #05090a, inset 0 3px 0 #5b6b6c; }
+.nodo--owned .nodo-nombre { color: var(--ink); }
+.nodo--next .nodo-losa { opacity: 0.75; }
+.nodo-nivel { position: absolute; right: -8px; bottom: -6px; padding: 1px 4px; background: #05090a; font-size: 1rem; line-height: 1; color: var(--rama); }
+.nodo--available.nodo--alcanza .nodo-losa { border-image-source: url('../assets/interfaz/marco-hueco-vivo.png'); background: #3a1c0c; }
+.nodo--alcanza .nodo-precio { color: #ffcb62; }
+.nodo--elegido .nodo-losa { outline: 4px solid var(--ink); outline-offset: 4px; }
+.nodo:focus-visible { outline: none; }
+.nodo:focus-visible .nodo-losa { outline: 4px dashed var(--ink); outline-offset: 4px; }
+
+.nota { display: flex; flex-direction: column; gap: 12px; min-height: 0; padding: 12px 14px; overflow-y: auto; }
+.nota .section-title { font-size: 1.9rem; color: var(--tinta); }
+.nota-cabecera { display: flex; align-items: center; gap: 12px; }
+.nota-rama { color: var(--tinta-2); }
+.nota-cambio { display: grid; gap: 8px; margin: 0; padding: 10px 0; border-block: 3px dashed #bd9d67; }
+.nota-cambio dt { font-size: 1.05rem; line-height: 1; color: var(--tinta-2); }
+.nota-cambio dd { margin: 0; }
+.nota-pie { margin-top: auto; }
+.nota .btn-primary { position: sticky; bottom: 0; flex: 0 0 auto; }
+
+@media (max-width: 760px) {
+  .arbol { grid-template: 'ramas' auto 'muro' minmax(180px, 1fr) 'nota' auto / minmax(0, 1fr); gap: 8px; }
+  .arbol-ramas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .arbol-ramas .opcion { padding: 0 2px; font-size: 1.12rem; }
+  .nodo-nombre { max-width: 100px; text-align: center; }
+  .nota { gap: 6px; padding: 4px 8px 6px; line-height: 1.1; }
+  .nota-cambio { grid-template-columns: 1fr 1fr; padding: 6px 0; line-height: 1.1; }
 }
-.pc-aviso .btn-ghost { flex: 0 0 auto; }
+@media (max-height: 520px) and (min-width: 761px) {
+  .arbol { grid-template: 'ramas nota' auto 'muro nota' minmax(0, 1fr) / minmax(0, 1fr) 280px; gap: 8px 12px; }
+  .arbol-ramas { flex-wrap: nowrap; gap: 4px; }
+  .arbol-ramas .opcion { padding: 0 2px; font-size: 1rem; }
+}
 
-/* Semillas: con la letra cuadrada se distinguen bien el 2, el 8, la E y la B. */
-.semilla { font-family: var(--font-heading); font-size: 0.75em; letter-spacing: 0.08em; color: var(--gold); }
-.campo-texto.semilla { font-size: 16px; }
-
-/* ---- Versión y actualizaciones ------------------------------------------- */
-.version-web { font-family: var(--font-body); font-size: 0.82rem; color: var(--ink-dim); text-align: right; }
-.version-novedades { max-height: 9.5em; overflow-y: auto; white-space: pre-line; font-family: var(--font-body); font-size: 0.9rem; line-height: 1.4; color: var(--ink); }
-.version-barra { height: 16px; padding: 2px; border: 2px solid #2b2350; background: #0b0714; }
-.version-barra i { display: block; height: 100%; background: var(--emerald); }
-.pc-aviso-botones { display: flex; flex: 0 0 auto; gap: 8px; }
+/* ---- Páginas de texto: registro y cómo jugar ------------------------------------------- */
+.pagina { box-sizing: border-box; display: grid; align-content: start; justify-items: start; gap: 18px; width: min(54rem, 100%); min-height: 100dvh; margin: 0 auto; padding: max(20px, var(--sa-top)) max(16px, var(--sa-right)) max(24px, var(--sa-bottom)) max(16px, var(--sa-left)); }
+.cifras { display: flex; flex-wrap: wrap; gap: 14px 44px; margin: 0; }
+.cifras dt { color: var(--ink-dim); }
+.cifras dd { margin: 0; font: 2.2rem/1 var(--letra-titulo); color: var(--oro); }
+.diario, .manual { width: 100%; padding: 14px 18px 18px; }
+.diario .section-title, .manual .section-title { color: var(--tinta); }
+.diario-linea { display: flex; align-items: center; gap: 14px; min-height: 58px; border-top: 3px dashed #bd9d67; line-height: 1.1; }
+.diario .section-title + * { margin-top: 10px; }
+.diario-nivel { flex: 0 0 28px; font: 2rem/1 var(--letra-titulo); text-align: center; color: var(--tinta-2); }
+.diario-texto { flex: 1 1 auto; display: grid; }
+.diario-fecha { font-size: 1.05rem; color: var(--tinta-2); }
+.manual { columns: 2 320px; column-gap: 34px; }
+.manual section { break-inside: avoid; margin-bottom: 20px; }
+.manual p { margin-top: 4px; }
+.diario-monedas { display: inline-flex; align-items: center; gap: 6px; }

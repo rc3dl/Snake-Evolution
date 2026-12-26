@@ -1,90 +1,65 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import IconoPixel from '@/components/ui/IconoPixel';
-
 import { CONFIG } from '@/game/config';
 
-const ROMAN = ['I', 'II', 'III'];
+const ROMANOS = ['I', 'II', 'III'];
+const RAREZAS = { comun: 'Común', rara: 'Rara', epica: 'Épica', legendaria: 'Legendaria' };
+// Cada familia tiene su propio marco (herramientas/generar_interfaz.py).
+const MARCOS = { Valor: 'valor', Movilidad: 'movilidad', Defensa: 'defensa', Economía: 'economia', Maldita: 'maldita' };
 
-const TYPE_STYLE = {
-  Valor: 'type-valor',
-  Movilidad: 'type-movilidad',
-  Defensa: 'type-defensa',
-  Economía: 'type-economia',
-  Maldita: 'type-maldita',
-};
+function Carta({ carta, tecla, alElegir }) {
+  const maldita = carta.kind === 'curse';
+  const nivel = ROMANOS[carta.level - 1];
+  return (
+    <button type="button" className={`carta card-choice carta--${maldita ? 'maldita' : MARCOS[carta.type] || 'valor'}`} onClick={alElegir}>
+      <span className="carta-familia">{carta.type}</span>
+      <span className="carta-dibujo"><IconoPixel nombre={`carta-${carta.id}`} px={5} /></span>
+      <span className="carta-nombre">{carta.name}</span>
+      <span className="carta-efecto">{carta.levels[carta.level - 1].desc}</span>
+      <span className={`carta-rareza carta-rareza--${carta.rarity}`}>
+        {maldita ? 'Tiene un precio' : `${RAREZAS[carta.rarity] || ''}, ${carta.level > 1 ? `sube a nivel ${nivel}` : `nivel ${nivel}`}`}
+      </span>
+      <span className="tecla carta-tecla" aria-hidden="true">{tecla}</span>
+    </button>
+  );
+}
 
+// Elección de carta. En el ordenador también con las teclas 1 a 4. No se enfoca
+// ninguna carta: quien venía pulsando Espacio la elegiría sin querer.
 export default function CardChoice({ offer, hazard, onChoose, onReroll }) {
+  const elegirRef = useRef(null);
+  elegirRef.current = (i) => offer?.cards[i] && onChoose(offer.cards[i].id);
+  useEffect(() => {
+    const alTeclear = (e) => {
+      if (/^[1-4]$/.test(e.key) && !e.repeat) elegirRef.current(Number(e.key) - 1);
+    };
+    window.addEventListener('keydown', alTeclear);
+    return () => window.removeEventListener('keydown', alTeclear);
+  }, []);
+
   if (!offer) return null;
-  const { cards, meta } = offer;
-  const rerolls = meta?.rerolls || 0;
+  const relanzar = offer.meta?.rerolls || 0;
 
   return (
-    <div className="overlay">
-      <div className="panel panel-gold animate-pop w-full max-w-4xl p-4 sm:p-6">
-        <div className="mb-5 text-center">
-          <span className="chip chip-gold">Elección de carta</span>
-          <h2 className="title-pixel mt-3 text-[0.9rem] text-gold sm:text-[1.05rem]">
-            Elige una mejora para esta partida
-          </h2>
-          {hazard && (
-            <p className="mt-2 font-body text-[0.8rem] text-crimson">
-              El peligro no se detiene · próximo avance en{' '}
-              <span className="num">{Math.ceil(hazard.remaining / CONFIG.hazard.refTps)} s</span>
-            </p>
-          )}
-        </div>
-
-        <div className={`grid gap-3 ${cards.length >= 4 ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}`}>
-          {cards.map((card) => (
-            <button
-              key={card.id}
-              type="button"
-              onClick={() => onChoose(card.id)}
-              className={`card-choice ${
-                card.kind === 'curse'
-                  ? 'card-curse'
-                  : card.rarity === 'epica' || card.rarity === 'legendaria'
-                    ? 'card-epic'
-                    : card.rarity === 'rara'
-                      ? 'card-rare'
-                      : ''
-              }`}
-            >
-              <div className="flex items-center justify-between">
-                <span className={`type-badge ${TYPE_STYLE[card.type] || ''}`}>{card.type}</span>
-                <span className="num text-[0.8rem] text-dim">
-                  {card.kind === 'curse'
-                    ? 'maldita'
-                    : `${card.level > 1 ? `${ROMAN[card.level - 2]} > ` : ''}${ROMAN[card.level - 1]}`}
-                </span>
-              </div>
-              <div className="mt-3 flex items-center gap-2">
-                <IconoPixel nombre={`carta-${card.id}`} px={3} />
-                <span className="text-left font-heading text-[0.55rem] leading-relaxed text-ink">
-                  {card.name}
-                </span>
-              </div>
-              <div className="mt-2 text-left font-body text-[0.85rem] leading-snug text-ink/80">
-                {card.levels[card.level - 1].desc}
-              </div>
-              <div className="mt-3 flex items-center gap-1 font-heading text-[0.5rem] uppercase text-dim">
-                elegir
-              </div>
-            </button>
+    <div className="overlay" role="dialog" aria-label="Elige una carta">
+      <div className="eleccion animate-pop">
+        <h2 className="titulo">Elige una carta</h2>
+        {hazard && (
+          <p className="eleccion-peligro">
+            {hazard.label === 'Lava' ? 'La lava' : 'El derrumbe'} no espera: avanza en <span className="num">{Math.ceil(hazard.remaining / CONFIG.hazard.refTps)}</span> s
+          </p>
+        )}
+        <div className="eleccion-cartas">
+          {offer.cards.map((carta, i) => (
+            <Carta key={carta.id} carta={carta} tecla={i + 1} alElegir={() => onChoose(carta.id)} />
           ))}
         </div>
-
-        <div className="mt-5 flex justify-center">
-          <button
-            type="button"
-            onClick={onReroll}
-            disabled={rerolls <= 0}
-            className="btn-ghost"
-          >
+        {relanzar > 0 && (
+          <button type="button" onClick={onReroll} className="btn-ghost">
             <IconoPixel nombre="consumible-relanzar" px={1} />
-            Relanzar ({rerolls})
+            Cambiar las cartas <span className="num">({relanzar})</span>
           </button>
-        </div>
+        )}
       </div>
     </div>
   );

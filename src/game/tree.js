@@ -70,7 +70,7 @@ export const TREE = [
     base: 320,
     max: 5,
     desc: '+1 % dorada y +0,5 % cristalina por nivel',
-    effect: (lvl) => `Dorada +${lvl} % · cristal +${dec(0.5 * lvl)} %`,
+    effect: (lvl) => `Dorada +${lvl} %, cristal +${dec(0.5 * lvl)} %`,
   },
   {
     id: 'cosecha',

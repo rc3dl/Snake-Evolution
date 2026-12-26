@@ -3,7 +3,7 @@
   "appName": "Snake Evolution",
   "webDir": "dist",
   "bundledWebRuntime": false,
-  "backgroundColor": "#07050f",
+  "backgroundColor": "#0b1113",
   "server": {
     "androidScheme": "https"
   }

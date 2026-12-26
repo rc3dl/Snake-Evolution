@@ -1,15 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import SnakeEngine from '@/game/engine';
-import Hud from '@/components/game/Hud';
-import HudLeft from '@/components/game/HudLeft';
-import HudRight from '@/components/game/HudRight';
-import HudMovil from '@/components/game/HudMovil';
+import { HudAbajo, HudArriba, HudDerecho, HudIzquierdo } from '@/components/game/Hud';
 import GuiaGestos from '@/components/game/GuiaGestos';
 import CardChoice from '@/components/game/CardChoice';
-import NoticeStrip from '@/components/game/NoticeStrip';
 import TunnelTransition from '@/components/game/TunnelTransition';
 import { PAUSA_MS, ReconocedorGestos } from '@/lib/gestos';
-import { mantenerPantalla, useBotonAtras, useEsTactil, vibrar } from '@/lib/movil';
+import { mantenerPantalla, useBotonAtras, useConsulta, useEsTactil, vibrar } from '@/lib/movil';
 import { ponerAmbiente, ponerPeligro, sonar } from '@/audio/sonido';
 
 // Clave donde se recuerda que el jugador ya vio la guía de gestos.
@@ -24,8 +20,8 @@ function guiaYaVista() {
 }
 
 // Pantalla de partida.
-//  - Ordenador: tablero al centro, datos en los márgenes, botones de pausa
-//    y abandonar, controles de teclado.
+//  - Ordenador: tablero a todo el alto, datos a los lados, teclado.
+//  - Ventana estrecha: los datos pasan encima y debajo del tablero.
 //  - Teléfono (pantalla táctil): SIN botones. Todo el alto es una superficie
 //    de gestos (ver lib/gestos.js): deslizar gira, tocar usa la primera
 //    habilidad, tocar con dos dedos la segunda y mantener pulsado pausa.
@@ -40,6 +36,8 @@ export default function GameScreen({ runOptions, onFinish, onCheckpoint }) {
   avanceRef.current = onCheckpoint;
 
   const tactil = useEsTactil();
+  // Sin sitio a los lados del tablero, los datos van encima y debajo.
+  const compacto = useConsulta('(max-width: 760px), (max-aspect-ratio: 1/1)') || tactil;
   const [snap, setSnap] = useState(null);
   const [offer, setOffer] = useState(null);
   const [boardSize, setBoardSize] = useState(320);
@@ -270,88 +268,63 @@ export default function GameScreen({ runOptions, onFinish, onCheckpoint }) {
   }, [mostrarGuia, snap?.state]);
 
   const paused = snap?.state === 'paused';
+  const continuarRef = useRef(null);
+  useEffect(() => {
+    if (paused) continuarRef.current?.focus({ preventScroll: true });
+  }, [paused]);
+  const activar = (ranura) => engineRef.current?.activate(ranura);
 
   return (
     <div
       className="play-shell"
       data-tactil={tactil ? 'true' : 'false'}
+      data-compacto={compacto ? 'true' : 'false'}
       onPointerDown={alBajar}
       onPointerMove={alMover}
       onPointerUp={alSubir}
       onPointerCancel={alCancelar}
       onContextMenu={(e) => e.preventDefault()}
     >
-      <div className="play-top space-y-0.5">
-        <Hud snap={snap} compacto={tactil} />
-        <NoticeStrip notice={snap?.notice} rest={snap?.rest} queued={snap?.queued} />
+      {snap && compacto && <HudArriba snap={snap} aspecto={runOptions.aspecto} />}
+      {snap && !compacto && <HudIzquierdo snap={snap} aspecto={runOptions.aspecto} />}
+
+      <div ref={boardRef} className="play-board">
+        <div className="canvas-frame" style={{ width: boardSize, height: boardSize }}>
+          <canvas ref={canvasRef} />
+
+          {(showCount || ya) && (
+            <div className="count-overlay">
+              <span
+                key={showCount ? countdown : 'ya'}
+                className={`count-num ${ya ? 'count-num-ya' : ''}`}
+                style={{ fontSize: showCount ? boardSize * 0.3 : boardSize * 0.22 }}
+              >
+                {showCount ? countdown : '¡YA!'}
+              </span>
+            </div>
+          )}
+
+          {tactil && mostrarGuia && !paused && !offer && snap && snap.state !== 'rest' && (
+            <div className="guia-sobre-tablero">
+              <GuiaGestos breve />
+            </div>
+          )}
+
+          {tunnel && (
+            <TunnelTransition
+              from={tunnel.from}
+              to={tunnel.to}
+              count={Math.min(14, Math.max(6, tunnel.segments))}
+              duration={runOptions.reducirMovimiento ? 350 : 1200}
+              aspecto={runOptions.aspecto}
+              onDone={endTunnel}
+            />
+          )}
+        </div>
       </div>
 
-      <div className="play-body">
-        {!tactil && (
-          <aside className="play-side play-side-left">
-            <HudLeft snap={snap} />
-          </aside>
-        )}
-
-        <div ref={boardRef} className="play-board">
-          <div className="canvas-frame" style={{ width: boardSize, height: boardSize }}>
-            <canvas ref={canvasRef} className="block h-full w-full" />
-
-            {(showCount || ya) && (
-              <div className="count-overlay">
-                <span
-                  key={showCount ? countdown : 'ya'}
-                  className={`count-num ${ya ? 'count-num-ya' : ''}`}
-                  style={{ fontSize: showCount ? boardSize * 0.3 : boardSize * 0.22 }}
-                >
-                  {showCount ? countdown : '¡YA!'}
-                </span>
-              </div>
-            )}
-
-            {tactil && mostrarGuia && !paused && !offer && snap && snap.state !== 'rest' && (
-              <div className="guia-sobre-tablero">
-                <GuiaGestos breve />
-              </div>
-            )}
-
-            {tunnel && (
-              <TunnelTransition
-                from={tunnel.from}
-                to={tunnel.to}
-                count={Math.min(14, Math.max(6, tunnel.segments))}
-                duration={runOptions.reducirMovimiento ? 350 : 1200}
-                aspecto={runOptions.aspecto}
-                onDone={endTunnel}
-              />
-            )}
-          </div>
-        </div>
-
-        {!tactil && (
-          <aside className="play-side play-side-right">
-            <HudRight snap={snap} onActivate={(slot) => engineRef.current?.activate(slot)} />
-          </aside>
-        )}
-      </div>
-
-      {tactil ? (
-        <div className="play-foot">
-          <HudMovil snap={snap} />
-        </div>
-      ) : (
-        <div className="play-foot flex items-center justify-center gap-2">
-          <button type="button" className="btn-ghost btn-sm" onClick={() => engineRef.current?.togglePause()}>
-            {paused ? 'Continuar' : 'Pausa'}
-          </button>
-          <button type="button" className="btn-ghost btn-sm" onClick={() => engineRef.current?.quit()}>
-            Abandonar
-          </button>
-          <span className="label-pixel text-[0.5rem] text-dim/60">
-            flechas / wasd · espacio y e habilidades · esc pausa
-          </span>
-        </div>
-      )}
+      {snap && compacto && <HudAbajo snap={snap} tactil={tactil} alActivar={activar} />}
+      {snap && !compacto && <HudDerecho snap={snap} alActivar={activar} alPausar={() => engineRef.current?.togglePause()} />}
 
       {offer && !paused && (
         <CardChoice offer={offer} hazard={snap?.hazard} onChoose={choose} onReroll={reroll} />
@@ -359,22 +332,16 @@ export default function GameScreen({ runOptions, onFinish, onCheckpoint }) {
 
       {paused && (
         <div className="overlay">
-          <div className="panel panel-gold studs animate-pop w-full max-w-sm p-6 text-center">
-            <h3 className="title-pixel text-[1rem] text-gold">Pausa</h3>
-            <p className="mt-3 font-body text-[0.85rem] text-dim">
-              Todo está detenido, también el derrumbe.
-            </p>
-            {snap.seed && (
-              <p className="mt-2 font-body text-[0.85rem] text-dim">
-                Semilla <span className="semilla">{snap.seed}</span>
-              </p>
-            )}
+          <div className="losa pausa animate-pop" role="dialog" aria-label="Pausa">
+            <h2 className="titulo">Pausa</h2>
+            <p>Todo está detenido, también el derrumbe.</p>
+            {snap.seed && <p className="texto-tenue">Semilla <span className="semilla">{snap.seed}</span></p>}
             {tactil && <GuiaGestos compacta />}
-            <div className="mt-5 flex flex-col gap-2">
-              <button type="button" className="btn-primary pausa-boton" onClick={() => engineRef.current?.resume()}>
+            <div className="pausa-botones">
+              <button ref={continuarRef} type="button" className="btn-primary" onClick={() => engineRef.current?.resume()}>
                 Continuar
               </button>
-              <button type="button" className="btn-ghost pausa-boton" onClick={() => engineRef.current?.quit()}>
+              <button type="button" className="btn-ghost" onClick={() => engineRef.current?.quit()}>
                 Abandonar partida
               </button>
             </div>

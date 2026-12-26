@@ -1267,7 +1267,7 @@ export default class SnakeEngine {
     this.onSonido('nivel');
 
     this.notify(
-      bonus > 0 ? `Nivel ${L.n} completado · +${bonus} por tiempo` : `Nivel ${L.n} completado`,
+      bonus > 0 ? `Nivel ${L.n} completado: +${bonus} por tiempo` : `Nivel ${L.n} completado`,
     );
 
     // Sala de descanso: una sola vez, al completar el nivel 5.
@@ -1602,7 +1602,7 @@ export default class SnakeEngine {
     this.acc = 0;
     this.lastTickAt = this.time;
     this.state = 'rest';
-    this.notify('Sala de descanso · pisa un objeto para comprarlo');
+    this.notify('Sala de descanso: pisa un objeto para comprarlo');
     this.emit();
   }
 

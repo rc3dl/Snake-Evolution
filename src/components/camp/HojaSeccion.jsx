@@ -5,11 +5,12 @@ import IconoPixel from '@/components/ui/IconoPixel';
 // Hoja que se abre sobre el campamento con el contenido de una sección
 // (árbol, tienda, equipo, cofres). Se cierra con la X, tocando fuera o con Escape.
 //
-// Props: titulo, icono, descripcion (opcional), alCerrar, children.
+// Props: titulo, icono, alCerrar, ancha, children.
 // Accesibilidad: es un diálogo modal; al abrirse el foco va al botón de
 // cerrar y al cerrarse el foco vuelve al botón que la abrió.
-export default function HojaSeccion({ titulo, icono, descripcion, alCerrar, ancha = false, children }) {
+export default function HojaSeccion({ titulo, icono, alCerrar, ancha = false, children }) {
   const botonCerrar = useRef(null);
+  const hoja = useRef(null);
   const alCerrarRef = useRef(alCerrar);
   alCerrarRef.current = alCerrar;
 
@@ -17,6 +18,15 @@ export default function HojaSeccion({ titulo, icono, descripcion, alCerrar, anch
     const anterior = document.activeElement;
     botonCerrar.current?.focus();
     const alTeclear = (e) => {
+      if (e.key === 'Tab') {
+        // El foco da la vuelta dentro de la hoja, sin salir al campamento.
+        const focos = [...hoja.current.querySelectorAll('button, a[href], input, textarea')].filter((n) => !n.disabled);
+        const borde = e.shiftKey ? focos[0] : focos[focos.length - 1];
+        if (document.activeElement !== borde) return;
+        e.preventDefault();
+        (e.shiftKey ? focos[focos.length - 1] : focos[0]).focus();
+        return;
+      }
       if (e.key !== 'Escape') return;
       e.stopPropagation();
       alCerrarRef.current();
@@ -30,15 +40,12 @@ export default function HojaSeccion({ titulo, icono, descripcion, alCerrar, anch
 
   return (
     <div className="pc-hoja-fondo" onPointerDown={(e) => e.target === e.currentTarget && alCerrar()}>
-      <section className={`pc-hoja ${ancha ? 'pc-hoja--ancha' : ''}`} role="dialog" aria-modal="true" aria-label={titulo}>
+      <section ref={hoja} className={`losa pc-hoja ${ancha ? 'pc-hoja--ancha' : ''}`} role="dialog" aria-modal="true" aria-label={titulo}>
         <header className="pc-hoja-cabecera">
           <IconoPixel nombre={icono} px={3} />
-          <div className="pc-hoja-titulos">
-            <h2 className="pc-hoja-titulo">{titulo}</h2>
-            {descripcion && <p className="pc-hoja-descripcion">{descripcion}</p>}
-          </div>
-          <button ref={botonCerrar} type="button" className="pc-hoja-cerrar" onClick={alCerrar} aria-label="Cerrar">
-            <X className="h-4 w-4" />
+          <h2 className="titulo">{titulo}</h2>
+          <button ref={botonCerrar} type="button" className="btn-ghost pc-hoja-cerrar" onClick={alCerrar} aria-label="Cerrar">
+            <X size={24} strokeWidth={3} />
           </button>
         </header>
         <div className="pc-hoja-cuerpo">{children}</div>

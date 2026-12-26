@@ -154,9 +154,9 @@ export const CARD_DEFS = {
     rarity: 'rara',
     kind: 'passive',
     levels: [
-      { ticks: 100, desc: 'Escudo de 1 uso durante los primeros 100 ticks del nivel' },
-      { ticks: 150, desc: 'Escudo de 1 uso durante los primeros 150 ticks del nivel' },
-      { ticks: 200, desc: 'Escudo de 1 uso durante los primeros 200 ticks del nivel' },
+      { ticks: 100, desc: 'Escudo de 1 uso durante los primeros 100 pasos del nivel' },
+      { ticks: 150, desc: 'Escudo de 1 uso durante los primeros 150 pasos del nivel' },
+      { ticks: 200, desc: 'Escudo de 1 uso durante los primeros 200 pasos del nivel' },
     ],
   },
   arrancada: {
@@ -166,7 +166,7 @@ export const CARD_DEFS = {
     rarity: 'rara',
     kind: 'passive',
     maxLevel: 1,
-    levels: [{ dur: 20, speed: 1.3, coins: 2, desc: 'Al comer una dorada: velocidad ×1,3 y monedas ×2 durante 20 ticks' }],
+    levels: [{ dur: 20, speed: 1.3, coins: 2, desc: 'Al comer una dorada: velocidad ×1,3 y monedas ×2 durante 20 pasos' }],
   },
   tunel: {
     id: 'tunel',
@@ -175,9 +175,9 @@ export const CARD_DEFS = {
     rarity: 'epica',
     kind: 'passive',
     levels: [
-      { uses: 1, desc: 'Cruza un borde y sal por el opuesto · 1 uso por nivel' },
-      { uses: 2, desc: 'Cruza un borde y sal por el opuesto · 2 usos por nivel' },
-      { uses: 3, desc: 'Cruza un borde y sal por el opuesto · 3 usos por nivel' },
+      { uses: 1, desc: 'Cruza un borde y sal por el opuesto (1 uso por nivel)' },
+      { uses: 2, desc: 'Cruza un borde y sal por el opuesto (2 usos por nivel)' },
+      { uses: 3, desc: 'Cruza un borde y sal por el opuesto (3 usos por nivel)' },
     ],
   },
   pacto: {
@@ -187,9 +187,9 @@ export const CARD_DEFS = {
     rarity: 'rara',
     kind: 'passive',
     levels: [
-      { c: 1.5, hazard: 0.1, desc: 'Monedas ×1,5 · derrumbe 10 % más rápido' },
-      { c: 2, hazard: 0.15, desc: 'Monedas ×2 · derrumbe 15 % más rápido' },
-      { c: 3, hazard: 0.2, desc: 'Monedas ×3 · derrumbe 20 % más rápido' },
+      { c: 1.5, hazard: 0.1, desc: 'Monedas ×1,5, derrumbe 10 % más rápido' },
+      { c: 2, hazard: 0.15, desc: 'Monedas ×2, derrumbe 15 % más rápido' },
+      { c: 3, hazard: 0.2, desc: 'Monedas ×3, derrumbe 20 % más rápido' },
     ],
   },
   interes: {
@@ -235,9 +235,9 @@ export const CARD_DEFS = {
     rarity: 'rara',
     kind: 'active',
     levels: [
-      { dur: 15, cd: 80, desc: 'Velocidad ×0,5 durante 15 ticks · Recarga 80' },
-      { dur: 20, cd: 80, desc: 'Velocidad ×0,5 durante 20 ticks · Recarga 80' },
-      { dur: 25, cd: 80, desc: 'Velocidad ×0,5 durante 25 ticks · Recarga 80' },
+      { dur: 15, cd: 80, desc: 'Velocidad ×0,5 durante 15 pasos. Se recarga en 80 pasos' },
+      { dur: 20, cd: 80, desc: 'Velocidad ×0,5 durante 20 pasos. Se recarga en 80 pasos' },
+      { dur: 25, cd: 80, desc: 'Velocidad ×0,5 durante 25 pasos. Se recarga en 80 pasos' },
     ],
   },
   impulso: {
@@ -247,9 +247,9 @@ export const CARD_DEFS = {
     rarity: 'rara',
     kind: 'active',
     levels: [
-      { dur: 12, cd: 80, desc: 'Velocidad ×1,5 y monedas ×2 durante 12 ticks · Recarga 80' },
-      { dur: 12, cd: 70, desc: 'Velocidad ×1,5 y monedas ×2 durante 12 ticks · Recarga 70' },
-      { dur: 12, cd: 60, desc: 'Velocidad ×1,5 y monedas ×2 durante 12 ticks · Recarga 60' },
+      { dur: 12, cd: 80, desc: 'Velocidad ×1,5 y monedas ×2 durante 12 pasos. Se recarga en 80 pasos' },
+      { dur: 12, cd: 70, desc: 'Velocidad ×1,5 y monedas ×2 durante 12 pasos. Se recarga en 70 pasos' },
+      { dur: 12, cd: 60, desc: 'Velocidad ×1,5 y monedas ×2 durante 12 pasos. Se recarga en 60 pasos' },
     ],
   },
   muda: {
@@ -259,9 +259,9 @@ export const CARD_DEFS = {
     rarity: 'epica',
     kind: 'active',
     levels: [
-      { uses: 1, desc: 'Elimina la mitad de la cola (mín. 3) · 1 uso por nivel' },
-      { uses: 2, desc: 'Elimina la mitad de la cola (mín. 3) · 2 usos por nivel' },
-      { uses: 3, desc: 'Elimina la mitad de la cola (mín. 3) · 3 usos por nivel' },
+      { uses: 1, desc: 'Elimina la mitad de la cola, mínimo 3 (1 uso por nivel)' },
+      { uses: 2, desc: 'Elimina la mitad de la cola, mínimo 3 (2 usos por nivel)' },
+      { uses: 3, desc: 'Elimina la mitad de la cola, mínimo 3 (3 usos por nivel)' },
     ],
   },
   perforar: {
@@ -271,9 +271,9 @@ export const CARD_DEFS = {
     rarity: 'epica',
     kind: 'active',
     levels: [
-      { uses: 1, cd: 0, desc: 'Rompe el siguiente muro fijo · 1 uso por nivel' },
-      { uses: 2, cd: 0, desc: 'Rompe los siguientes muros fijos · 2 usos por nivel' },
-      { uses: 3, cd: 0, desc: 'Rompe los siguientes muros fijos · 3 usos por nivel' },
+      { uses: 1, cd: 0, desc: 'Rompe el siguiente muro fijo (1 uso por nivel)' },
+      { uses: 2, cd: 0, desc: 'Rompe los siguientes muros fijos (2 usos por nivel)' },
+      { uses: 3, cd: 0, desc: 'Rompe los siguientes muros fijos (3 usos por nivel)' },
     ],
   },
   salto: {
@@ -283,9 +283,9 @@ export const CARD_DEFS = {
     rarity: 'epica',
     kind: 'active',
     levels: [
-      { dist: 2, cd: 90, desc: 'Salta 2 casillas sobre un obstáculo · Recarga 90' },
-      { dist: 2, cd: 70, desc: 'Salta 2 casillas sobre un obstáculo · Recarga 70' },
-      { dist: 2, cd: 50, desc: 'Salta 2 casillas sobre un obstáculo · Recarga 50' },
+      { dist: 2, cd: 90, desc: 'Salta 2 casillas sobre un obstáculo. Se recarga en 90 pasos' },
+      { dist: 2, cd: 70, desc: 'Salta 2 casillas sobre un obstáculo. Se recarga en 70 pasos' },
+      { dist: 2, cd: 50, desc: 'Salta 2 casillas sobre un obstáculo. Se recarga en 50 pasos' },
     ],
   },
   escudo: {
@@ -295,9 +295,9 @@ export const CARD_DEFS = {
     rarity: 'comun',
     kind: 'passive',
     levels: [
-      { desc: 'Absorbe 1 colisión · 1 uso por partida' },
-      { desc: 'Absorbe 1 colisión · 2 usos por partida' },
-      { desc: 'Absorbe 1 colisión · 1 uso por nivel' },
+      { desc: 'Absorbe 1 colisión (1 uso por partida)' },
+      { desc: 'Absorbe 1 colisión (2 usos por partida)' },
+      { desc: 'Absorbe 1 colisión (1 uso por nivel)' },
     ],
   },
   paso: {
@@ -307,9 +307,9 @@ export const CARD_DEFS = {
     rarity: 'rara',
     kind: 'passive',
     levels: [
-      { s: 0.9, coin: 0.9, desc: 'Velocidad base −10 % · monedas ×0,9' },
-      { s: 0.8, coin: 0.9, desc: 'Velocidad base −20 % · monedas ×0,9' },
-      { s: 0.7, coin: 0.9, desc: 'Velocidad base −30 % · monedas ×0,9' },
+      { s: 0.9, coin: 0.9, desc: 'Velocidad base −10 %, monedas ×0,9' },
+      { s: 0.8, coin: 0.9, desc: 'Velocidad base −20 %, monedas ×0,9' },
+      { s: 0.7, coin: 0.9, desc: 'Velocidad base −30 %, monedas ×0,9' },
     ],
   },
   puntal: {
@@ -319,9 +319,9 @@ export const CARD_DEFS = {
     rarity: 'rara',
     kind: 'active',
     levels: [
-      { freeze: 30, cd: 150, desc: 'Detiene el derrumbe 30 t · Recarga 150' },
-      { freeze: 45, cd: 135, desc: 'Detiene el derrumbe 45 t · Recarga 135' },
-      { freeze: 60, cd: 120, desc: 'Detiene el derrumbe 60 t · Recarga 120' },
+      { freeze: 30, cd: 150, desc: 'Detiene el derrumbe 30 pasos. Se recarga en 150 pasos' },
+      { freeze: 45, cd: 135, desc: 'Detiene el derrumbe 45 pasos. Se recarga en 135 pasos' },
+      { freeze: 60, cd: 120, desc: 'Detiene el derrumbe 60 pasos. Se recarga en 120 pasos' },
     ],
   },
   ceniza: {
@@ -369,7 +369,7 @@ export const CARD_DEFS = {
     rarity: 'maldita',
     kind: 'curse',
     maxLevel: 1,
-    levels: [{ w: 3, speed: 1.2, desc: 'Valor ×3 · velocidad +20 %' }],
+    levels: [{ w: 3, speed: 1.2, desc: 'Valor ×3, velocidad +20 %' }],
   },
   avaricia: {
     id: 'avaricia',
@@ -378,7 +378,7 @@ export const CARD_DEFS = {
     rarity: 'maldita',
     kind: 'curse',
     maxLevel: 1,
-    levels: [{ c: 3, noCrystal: true, desc: 'Monedas ×3 · ya no aparecen cristalinas' }],
+    levels: [{ c: 3, noCrystal: true, desc: 'Monedas ×3, ya no aparecen cristalinas' }],
   },
   colaLarga: {
     id: 'colaLarga',
@@ -388,7 +388,7 @@ export const CARD_DEFS = {
     kind: 'curse',
     maxLevel: 1,
     levels: [
-      { banquete: 4, minExit: 5, desc: 'Cada manzana normal da +4 segmentos · la salida exige 5 segmentos más' },
+      { banquete: 4, minExit: 5, desc: 'Cada manzana normal da +4 segmentos, la salida exige 5 segmentos más' },
     ],
   },
 };
