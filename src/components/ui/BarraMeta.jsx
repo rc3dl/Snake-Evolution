@@ -12,7 +12,7 @@ export default function BarraMeta({ meta, children = null }) {
       <span className="meta-texto">
         <span className="meta-cabecera">
           <span className="meta-nombre">{meta.nombre}</span>
-          <span className="num">{meta.lista && !children ? (meta.clase === 'nodo' ? 'Comprar' : 'Cobrar') : `${formatNumber(meta.hay)}/${formatNumber(meta.meta)}`}</span>
+          <span className="num">{meta.lista && !children ? (['nodo', 'obra'].includes(meta.clase) ? 'Comprar' : 'Cobrar') : `${formatNumber(meta.hay)}/${formatNumber(meta.meta)}`}</span>
         </span>
         <span className="meta-barra" aria-hidden="true">
           <i style={{ width: parte(antes) }} />

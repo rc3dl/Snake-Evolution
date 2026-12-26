@@ -18,6 +18,7 @@ import { ASPECTOS, ASPECTO_INICIAL, tieneAspecto } from './aspectos';
 import { HITOS } from './hitos';
 import { RETO_POR_ID } from './retos';
 import { BRASAS } from './brasas';
+import { sanearObras } from './obras';
 import { FAMILIA_DE, RANGO_MAXIMO } from './linajes';
 
 export const VERSION_GUARDADO = 4;
@@ -63,6 +64,8 @@ export function guardadoPorDefecto() {
     jefes: {}, // { hondon: { veces, mejorMs, sinGolpes, seguidos } }: aparece al conocerlo
     linajes: {}, // mejor rango con cada uno: { dorado: 1 }
     brasas: { superada: 0, puesta: 0 },
+    // Obras del campamento: { hechas: [id], puestas: { lugar: id } }.
+    obras: { hechas: [], puestas: {} },
     metaFijada: null,
   };
 }
@@ -237,6 +240,7 @@ export function sanear(raw) {
     jefes: leerJefes(raw.jefes),
     linajes,
     brasas: { superada, puesta: Math.min(tope, ent(obj(raw.brasas).puesta, 0)) },
+    obras: sanearObras(raw.obras),
     metaFijada: HITOS.some((h) => h.id === raw.metaFijada) ? raw.metaFijada : null,
   };
 }

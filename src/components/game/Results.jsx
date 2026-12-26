@@ -86,7 +86,7 @@ export default function Results({ result, save, onBuyNode, onClaim, onRetry, onR
   const rec = reto ? null : recommendNode(save);
   const recCost = rec ? costOf(save, rec) : 0;
   const recReady = rec ? canBuy(save, rec) : false;
-  const metas = avances.length || reto ? avances : metasAbiertas(save).filter((m) => m.clase !== 'nodo').slice(0, 1);
+  const metas = avances.length || reto ? avances : metasAbiertas(save).filter((m) => !['nodo', 'obra'].includes(m.clase)).slice(0, 1);
   const record = !reto && result.maxLevel > (result.previo?.maxLevel ?? Infinity);
   const nuevaBrasa = save.brasas.superada > (result.previo?.brasas?.superada ?? Infinity) && save.brasas.superada < BRASAS.length;
 

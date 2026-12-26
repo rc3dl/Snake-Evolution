@@ -248,3 +248,36 @@
 html[data-movimiento='reducido'] .medalla-cobro { inset: -4px; width: auto; height: auto; margin: 0; background-image: none !important; box-shadow: inset 0 0 0 4px #ffcb62; }
 html[data-movimiento='reducido'] .medalla--cobrada { animation: none !important; }
 .meta-cobrada { display: inline-flex; align-items: center; gap: 10px; }
+
+/* ---- Obras del campamento: la franja de abajo tapa JUGAR y la repisa, nunca el dibujo ------------------------------ */
+.pc-tesoro { position: absolute; max-width: none; image-rendering: pixelated; }
+.pc-tesoro--delante { z-index: 2; }
+.pc-aurora { width: 100%; image-rendering: pixelated; }
+.pc-tira { position: absolute; background: var(--tira) 0 0 / 400% 100%; image-rendering: pixelated; }
+.pc-farol { aspect-ratio: 14 / 24; animation: tira4 0.8s steps(4) infinite; }
+.pc-estrella { aspect-ratio: 24 / 12; opacity: 0; animation: tira4 0.32s steps(4) infinite, estrella 11s steps(1) infinite; }
+.pc-topillo { aspect-ratio: 20 / 16; background-size: 600% 100%; animation: topillo 9s steps(1) infinite; }
+@keyframes tira4 { to { background-position-x: 133.34%; } }
+@keyframes estrella { 0%, 3% { opacity: 1; } 3.1%, 100% { opacity: 0; } }
+@keyframes topillo { 0% { background-position-x: 0; } 60% { background-position-x: 20%; } 62% { background-position-x: 40%; } 76% { background-position-x: 60%; } 78% { background-position-x: 80%; } 94% { background-position-x: 100%; } 96%, 100% { background-position-x: 0; } }
+html[data-movimiento='reducido'] :is(.pc-farol, .pc-topillo, .pc-estrella) { animation: none; }
+html[data-movimiento='reducido'] .pc-topillo { background-position-x: 40%; }
+.pc[data-obras] :is(.pc-logo, .pc-progreso, .pc-jugar, .pc-nav) { visibility: hidden; }
+.obras { position: absolute; inset: auto 0 0; z-index: 4; display: grid; gap: 8px; width: min(100%, 560px); margin: 0 auto; padding: 4px 6px calc(6px + var(--sa-bottom)); }
+.obras-lugares { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) 48px; gap: 2px; }
+.obras-lugar { display: grid; place-items: center; height: 46px; cursor: pointer; }
+.obras-lugar[aria-pressed='true'] { background: rgba(241, 228, 195, 0.13); box-shadow: inset 0 -4px 0 var(--ink); }
+.obras-cerrar { min-width: 44px; padding: 0; }
+.obras-opciones { display: flex; gap: 6px; }
+.obras-opciones .opcion { flex: 1 1 0; min-height: 48px; padding: 2px 4px; font-size: 1.12rem; line-height: 1; }
+.obras-opciones svg { display: inline-block; vertical-align: -1px; }
+.obras-texto { min-height: 2.3em; font-size: 1.12rem; line-height: 1.15; }
+.tienda-obras { grid-column: 1 / -1; }
+@media (min-aspect-ratio: 1/1) { .obras { inset: auto auto 12px 16px; margin: 0; width: min(46%, 460px); } }
+@media (min-aspect-ratio: 1/1) and (max-height: 460px) {
+  .obras { inset: auto 12px 8px auto; } /* aquí la guardiana está a la izquierda */
+  .pc-topillo, .pc-tierra { translate: 34px 0; } /* asoma entre Retos y Ayuda, no detrás del botón */
+  .pc-pieza--fuente { translate: 112% 0; } /* entre Ayuda y Ajustes */
+}
+/* El borde separa los datos del cielo, con aurora o sin ella. */
+.pc-progreso, .pc-meta { text-shadow: 2px 0 0 #06090a, -2px 0 0 #06090a, 0 -2px 0 #06090a, 0 2px 0 #06090a, 2px 2px 0 #06090a, -2px 2px 0 #06090a; }

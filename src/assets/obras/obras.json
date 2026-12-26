@@ -1,0 +1,12 @@
+{
+  "nota": "Píxeles del dibujo, esquina superior izquierda. alto = 200 x 400, ancho = 480 x 270. tesoro: píxeles de la caja de la guardiana (80 de lado).",
+  "tesoro": { "atras": [-2, 44, 84, 34], "delante": [-2, 69, 84, 16] },
+  "alto": {
+    "eclipse": [147, 118, 48], "faroles": [[17, 150, 0], [170, 160, 1]], "topillo": [35, 118], "tierra": null,
+    "estrellas": [[60, 40], [120, 96]]
+  },
+  "ancho": {
+    "eclipse": [188, 4, 64], "faroles": [[11, 112, 0], [465, 112, 1]], "topillo": [100, 200], "tierra": [96, 212],
+    "estrellas": [[60, 24], [150, 60]]
+  }
+}

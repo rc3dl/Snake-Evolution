@@ -1,6 +1,7 @@
 import React from 'react';
 import { AMULETS, CONFIG, CONSUMIBLES } from '@/game/config';
 import { formatNumber } from '@/game/format';
+import { OBRAS } from '@/game/obras';
 import FichaObjeto from './FichaObjeto';
 
 function BotonCompra({ precio, monedas, nombre, alComprar }) {
@@ -18,9 +19,12 @@ function BotonCompra({ precio, monedas, nombre, alComprar }) {
 }
 
 // Tienda del campamento: amuletos y consumibles (los aspectos están en el Vestidor).
-export default function CampShop({ save, onBuyAmulet, onBuyConsumible }) {
+export default function CampShop({ save, onBuyAmulet, onBuyConsumible, onWorks }) {
   return (
     <div className="fichas-columnas">
+      <button type="button" className="btn-primary tienda-obras" onClick={onWorks}>
+        Obras del campamento <span className="num">{save.obras.hechas.length}/{OBRAS.length}</span>
+      </button>
       <section className="fichas">
         <h3 className="section-title">Amuletos</h3>
         {Object.values(AMULETS).map((a) => (

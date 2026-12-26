@@ -181,12 +181,12 @@ html[data-movimiento='reducido'] .pc-brasero::after { animation: none; }
     min-height: 0;
     padding-inline: var(--sa-left) var(--sa-right);
   }
-  /* Fondo en espejo: la cueva queda tras la serpiente. La luna asoma tras los datos: van sobre fondo. */
+  /* Fondo en espejo: la cueva queda tras la serpiente. */
   .pc-lamina { transform: translate(-50%, -50%) scaleX(-1); }
   .pc-brasero:first-of-type { display: none; }
   .pc-logo { position: absolute; top: max(10px, var(--sa-top)); left: max(14px, var(--sa-left)); width: 126px; font-size: 0; }
   .pc-progreso { width: auto; margin: max(12px, var(--sa-top)) 120px 0 0; }
-  .pc-dato { padding: 3px 10px 3px 4px; background: #0c1113; }
+  .pc-dato { padding: 3px 10px 3px 4px; background: #0c1113; } /* la luna asoma justo detrás */
   .pc-cofre { display: none; }
   .pc-monedas { top: max(10px, var(--sa-top)); right: max(16px, var(--sa-right)); font-size: 2rem; }
   .pc-jugar { align-self: center; justify-self: stretch; width: auto; margin: 0 16px; }

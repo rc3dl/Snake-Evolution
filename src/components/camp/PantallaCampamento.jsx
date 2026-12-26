@@ -15,6 +15,7 @@ import HojaSeccion from './HojaSeccion';
 import CampShop from './CampShop';
 import EquipmentPanel from './EquipmentPanel';
 import PanelHitos from './PanelHitos';
+import PanelObras from './PanelObras';
 import Vestidor from './Vestidor';
 import SkillTreePanel from './SkillTreePanel';
 import PanelRetos from './PanelRetos';
@@ -70,6 +71,8 @@ export default function PantallaCampamento({
   alReclamarHito,
   alFijarMeta,
   alPonerBrasa,
+  alHacerObra,
+  alPonerObra,
   alElegirAspecto,
   alCambiarAjustes,
   alImportar,
@@ -82,6 +85,9 @@ export default function PantallaCampamento({
   const [fase, setFase] = useState('reposo');
   const [rafaga, setRafaga] = useState(0);
   const [seccion, setSeccion] = useState(seccionInicial);
+  // Obra que se está mirando en el panel: se ve en el campamento antes de pagarla.
+  const [ensayo, setEnsayo] = useState(null);
+  const obras = { ...save.obras.puestas, ...(seccion === 'obras' ? ensayo : null) };
   const reducirMovimiento = movimientoReducido(save.ajustes);
 
   // La función de fin siempre llama a la versión más reciente de `alJugar`.
@@ -170,11 +176,11 @@ export default function PantallaCampamento({
   });
 
   const enSecuencia = fase !== 'reposo';
-  const hoja = seccion ? SECCIONES[seccion] : null;
+  const hoja = seccion && seccion !== 'obras' ? SECCIONES[seccion] : null;
 
   return (
-    <div className="pc" data-fase={fase}>
-      <EscenarioCampamento fase={fase} rafaga={rafaga} reducirMovimiento={reducirMovimiento} nivelMaximo={save.maxLevel} victorias={save.estadisticas.victorias} />
+    <div className="pc" data-fase={fase} data-obras={seccion === 'obras' ? '' : undefined}>
+      <EscenarioCampamento fase={fase} rafaga={rafaga} reducirMovimiento={reducirMovimiento} nivelMaximo={save.maxLevel} victorias={save.estadisticas.victorias} obras={obras} />
 
       <BarraEstado save={save} alIrAMeta={setSeccion} />
 
@@ -202,7 +208,7 @@ export default function PantallaCampamento({
 
       <main className="pc-escena">
         <SerpienteGuardian controlador={controlador} alCuadro={(dt) => secuencia.actualizar(dt)}>
-          <PlataformaPiedra />
+          <PlataformaPiedra tesoro={obras.tesoro} />
         </SerpienteGuardian>
       </main>
 
@@ -224,6 +230,7 @@ export default function PantallaCampamento({
               save={save}
               onBuyAmulet={alComprarAmuleto}
               onBuyConsumible={alComprarConsumible}
+              onWorks={() => setSeccion('obras')}
             />
           )}
           {seccion === 'equipo' && (
@@ -253,6 +260,10 @@ export default function PantallaCampamento({
             <PanelAjustes save={save} alCambiar={alCambiarAjustes} alImportar={alImportar} actualizaciones={actualizaciones} />
           )}
         </HojaSeccion>
+      )}
+
+      {seccion === 'obras' && (
+        <PanelObras save={save} alEnsayar={setEnsayo} alHacer={alHacerObra} alPoner={alPonerObra} alCerrar={() => setSeccion(null)} />
       )}
 
       <div className="pc-destello" aria-hidden="true" />

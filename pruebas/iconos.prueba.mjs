@@ -21,6 +21,7 @@ const SUELTOS = [
   'semilla-camino', 'copiar', 'importar',
   'linaje-dorado', 'linaje-viento', 'linaje-piedra', 'linaje-mercader',
   'brasa', 'brasa-apagada', 'candado', 'fijar', 'trampilla', 'farol', 'limpio', 'hondon', 'losa', 'losa-rota',
+  'obra-tesoro', 'obra-columnas', 'obra-fuego', 'obra-cielo', 'obra-faroles', 'obra-vecino', 'obra-telas',
   'descanso-carta', 'descanso-subir', 'descanso-escudo', 'descanso-monedas', 'descanso-derrumbe',
 ];
 

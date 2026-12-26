@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { hacerObra, ponerObra } from '@/game/obras';
 import { cargarConDiagnostico, copiarAntesDeSustituir, guardarProgreso } from '@/game/save';
 import { movimientoReducido } from '@/game/ajustes';
 import { ajustarSonido, conectarSonido, ponerAmbiente, sonar } from '@/audio/sonido';
@@ -184,6 +185,8 @@ export default function Home() {
             alReclamarHito={cobrarHito}
             alFijarMeta={(id) => aplicar(fijarMeta, id)}
             alPonerBrasa={(n) => aplicar(ponerBrasa, n)}
+            alHacerObra={conSonido('compra', hacerObra)}
+            alPonerObra={(id) => aplicar(ponerObra, id)}
             alCambiarAjustes={(cambios) => aplicar(cambiarAjustes, cambios)}
             alImportar={importar}
           />

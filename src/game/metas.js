@@ -7,6 +7,7 @@ import { HITOS, familiaVisible, hitoCobrado, hitoListo, progresoHito } from './h
 import { costOf, iconoNodo, recommendNode } from './tree';
 import { ASPECTOS, tieneAspecto } from './aspectos';
 import { RELICS } from './config';
+import { OBRAS, obraCerrada, obraHecha } from './obras';
 
 /** Aspecto que abre un hito, o null. */
 export function aspectoDeHito(id) {
@@ -74,16 +75,24 @@ export function metasAbiertas(save) {
       hay: Math.min(precio, Math.floor(save.coins)), meta: precio, lista: save.coins >= precio, premio: [], seccion: 'arbol',
     });
   }
+  // Con el árbol completo, las monedas apuntan al campamento: la obra abierta más barata.
+  const obra = nodo ? null : OBRAS.filter((o) => !obraHecha(save, o.id) && !obraCerrada(save, o)).sort((a, b) => a.precio - b.precio)[0];
+  if (obra) {
+    metas.push({
+      clase: 'obra', id: obra.id, icono: `obra-${obra.lugar}`, nombre: obra.nombre, desc: obra.desc,
+      hay: Math.min(obra.precio, Math.floor(save.coins)), meta: obra.precio, lista: save.coins >= obra.precio, premio: [], seccion: 'obras',
+    });
+  }
   const cerca = (m) => (m.lista ? 2 : m.hay / m.meta);
   // A igual cercanía, antes un hito que una compra: se recuerda más.
-  const peso = { hito: 0, cofre: 1, nodo: 2 };
+  const peso = { hito: 0, cofre: 1, nodo: 2, obra: 2 };
   return metas.sort((a, b) => cerca(b) - cerca(a) || peso[a.clase] - peso[b.clase]);
 }
 
 /** La meta fijada por el jugador, si sigue abierta; si no, la más cercana. */
 export function metaPrincipal(save) {
   const metas = metasAbiertas(save);
-  const lista = metas.find((m) => m.lista && m.clase !== 'nodo');
+  const lista = metas.find((m) => m.lista && ['hito', 'cofre'].includes(m.clase));
   return lista || metas.find((m) => m.id === save.metaFijada) || metas[0] || null;
 }
 

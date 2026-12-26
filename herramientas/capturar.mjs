@@ -114,6 +114,18 @@ const hoja = (nombre) => async (p) => {
   await p.waitForTimeout(500);
 };
 
+// Cambia el guardado de prueba y vuelve a entrar.
+async function conGuardado(p, cambiar) {
+  await p.evaluate((texto) => {
+    const g = JSON.parse(localStorage.getItem('snake_evolution_save_v1'));
+    new Function('g', `(${texto})(g)`)(g);
+    localStorage.setItem('snake_evolution_save_v1', JSON.stringify(g));
+  }, cambiar.toString());
+  await p.reload();
+  await p.waitForSelector('.pc-jugar');
+  await p.waitForTimeout(500);
+}
+
 // Monta el encuentro; `montar` coloca a Hondón (j) y a la serpiente (L.snake).
 const hondon = (montar) => `
   motor.loadEncuentro(); const L = motor.levelState; const j = L.jefe;
@@ -131,16 +143,23 @@ const ESCENAS = {
   'arbol': hoja('Árbol'),
   'retos': hoja('Retos'),
   'brasas': async (p) => {
-    await p.evaluate(() => {
-      const g = JSON.parse(localStorage.getItem('snake_evolution_save_v1'));
-      g.estadisticas.victorias = 2; g.maxLevel = 10; g.brasas = { superada: 1, puesta: 2 };
-      localStorage.setItem('snake_evolution_save_v1', JSON.stringify(g));
-    });
-    await p.reload();
-    await p.waitForSelector('.pc-jugar');
-    await p.waitForTimeout(500);
+    await conGuardado(p, (g) => { g.estadisticas.victorias = 2; g.maxLevel = 10; g.brasas = { superada: 1, puesta: 2 }; });
     await p.screenshot({ path: path.join(carpeta, `brasas-campamento--${p.viewportSize().width}.png`) });
     await hoja('Retos')(p);
+  },
+  'obras': async (p) => {
+    await conGuardado(p, (g) => { g.maxLevel = 10; g.estadisticas.victorias = 1; });
+    await hoja('Tienda')(p);
+    await p.getByRole('button', { name: /Obras del campamento/ }).click();
+    await p.waitForTimeout(400);
+  },
+  'obras-todo': async (p) => {
+    await conGuardado(p, (g) => {
+      g.maxLevel = 10; g.estadisticas.victorias = 1;
+      const puestas = { tesoro: 'tesoro3', columnas: 'columnas2', fuego: 'jade', cielo: 'aurora', faroles: 'faroles', vecino: 'topillo', telas: 'telaNoche' };
+      g.obras = { hechas: ['tesoro1', 'tesoro2', 'columnas1', ...Object.values(puestas)], puestas };
+    });
+    await p.waitForTimeout(6200); // el topillo ya se ha asomado
   },
   'pradera-1': jugar({ nivel: 1, largo: 8, manzanas: true }),
   'pradera-4': jugar({ nivel: 4, largo: 18, derrumbe: 4, manzanas: true }),
