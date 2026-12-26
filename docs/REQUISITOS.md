@@ -11,7 +11,7 @@ contexto de la sesión y bocetos de la serpiente. Donde se contradicen manda el 
 | F3 Curva y ritmo | Hecho, sin validar con personas | El tiempo jugando es 65–73 %, no el 75 % previsto ([balance](BALANCE.md)) |
 | F4 Generador y semillas | Hecho | 200.000 mapas (10.000 semillas × 10 niveles × 2 modos) sin romper reglas |
 | F5 Adaptación y retos | Hecho, sin validar con personas | Seis retos permanentes |
-| F6 Android firmado | Preparado | Falta la clave, que es del usuario ([guía](ANDROID-RELEASE.md)) |
+| F6 Android firmado | Hecho | APK 1.1.0 instalado y jugado en el emulador ([guía](ANDROID-RELEASE.md)) |
 | F7 Audio y aspectos | Hecho | Nadie ha escuchado todavía la mezcla con altavoces reales |
 | F8 Actualizador | Programado, sin publicar | Recorrido completo probado en emulador contra un servidor local, con claves de prueba. Falta repetirlo con la clave real y GitHub |
 | F9 Identidad visual | Hecho, sin validar con personas | [Sistema visual](diseno/SISTEMA-VISUAL.md), con antes y después |
