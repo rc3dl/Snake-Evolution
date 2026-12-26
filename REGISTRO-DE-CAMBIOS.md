@@ -1,3 +1,27 @@
+# Versión 1.2.0 — Hondón (26-12-2026)
+
+**Nuevo**
+- Hondón, el topo gigante que guarda el paso tras el nivel 5, y sus topillos.
+- Cinco lugares con suelo, luz, música y sonidos propios. Efectos para cada acción.
+- Linajes, brasas, más hitos y una meta siempre a la vista.
+- Vestidor con nueve criaturas y catorce obras para el campamento, sin ventaja.
+- La pausa, el informe y la Ayuda explican cartas y linajes.
+
+**Cambia**
+- El tablero se amplía siempre por un número entero: todos los píxeles miden igual.
+- Abandonar una partida se confirma.
+
+**Corregido**
+- Levantar el dedo tras la pausa larga podía abandonar la partida.
+- Dos toques al morir saltaban el informe.
+- Cerrar el juego mientras se celebraba la victoria la perdía.
+- El marcador se partía en pantallas de 360 px. Con el teléfono tumbado faltaban botones a la vista.
+- Espacio no pulsaba los botones de la pausa ni de las cartas.
+
+Detalle y medidas: [docs/evolucion](docs/evolucion/00-estado-y-baseline.md).
+
+---
+
 # Versión 1.1.0 — Caminos vivos (25-12-2026)
 
 **Nuevo**

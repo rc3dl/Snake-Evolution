@@ -29,22 +29,28 @@ las partidas. El árbol subía de precio todo a la vez y algunas mejoras perjudi
 - Cofres en los niveles 3, 6 y 10, con premio conocido. Las otras cinco reliquias
   salen de hitos.
 
-## Medición (100 partidas por perfil)
+## Medición de la 1.2.0 (200 partidas por perfil, 26-12-2026)
 
-| Perfil | Victorias del bot |
-|---|---|
-| Cuenta nueva, elige cartas de valor | 36 % |
-| Cuenta nueva, cartas al azar | 40 % |
-| Medio árbol | 43 % |
-| Árbol completo | 54 % |
-| Cuenta nueva, arena | 33 % |
-| Árbol completo, arena | 40 % |
+| Perfil | Victorias del bot | Vence a Hondón |
+|---|---|---|
+| Cuenta nueva, elige cartas de valor | 51 % | 172 de 172 |
+| Cuenta nueva, cartas al azar | 43 % | 155 de 155 |
+| Medio árbol | 50 % | 174 de 175 |
+| Árbol completo | 53 % | 188 de 188 |
+| Cuenta nueva, arena | 32 % | 176 de 176 |
+| Árbol completo, arena | 43 % | 180 de 181 |
 
-- Ningún nivel hace caer más de 20 puntos el avance (el límite era 25).
-- Una partida dura de 3 a 5 minutos y da de 3.000 a 6.400 monedas (mediana). El árbol
-  entero cuesta unas 37.500.
-- Entre el 65 y el 73 % del tiempo se está jugando. **El objetivo era 75 % y no se
-  alcanza** con el bot, que además elige carta en 2,5 s fijos.
+- Con 200 partidas, dos cifras que se separan menos de unos 10 puntos pueden ser la misma.
+- Ningún nivel hace caer más de 21 puntos el avance (el límite es 25).
+- Una partida dura de 4 a 6,5 minutos (mediana) y da de 3.500 a 6.600 monedas.
+- Entre el 71 y el 78 % del tiempo se está jugando; el objetivo era 75 %.
+- **El árbol completo apenas gana más que una cuenta nueva** (53 frente a 51 %). En la
+  1.1.0 eran 54 y 36 %. Antes de subir la dificultad hay que ver a personas.
+
+**Qué cuesta Hondón.** Mismas 400 semillas, cuenta nueva que elige valor: la 1.1.0 gana el
+43 %; la 1.2.0 sin jefe, el 48 %; con el primer Hondón, donde chocar acababa la partida,
+el 40 %. Con la regla actual el bot ya no pierde ante él. Si a las personas también les
+queda fácil, se sube `golpe` en `encuentros/hondon.js`.
 
 ## Dificultad adaptativa
 

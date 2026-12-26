@@ -8,11 +8,14 @@ src/
 ├── pages/Home.jsx        Decide la pantalla y guarda. Único sitio que escribe el guardado.
 ├── game/                 Reglas. No dependen de React.
 │   ├── engine.js         Partida: tiempo, movimiento, choques, cartas, derrumbe
-│   ├── renderer.js       Dibujo del tablero
+│   ├── renderer.js       Orden del dibujo; las piezas están en dibujo/
+│   ├── encuentros/       Hondón y topillos: reglas, y la guía del cerco
 │   ├── generador.js      Mapas a partir de una semilla (maps.js: los diez clásicos)
 │   ├── azar.js           Azar repetible y formato de las semillas
 │   ├── director.js       Dificultad adaptativa
 │   ├── config.js         Todos los números del balance
+│   ├── biomas.js tramos.js  Aspecto y reglas de cada lugar del descenso
+│   ├── linajes.js brasas.js metas.js obras.js  Progresión
 │   ├── cards.js tree.js chests.js hitos.js retos.js aspectos.js rest.js
 │   ├── acciones.js       Comprar, equipar, empezar y cobrar (funciones puras)
 │   ├── save.js           Guardado v4: migrar, reparar, exportar, importar
@@ -26,6 +29,12 @@ src/
 ```
 
 ## Ideas que conviene conocer
+
+**Eventos.** El motor avisa de lo que pasa con `avisar(id, datos)`. Los efectos, el sonido y
+la vibración escuchan; nunca deciden. La lista está en [EVENTOS](evolucion/EVENTOS.md).
+
+**Final de partida.** `onFinal` llega antes de la animación y es donde se guarda;
+`onFinish` llega después y solo cambia de pantalla.
 
 **Tiempo.** La serpiente avanza por *ticks*; el derrumbe tiene su propio reloj, así que
 una carta que cambia la velocidad no cambia el derrumbe por accidente. En pausa no

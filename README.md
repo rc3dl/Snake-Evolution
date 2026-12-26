@@ -3,7 +3,7 @@
 Un snake roguelike en pixel art para PC y Android. Diez niveles, un derrumbe
 que no espera, cartas que cambian cada partida y mejoras que se quedan contigo.
 
-**Versión 1.1.0** · Identificador Android `com.snakeevolution.game` · Sin cuentas
+**Versión 1.2.0** · Identificador Android `com.snakeevolution.game` · Sin cuentas
 ni anuncios. Se juega sin conexión y todo el progreso vive en el dispositivo; la red solo
 sirve para buscar actualizaciones en Android.
 
@@ -52,7 +52,9 @@ derrumbe te alcance.
   disponibles en Ajustes → Caminos → Clásicos.
 - **Dificultad adaptativa**, fija o relajada. Nunca cambia a mitad de un nivel.
 - **Retos** permanentes con mapas fijos y sin mejoras, **hitos** que dan
-  reliquias y **aspectos** que solo cambian los colores.
+  reliquias y **aspectos** que solo cambian la apariencia.
+- **Hondón**, un jefe que se vence rodeándolo con el cuerpo, tras el nivel 5.
+- **Linajes** según las cartas que elijas y **brasas** opcionales tras la primera victoria.
 
 ## Tu partida
 
@@ -67,6 +69,7 @@ copiarla como texto y recuperarla en otro dispositivo, también entre PC y Andro
 - [Sistema visual](docs/diseno/SISTEMA-VISUAL.md): materiales, colores, letra y antes/después.
 - [Balance](docs/BALANCE.md): curva, economía y mediciones.
 - [Teléfono y Android](README-MOBILE.md) · [Primera versión firmada](docs/ANDROID-RELEASE.md)
+- [Evolución visual y de juego](docs/evolucion/04-propuesta-bosses-skins-biomas.md) · [medidas](docs/evolucion/00-estado-y-baseline.md)
 - [Requisitos y estado](docs/REQUISITOS.md) · [Registro de cambios](REGISTRO-DE-CAMBIOS.md)
 - [Auditoría del 25-12-2026](docs/auditorias/2026-12-25-auditoria-integral.md) (describe el
   código **anterior** a la 1.1.0)

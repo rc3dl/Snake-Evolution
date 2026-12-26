@@ -19,7 +19,8 @@ En las siguientes versiones usa **Choose existing** con el mismo archivo.
 
 ## 2. Preparar los archivos
 
-Con todo confirmado en git:
+Con todo confirmado en git (y `JAVA_HOME` en un JDK 21: el Java 25 de Android Studio no
+sirve para compilar con Gradle 8):
 
 ```powershell
 npm run release:preparar -- --registrar-firma

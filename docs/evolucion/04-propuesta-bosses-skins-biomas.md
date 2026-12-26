@@ -12,6 +12,10 @@ Entonces lo rodeas con el cuerpo. Tres veces, alrededor de un minuto.
   rebote.
 - **Justicia:** no ataca si no hay salida para la serpiente entera, el aviso marca justo lo
   que hace daño y cada ocasión perdida alarga la siguiente. No hay derrumbe ni límite de tiempo.
+- **Enseña a rodear.** Huecos verdes marcan dónde falta cuerpo, y con tres o menos una
+  flecha dice por dónde se escaparía. La cuenta es exacta (`encuentros/cerco.js`).
+- **Chocar aquí cuesta 5 segmentos,** no la partida: se pide enroscarse, y casi todas las
+  derrotas eran contra el propio cuerpo. Con menos de 8 segmentos sí se pierde.
 - La misma semilla da el mismo jefe. Los retos no lo tienen. No cambia ningún mapa.
 - **Topillos** en los niveles 4 y 5: pequeños, inofensivos, enseñan a rodear antes.
 
@@ -25,7 +29,8 @@ la Serpiente emplumada con la primera brasa. La forma de conseguirlas se ve siem
 
 ## Progresión (hecho)
 
-- **Linajes.** Reunir cartas de una familia despierta un rasgo; uno por partida. Cada
+- **Linajes.** Reunir cartas de una familia despierta un rasgo; uno por partida. La pausa
+  dice qué hace y cuánto falta. Cada
   partida toma un carácter distinto.
 - **Hitos** en cinco familias. Lo que aún no conoces no se anuncia.
 - **Brasas.** Cinco reglas más difíciles y opcionales, tras la primera victoria.

@@ -1,4 +1,4 @@
-# Requisitos y estado (versión 1.1.0, 25-12-2026)
+# Requisitos y estado (versión 1.2.0, 26-12-2026)
 
 Origen: plan de evolución, [auditoría](auditorias/2026-12-25-auditoria-integral.md),
 contexto de la sesión y bocetos de la serpiente. Donde se contradicen manda el plan.
@@ -15,6 +15,8 @@ contexto de la sesión y bocetos de la serpiente. Donde se contradicen manda el 
 | F7 Audio y aspectos | Hecho | Nadie ha escuchado todavía la mezcla con altavoces reales |
 | F8 Actualizador | Publicado con la 1.1.0 | Consulta a GitHub comprobada con la app oficial. La descarga e instalación completas solo se han probado con un servidor local y claves de prueba: se verán de verdad con la 1.1.1 |
 | F9 Identidad visual | Hecho, sin validar con personas | [Sistema visual](diseno/SISTEMA-VISUAL.md), con antes y después |
+
+| F10 Evolución visual y de juego | Hecho, sin validar con personas | Lugares, criaturas, efectos, música, Hondón, linajes, brasas y obras ([detalle](evolucion/04-propuesta-bosses-skins-biomas.md)). Revisión independiente con 13 hallazgos, todos corregidos |
 
 ## Peticiones concretas
 

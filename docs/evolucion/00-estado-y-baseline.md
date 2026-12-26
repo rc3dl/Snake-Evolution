@@ -53,6 +53,8 @@ Teléfonos reales, auriculares, llamadas, batería y personas jugando.
 
 ## La misma medida al terminar (26-12-2026)
 
+Antes de añadir la guía del cerco, que se calcula una vez por paso y no por fotograma.
+
 | Escena | Dibujar un fotograma (mediana / p95) | Fotograma (mediana / p95) |
 |---|---|---|
 | Pradera tranquila | 3,6 / 6,4 ms | 16,7 / 17 ms |
