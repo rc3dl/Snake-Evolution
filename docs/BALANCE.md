@@ -29,6 +29,23 @@ las partidas. El árbol subía de precio todo a la vez y algunas mejoras perjudi
 - Cofres en los niveles 3, 6 y 10, con premio conocido. Las otras cinco reliquias
   salen de hitos.
 
+## La 1.2.1 no cambia el balance (26-12-2026)
+
+Mismas semillas antes y después de quitar los tirones; partidas ganadas, en %:
+
+| Perfil | Partidas | 1.2.0 | 1.2.1 |
+|---|---|---|---|
+| Nueva, al azar | 400 | 44 | 47 |
+| Nueva, elige valor | 400 | 49 | 48 |
+| Nueva, sin despistes | 400 | 54 | 55 |
+| Mitad del árbol | 400 | 50 | 47 |
+| Árbol completo | 200 | 53 | 50 |
+| Árbol completo, arena | 200 | 43 | 43 |
+| Nueva, arena | 200 | 32 | 37 |
+| Nueva, mapas clásicos | 200 | 44 | 39 |
+
+Suben y bajan sin dirección, dentro del azar de la muestra.
+
 ## Medición de la 1.2.0 (200 partidas por perfil, 26-12-2026)
 
 | Perfil | Victorias del bot | Vence a Hondón |
