@@ -134,7 +134,8 @@ export function jugarPartida(Motor, { save, opciones, semilla = 1, despiste = 0.
     if (!L.jefe) nivel.L = Math.max(nivel.L, L.snake.length);
     if (m.state === 'playing' && L.tick !== ultimoTick) {
       ultimoTick = L.tick;
-      if (L.grace || azar() >= despiste) {
+      // Ante el jefe los despistes ya los pone su propio bot.
+      if (L.grace || L.jefe || azar() >= despiste) {
         const d = pensar(m);
         L.pending = [];
         if (d) m.queueDir({ x: d.x, y: d.y });
