@@ -1,4 +1,4 @@
-# Versión 1.2.1 (sin publicar)
+# Versión 1.2.1 — Sin tirones (26-12-2026)
 
 **Nuevo**
 - Cada criatura tiene su propia guardiana en el campamento: cambia al ponértela en el Vestidor.

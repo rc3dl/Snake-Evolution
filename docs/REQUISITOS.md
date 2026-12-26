@@ -1,4 +1,4 @@
-# Requisitos y estado (versión 1.2.0, 26-12-2026)
+# Requisitos y estado (versión 1.2.1, 26-12-2026)
 
 Origen: plan de evolución, [auditoría](auditorias/2026-12-25-auditoria-integral.md),
 contexto de la sesión y bocetos de la serpiente. Donde se contradicen manda el plan.
@@ -13,7 +13,7 @@ contexto de la sesión y bocetos de la serpiente. Donde se contradicen manda el 
 | F5 Adaptación y retos | Hecho, sin validar con personas | Seis retos permanentes |
 | F6 Android firmado | Hecho | APK 1.1.0 instalado y jugado en el emulador ([guía](ANDROID-RELEASE.md)) |
 | F7 Audio y aspectos | Hecho | Nadie ha escuchado todavía la mezcla con altavoces reales |
-| F8 Actualizador | Hecho | Comprobado en el emulador con las dos versiones oficiales y GitHub: la 1.1.0 avisó, descargó, comprobó e instaló la 1.2.0 |
+| F8 Actualizador | Hecho | Comprobado en el emulador con las dos versiones oficiales y GitHub: la 1.1.0 avisó, descargó, comprobó e instaló la 1.2.0, y esta la 1.2.1 |
 | F9 Identidad visual | Hecho, sin validar con personas | [Sistema visual](diseno/SISTEMA-VISUAL.md), con antes y después |
 
 | F10 Evolución visual y de juego | Hecho, sin validar con personas | Lugares, criaturas, efectos, música, Hondón, linajes, brasas y obras ([detalle](evolucion/04-propuesta-bosses-skins-biomas.md)). Revisión independiente con 13 hallazgos, todos corregidos |
