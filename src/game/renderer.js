@@ -11,13 +11,14 @@
 //    ese lienzo al hueco de la pantalla (engine.resize).
 // 3. Los textos (números flotantes y precios) se escriben encima, ya ampliado.
 
-import { ASPECTO_INICIAL } from './aspectos';
 import { biomaDe } from './biomas';
 import { ICONOS_JUEGO, PALETA_JUEGO } from '@/components/ui/iconosJuego';
 import { calentarEscenario, dibujarCaido, dibujarEscena, dibujarGrieta, dibujarObjeto, duracion } from './dibujo/escenario';
 import { T, deTexto, halo, nuevoLienzo } from './dibujo/lienzo';
 import { patrulla } from './dibujo/criaturas';
-import { dibujarSerpiente } from './dibujo/serpiente';
+import { criaturaDe } from './serpiente/criaturas';
+import { pintarSerpiente } from './serpiente/serpienteEnTablero';
+import { precalentar } from './serpiente/serpientePixel';
 
 const PELIGRO = '#e4513a';
 const VIOLETA = '#b48cff';
@@ -250,39 +251,12 @@ function slideProgress(engine) {
   return Math.max(0, Math.min(1, elapsed / dur));
 }
 
-/** Gesto de la cabeza: abre la boca ante la comida, parpadea y saca la lengua. */
-function gestoDe(engine, quieto) {
-  const L = engine.levelState;
-  if (engine.state === 'dying') return { gesto: 'muerta' };
-  const h = L.snake[0];
-  const comida = L.apples.some((a) => {
-    const dx = a.x - h.x;
-    const dy = a.y - h.y;
-    const delante = dx * L.dir.x + dy * L.dir.y;
-    return delante > 0 && delante <= 2 && Math.abs(dx * L.dir.y) + Math.abs(dy * L.dir.x) === 0;
-  });
-  if (comida) return { gesto: 'boca' };
-  if (quieto) return {};
-  if (engine.time % 3700 < 130) return { gesto: 'parpadeo' };
-  const s = engine.time % 2300;
-  return { lengua: s < 360 ? [2, 5, 6, 5, 6, 3][Math.floor(s / 60)] : 0 };
-}
-
 function drawSnake(b, engine) {
   const L = engine.levelState;
   const time = engine.time;
   const quieto = engine.options.reducirMovimiento;
-  if (L.effects.impulso > 0) {
-    const h = L.snake[0];
-    halo(b, h.x * T + 8, h.y * T + 8, 22, '#ffcb62', 0.8);
-  }
-  const { cabeza } = dibujarSerpiente(b, L, slideProgress(engine), {
-    aspecto: engine.options.aspecto || ASPECTO_INICIAL,
-    destello: L.shieldFlash > 0,
-    ...gestoDe(engine, quieto),
-  });
-  const cx = Math.round(cabeza.x);
-  const cy = Math.round(cabeza.y);
+  const { x: cx, y: cy } = pintarSerpiente(b, engine, slideProgress(engine));
+  if (L.effects.impulso > 0) halo(b, cx, cy, 22, '#ffcb62', 0.5);
   if (engine.run.shieldUses > 0) anillo(b, cx, cy, 14, '#7fc4cf', 0.55 + (quieto ? 0.2 : Math.abs(Math.sin(time / 260)) * 0.35));
   if (L.invuln > 0) anillo(b, cx, cy, 16 + (quieto ? 0 : Math.round(Math.sin(time / 90))), '#e6faff', 0.9);
 }
@@ -428,7 +402,10 @@ export function draw(engine) {
 
   // Movimiento reducido: los adornos se quedan quietos.
   const adorno = engine.options.reducirMovimiento ? 0 : engine.time;
-  if (engine.state === 'countdown') calentarEscenario(bioma);
+  if (engine.state === 'countdown') { // lo caro se prepara antes de empezar a moverse
+    calentarEscenario(bioma);
+    precalentar(criaturaDe(engine.options.aspecto), 5);
+  }
   const eje = L.hazard && (L.hazard.dir === 'up' || L.hazard.dir === 'down') ? L.rows : L.cols;
   const calor = L.hazard && !L.rest ? Math.min(1, L.hazard.covered / Math.max(1, eje)) : 0;
   // Sin desplazamientos: la cuadrícula dibujada coincide con la lógica.

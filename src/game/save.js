@@ -14,7 +14,7 @@
 import { AMULETS, CONFIG, CONSUMIBLES, RELICS, SAVE_KEY } from './config';
 import { NODE_BY_ID, TREE, costeNivel, nodeMax, statLevel } from './tree';
 import { AJUSTES_INICIALES, leerAjustes } from './ajustes';
-import { ASPECTOS, ASPECTO_INICIAL } from './aspectos';
+import { ASPECTOS, ASPECTO_INICIAL, tieneAspecto } from './aspectos';
 import { HITOS } from './hitos';
 import { RETO_POR_ID } from './retos';
 
@@ -157,7 +157,7 @@ export function sanear(raw) {
   const estadisticas = Object.fromEntries(ESTADISTICAS.map((k) => [k, ent(obj(raw.estadisticas)[k], 0)]));
   const propios = Array.from(new Set([ASPECTO_INICIAL, ...arr(obj(raw.aspectos).propios, []).filter((id) => ASPECTOS[id])]));
   const puesto = obj(raw.aspectos).puesto;
-  const puedePonerse = propios.includes(puesto) || (puesto === 'abismo' && estadisticas.victorias > 0);
+  const puedePonerse = Boolean(ASPECTOS[puesto]) && tieneAspecto({ estadisticas, aspectos: { propios } }, puesto);
   const paso = obj(raw.adaptacion).paso;
 
   const retos = {};

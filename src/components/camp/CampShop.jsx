@@ -69,7 +69,7 @@ export default function CampShop({ save, onBuyAmulet, onBuyConsumible, onChooseS
 
       <section className="fichas">
         <h3 className="section-title">Aspectos</h3>
-        <p className="ficha-descripcion">Cambian los colores de tu serpiente en la partida. No dan ventaja.</p>
+        <p className="ficha-descripcion">Cada uno es otra criatura. Se mueven igual y no dan ventaja.</p>
         {Object.entries(ASPECTOS).map(([id, a]) => (
           <FichaObjeto
             key={id}

@@ -1,0 +1,68 @@
+// Salamandra: placas de carbón agrietadas, crestas de llama y cola encendida.
+const cola = (llama) => [
+  '......................................',
+  '......................................',
+  '......................................',
+  llama[0],
+  llama[1],
+  llama[2],
+  llama[3],
+  llama[4],
+];
+export default {
+  id: 'brasa',
+  contorno: '#4a1410',
+  msCuadro: 130,
+  rampas: {
+    a: ['#8a2a12', '#de6124', '#f58534', '#ffa64a', '#ffd488'],
+    b: ['#3a181c', '#592a2a', '#7e4038', '#a65c48', '#c98060'],
+  },
+  planos: { E: '#ffe27a', F: '#fff6c8', G: '#ff9a30' },
+  cuerpo: [[
+    '................',
+    '................',
+    '..........aa....',
+    'aaaaaaaaaaaaaaaa',
+    'aaaaaaaaaaaaaaaa',
+    'aaabbbbbbbbbaaaa',
+    'aEbbBBbbbbbbbEaa',
+    'EbbbBBbbbbbbbbEE',
+  ]],
+  cola: [cola([
+    '..............................aaaaaaaa',
+    '..........G..G...........aaaaaaaaaaaaa',
+    '......G.GGGGGGGGaaaaaaaaaaaaaaabbbbbaa',
+    '....GGGEEEEEEGGGGGGaaaaaaaaaaEbbbbbbbE',
+    '.GGGEEEEFFFFEEEEGGGaaaaaaaaaaEbbbbbbbE',
+  ]), cola([
+    '..............................aaaaaaaa',
+    '........G..GG............aaaaaaaaaaaaa',
+    '....GG.GGGGGGGGGaaaaaaaaaaaaaaabbbbbaa',
+    '..GGGGEEEEEEEGGGGGGaaaaaaaaaaEbbbbbbbE',
+    '....GGEEEFFFFEEEGGGaaaaaaaaaaEbbbbbbbE',
+  ]), cola([
+    '..............................aaaaaaaa',
+    '.......G...G.............aaaaaaaaaaaaa',
+    '.....GGG.GGGGGGGaaaaaaaaaaaaaaabbbbbaa',
+    '...G.GGGEEEEEGGGGGGaaaaaaaaaaEbbbbbbbE',
+    'GG.GGEEEEFFFFEEEGGGaaaaaaaaaaEbbbbbbbE',
+  ])],
+  cabeza: [
+    '....GG',
+    '....GGG...GG',
+    '..G..GEG..GGG',
+    '..GGGGEEaaaaaaaa',
+    '....GEEaaaaaaaaaaaa',
+    '.GG.aaaaaaaaaWWWNaaa',
+    '..GGEaabbbbaaWWNNaaaa',
+    '...aaabbbbbbaWWNNaaaa',
+    '...aaabbBBbbbaaaaaaaaa',
+    '...aaabbBBbbbbbaaaa1aa',
+    '...aaabbbbbbbbbbaaaaaa',
+    '...aaaEEEbbbbbEEEaaaaa',
+  ],
+  gestos: {
+    boca: [[8, 18, 'aaaa'], [9, 17, 'aEEa'], [10, 16, 'EFFE..'], [11, 14, 'EEFFF...']],
+    gesto: [[10, 22, 'GG'], [11, 22, 'EEEGG']],
+  },
+};
