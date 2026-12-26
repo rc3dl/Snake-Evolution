@@ -97,17 +97,24 @@ export function dibujarSuelo(b, L, tiempo, quieto) {
 /** ¿Pasa por debajo de la serpiente? */
 export const vaDebajo = (j) => (j.estado === 'embestir' && j.tipo === 'hondo') || j.estado === 'libre';
 
+/** Centro de Hondón, en píxeles del búfer. Se desliza entre casillas como la serpiente. */
+export function lugarDeHondon(L, parte) {
+  const j = L.jefe;
+  const de = L.jefeAntes || j;
+  const cerca = Math.abs(j.x - de.x) + Math.abs(j.y - de.y) <= 2; // al reaparecer lejos, no
+  // El último tramo llega antes al muro: así el golpe no se adelanta al dibujo.
+  const choca = j.estado === 'aturdido' || (j.estado === 'aviso' && j.rebotado);
+  const u = cerca ? Math.min(1, choca ? parte * 2.3 : parte) : 1;
+  return { x: Math.round((de.x + (j.x - de.x) * u) * T) + T / 2, y: Math.round((de.y + (j.y - de.y) * u) * T) + T / 2 };
+}
+
 export function dibujarHondon(b, L, tiempo, parte, quieto) {
   const j = L.jefe;
   const p = pose(j, quieto ? 0 : tiempo, parte, tiempo - (L.libreDesde || 0));
   const dir = nombreDe(j.mira);
   const hoja = lista(dir);
   if (!p || !hoja) return;
-  // Se desliza entre casillas como la serpiente; al reaparecer lejos, no.
-  const de = L.jefeAntes || j;
-  const cerca = Math.abs(j.x - de.x) + Math.abs(j.y - de.y) <= 2;
-  const cx = Math.round((cerca ? de.x + (j.x - de.x) * parte : j.x) * T) + T / 2;
-  const cy = Math.round((cerca ? de.y + (j.y - de.y) * parte : j.y) * T) + T / 2;
+  const { x: cx, y: cy } = lugarDeHondon(L, parte);
   const { y, lomo } = meta.animaciones[p.clip];
   b.drawImage(hoja, p.f * LADO, y, LADO, LADO, cx - LADO / 2, cy - LADO / 2, LADO, LADO);
   const l = lomo[p.f];

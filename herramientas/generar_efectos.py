@@ -338,25 +338,25 @@ ANIMACIONES = {
 }
 
 
-def main():
-    salida = Path(sys.argv[1] if len(sys.argv) > 1 else 'src/assets/sprites')
-    ancho = max(sum(c.w for c in cuadros) for cuadros, _ in ANIMACIONES.values())
-    alto = sum(cuadros[0].h for cuadros, _ in ANIMACIONES.values())
+def guardar(animaciones, salida, nombre):
+    """Una fila por animación, y su ficha al lado."""
+    ancho = max(sum(c.w for c in cuadros) for cuadros, _ in animaciones.values())
+    alto = sum(cuadros[0].h for cuadros, _ in animaciones.values())
     hoja = Image.new('RGBA', (ancho, alto))
-    datos = {}
+    filas = []
     y = 0
-    for nombre, (cuadros, ms) in ANIMACIONES.items():
+    for clave, (cuadros, ms) in animaciones.items():
         w, h = cuadros[0].w, cuadros[0].h
         for i, c in enumerate(cuadros):
             hoja.paste(c.img, (i * w, y))
-        datos[nombre] = {'y': y, 'w': w, 'h': h, 'n': len(cuadros), 'ms': ms}
+        ficha = {'y': y, 'w': w, 'h': h, 'n': len(cuadros), 'ms': ms, 'ancla': [w // 2, h // 2]}
+        filas.append(f'  "{clave}": {json.dumps(ficha)}')
         y += h
     colores = len(hoja.getcolors(1 << 20))
-    hoja.quantize(min(256, colores), dither=0).save(salida / 'efectos.png', optimize=True)
-    filas = [f'  "{k}": {json.dumps({**v, "ancla": [v["w"] // 2, v["h"] // 2]})}' for k, v in datos.items()]
-    (salida / 'efectos.json').write_text('{\n' + ',\n'.join(filas) + '\n}\n', encoding='utf-8')
-    print(f'{ancho}×{alto}, {colores} colores, {len(datos)} animaciones')
+    hoja.quantize(min(256, colores), dither=0).save(salida / f'{nombre}.png', optimize=True)
+    (salida / f'{nombre}.json').write_text('{\n' + ',\n'.join(filas) + '\n}\n', encoding='utf-8')
+    print(f'{nombre}: {ancho}×{alto}, {colores} colores, {len(filas)} animaciones')
 
 
 if __name__ == '__main__':
-    main()
+    guardar(ANIMACIONES, Path(sys.argv[1] if len(sys.argv) > 1 else 'src/assets/sprites'), 'efectos')

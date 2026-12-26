@@ -103,6 +103,15 @@ Los produce `src/game/encuentros/hondon.js` (`presentar`). Todos llevan `x y` (e
 
 En el encuentro, `manzana` llega sin `monedas`.
 
+## Progresión
+
+| `id` | Cuándo | Datos | Qué se ve | Vibración |
+|---|---|---|---|---|
+| `linaje-despierta` | Una carta despierta un linaje o lo lleva a su plenitud; sale justo después de `carta-elegida` | `id rango x y` | 120 a 1080 ms: su color recorre el cuerpo de la cabeza a la cola y su emblema sube; con rango 2, segunda onda | 14-40-22 |
+| `hito-cobrado` | Se cobra un hito, fuera de la partida | `id` | la medalla se hunde, brilla y suelta rayos, 480 ms | 16-40-24 |
+
+Los efectos de Hondón y de los topillos viven en `dibujo/efectosHondon.js` y `dibujo/efectosTopillo.js`: se suman a `Efectos` con `sumarEventos`.
+
 ## Topillos y bajada
 
 Los topillos (`src/game/encuentros/topillo.js`) avisan con `topillo-asoma`, `topillo-corre`, `topillo-choca` (`contra`), `topillo-mareado` (`ms`), `topillo-rodeado` y `topillo-huye` (`asustado`). Todos llevan `x y`.

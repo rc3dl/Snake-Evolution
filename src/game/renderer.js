@@ -15,7 +15,11 @@ import { biomaDe } from './biomas';
 import { ICONOS_JUEGO, PALETA_JUEGO } from '@/components/ui/iconosJuego';
 import { calentarEscenario, dibujarCaido, dibujarEscena, dibujarGrieta, dibujarObjeto, duracion } from './dibujo/escenario';
 import { dibujarHondon, dibujarHuecoTopillo, dibujarSuelo, dibujarTopillo, pedirHondon, vaDebajo } from './dibujo/hondon';
+import { dibujarCuentaCarril } from './dibujo/efectosHondon';
+import './dibujo/efectosTopillo'; // suma sus avisos
 import { T, deTexto, halo, nuevoLienzo } from './dibujo/lienzo';
+import { dibujarLinaje } from './dibujo/linajeEnTablero';
+import { avanceDelPaso } from './dibujo/paso';
 import { criaturaDe } from './serpiente/criaturas';
 import { dibujarEnemigo } from './serpiente/enemigos';
 import { pintarSerpiente } from './serpiente/serpienteEnTablero';
@@ -235,20 +239,11 @@ function drawApples(b, engine, time) {
 }
 
 // ---------------------------------------------------------------- serpiente
-// Deslizamiento fluido: la lógica avanza por ticks enteros, así que las colisiones
-// y el margen de gracia no cambian en nada.
-function slideProgress(engine) {
-  const dur = 1000 / Math.max(1, engine.tps());
-  const elapsed = engine.time - (engine.lastTickAt || 0);
-  if (!Number.isFinite(dur) || dur <= 0) return 1;
-  return Math.max(0, Math.min(1, elapsed / dur));
-}
-
 function drawSnake(b, engine) {
   const L = engine.levelState;
   const time = engine.time;
   const quieto = engine.options.reducirMovimiento;
-  const { x: cx, y: cy } = pintarSerpiente(b, engine, slideProgress(engine));
+  const { x: cx, y: cy } = pintarSerpiente(b, engine, avanceDelPaso(engine));
   if (engine.visuales.entrada) return;
   if (L.effects.impulso > 0) halo(b, cx, cy, 22, '#ffcb62', 0.5);
   if (engine.run.shieldUses > 0) anillo(b, cx, cy, 14, '#7fc4cf', 0.55 + (quieto ? 0.2 : Math.abs(Math.sin(time / 260)) * 0.35));
@@ -397,8 +392,10 @@ export function draw(engine) {
   drawSweep(b, L, engine.time);
   drawHazard(b, engine, bioma);
   drawForecast(b, engine, bioma);
-  if (L.jefe) dibujarSuelo(b, L, engine.time, Boolean(engine.options.reducirMovimiento));
-  else {
+  if (L.jefe) {
+    dibujarSuelo(b, L, engine.time, Boolean(engine.options.reducirMovimiento));
+    dibujarCuentaCarril(b, L.jefe, avanceDelPaso(engine));
+  } else {
     dibujarHuecoTopillo(b, L, engine.time, Boolean(engine.options.reducirMovimiento));
     fx.dibujarPuntales(b, L);
   }
@@ -408,13 +405,14 @@ export function draw(engine) {
   drawApples(b, engine, adorno);
   // Ya comidas, pero la boca todavía no ha llegado.
   fx.fantasmas.forEach((f) => dibujarObjeto(b, MANZANAS[f.tipo][0], f.x * T, f.y * T - 1));
-  const jefe = () => dibujarHondon(b, L, engine.time, slideProgress(engine), Boolean(engine.options.reducirMovimiento));
+  const jefe = () => dibujarHondon(b, L, engine.time, avanceDelPaso(engine), Boolean(engine.options.reducirMovimiento));
   if (L.jefe && vaDebajo(L.jefe)) jefe();
   drawSnake(b, engine);
   if (L.jefe && !vaDebajo(L.jefe)) jefe();
-  dibujarTopillo(b, L, slideProgress(engine), engine.tps(), Boolean(engine.options.reducirMovimiento));
+  dibujarTopillo(b, L, avanceDelPaso(engine), engine.tps(), Boolean(engine.options.reducirMovimiento));
   drawDeath(b, engine);
   fx.dibujar(b, 'encima');
+  dibujarLinaje(b, engine, avanceDelPaso(engine), spriteIcono);
   fx.dibujarCortina(b, L.cols, L.rows);
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);

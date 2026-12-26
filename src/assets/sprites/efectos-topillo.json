@@ -1,0 +1,6 @@
+{
+  "topillo-tierra": {"y": 0, "w": 40, "h": 40, "n": 6, "ms": 50, "ancla": [20, 20]},
+  "topillo-impacto": {"y": 40, "w": 32, "h": 32, "n": 5, "ms": 50, "ancla": [16, 16]},
+  "topillo-mareo": {"y": 72, "w": 48, "h": 48, "n": 5, "ms": 60, "ancla": [24, 24]},
+  "topillo-cerco": {"y": 120, "w": 48, "h": 48, "n": 5, "ms": 60, "ancla": [24, 24]}
+}

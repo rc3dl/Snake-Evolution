@@ -1633,11 +1633,11 @@ export default class SnakeEngine {
 
   chooseCard(id) {
     if (this.state !== 'choosing') return;
-    this.applyCard(id);
-    this.offer = null;
     const { type: familia, rarity: rareza } = CARD_DEFS[id] || {};
     const { x, y } = this.levelState.snake[0];
-    this.avisar('carta-elegida', { x, y, id, familia, rareza, nivel: this.cardLvl(id) });
+    this.avisar('carta-elegida', { x, y, id, familia, rareza, nivel: this.cardLvl(id) + 1 });
+    this.applyCard(id); // después: puede despertar un linaje
+    this.offer = null;
     this.notify(`Carta obtenida: ${CARD_DEFS[id] ? CARD_DEFS[id].name : id}`);
     this.acc = 0;
     if (this.exitAfterOffer) {

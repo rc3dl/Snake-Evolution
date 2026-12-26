@@ -23,7 +23,6 @@ const ASCUA = ['#ffedb0', '#ffb347', '#c4441a'];
 const PROTECCION = ['#f2fdff', '#b4e4ea', '#7fc4cf'];
 const TRAMPILLA = ['#f6ecff', '#d9c2ff', '#b48cff'];
 const PIEDRA = ['#d2dad0', '#a3b0aa', '#6f7f7e'];
-const TIERRA = ['#cfa873', '#a87b4f', '#543524'];
 const ORO = ['#fff6d0', '#ffcb62', '#f0b541'];
 const COLOR_COMBO = { 2: '#ffcb62', 3: '#ffdf8e', 5: '#fff0b8', 10: '#ffffff' };
 const FAMILIA = { Valor: '#ffcb62', Movilidad: '#8ef0a6', Defensa: '#b4e4ea', Economía: '#f0b541', Maldita: '#e6d8b0' };
@@ -45,8 +44,24 @@ Object.entries(AIRE).forEach(([id, a]) => {
   a.polvo = [BIOMAS[id].muro[5], claro, oscuro]; // lo que levanta su escombro
 });
 
-// La hoja se pide al cargar el módulo; hasta que llega, todo funciona sin animaciones.
-const imagen = typeof Image === 'undefined' ? null : Object.assign(new Image(), { src: HOJA_URL });
+export const COLOR_LINAJE = { dorado: '#ffcb62', viento: '#7fd6e8', piedra: '#d2dad0', mercader: '#f0a35a' };
+
+const HOJAS = {}; // animación -> su ficha y su imagen
+const AMBIENTES = [];
+/** Pide una hoja de animaciones. Hasta que llega, todo funciona sin ellas. */
+export function cargarHoja(url, ficha) {
+  const imagen = typeof Image === 'undefined' ? null : Object.assign(new Image(), { src: url });
+  Object.entries(ficha).forEach(([nombre, h]) => { HOJAS[nombre] = { ...h, imagen }; });
+}
+const lista = (h) => h.imagen?.complete && h.imagen.naturalWidth > 0;
+
+/** Añade los avisos de otro módulo y, si lo tiene, su goteo continuo `(fx, engine, ms)`. */
+export function sumarEventos(avisos, ambiente) {
+  Object.assign(EVENTOS, avisos);
+  if (ambiente) AMBIENTES.push(ambiente);
+}
+
+cargarHoja(HOJA_URL, HOJA);
 
 const conLava = (L) => BIOMAS[biomaDe(L.n, L.rest)].caido === 'lava';
 const limitar = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -77,6 +92,7 @@ export class Efectos {
     this.estela = null;
     this.piel = null;
     this.destello = null;
+    this.linaje = null;
     this.gracia = null;
     this.apagado = null;
     this.ola = null;
@@ -106,7 +122,7 @@ export class Efectos {
   }
 
   animar(nombre, x, y, { dy = 0, capa = 'encima', giro = 0 } = {}) {
-    if (this.reducido || this.animaciones.length >= TOPE_ANIMACIONES) return;
+    if (this.reducido || !HOJAS[nombre] || this.animaciones.length >= TOPE_ANIMACIONES) return;
     this.animaciones.push({ nombre, x, y: y + dy, desde: this.reloj, capa, giro });
   }
 
@@ -144,9 +160,9 @@ export class Efectos {
     this.rotulos.push({ texto, x, y, color, dura, tam, sube, desde: this.reloj });
   }
 
-  /** Marco quieto en una casilla: lo que queda con el movimiento reducido. */
-  marcar(x, y, color, dura = 320) {
-    if (this.reducido) this.marcos.push({ x, y, color, dura, desde: this.reloj });
+  /** Marco quieto en una casilla (o en `lado` × `lado`): lo que queda con el movimiento reducido. */
+  marcar(x, y, color, dura = 320, lado = 1) {
+    if (this.reducido) this.marcos.push({ x, y, color, dura, lado, desde: this.reloj });
   }
 
   // --------------------------------------------------------------- eventos
@@ -184,15 +200,16 @@ export class Efectos {
       p.y += p.vy * s;
     }
     const viva = (e) => this.reloj - e.desde < e.dura;
-    if (this.animaciones.length) this.animaciones = this.animaciones.filter((a) => this.reloj - a.desde < HOJA[a.nombre].n * HOJA[a.nombre].ms);
+    if (this.animaciones.length) this.animaciones = this.animaciones.filter((a) => this.reloj - a.desde < HOJAS[a.nombre].n * HOJAS[a.nombre].ms);
     if (this.rotulos.length) this.rotulos = this.rotulos.filter(viva);
     if (this.marcos.length) this.marcos = this.marcos.filter(viva);
     if (this.bultos.length) this.bultos = this.bultos.filter(viva);
     if (this.fantasmas.length) this.fantasmas = this.fantasmas.filter(viva);
-    ['temblor', 'estela', 'piel', 'destello', 'entrada', 'comboFin'].forEach((k) => {
+    ['temblor', 'estela', 'piel', 'destello', 'linaje', 'entrada', 'comboFin'].forEach((k) => {
       if (this[k] && !viva(this[k])) this[k] = null;
     });
     this.ambiente(paso, engine);
+    if (engine?.levelState) AMBIENTES.forEach((gotear) => gotear(this, engine, paso));
   }
 
   // Goteo continuo: ascuas de la lava, polvo del frente, impulso y combo.
@@ -241,16 +258,16 @@ export class Efectos {
 
   dibujar(b, capa) {
     for (const a of this.animaciones) {
-      if (a.capa !== capa || !imagen?.complete || !imagen.naturalWidth) continue;
-      const h = HOJA[a.nombre];
+      const h = HOJAS[a.nombre];
+      if (a.capa !== capa || !lista(h)) continue;
       const f = Math.min(h.n - 1, Math.floor((this.reloj - a.desde) / h.ms));
       if (a.giro) {
         b.save();
         b.translate(Math.round(a.x), Math.round(a.y));
         b.rotate(a.giro);
-        b.drawImage(imagen, f * h.w, h.y, h.w, h.h, -h.w / 2, -h.h / 2, h.w, h.h);
+        b.drawImage(h.imagen, f * h.w, h.y, h.w, h.h, -h.w / 2, -h.h / 2, h.w, h.h);
         b.restore();
-      } else b.drawImage(imagen, f * h.w, h.y, h.w, h.h, Math.round(a.x - h.w / 2), Math.round(a.y - h.h / 2), h.w, h.h);
+      } else b.drawImage(h.imagen, f * h.w, h.y, h.w, h.h, Math.round(a.x - h.w / 2), Math.round(a.y - h.h / 2), h.w, h.h);
     }
     if (capa === 'debajo') {
       this.dibujarOla(b);
@@ -267,7 +284,7 @@ export class Efectos {
     for (const m of this.marcos) {
       b.strokeStyle = m.color;
       b.lineWidth = 2;
-      b.strokeRect(m.x * T - 1, m.y * T - 1, T + 2, T + 2);
+      b.strokeRect(m.x * T - 1, m.y * T - 1, T * m.lado + 2, T * m.lado + 2);
     }
   }
 
@@ -309,8 +326,8 @@ export class Efectos {
   /** El Puntal clava vigas en el frente: una sí y una no, de tres en tres golpes. */
   dibujarPuntales(b, L) {
     const h = L.hazard;
-    if (L.rest || !h || h.freeze <= 0 || !imagen?.complete || !imagen.naturalWidth) return;
-    const v = HOJA.viga;
+    if (L.rest || !h || h.freeze <= 0 || !lista(HOJAS.viga)) return;
+    const v = HOJAS.viga;
     const enFilas = h.dir === 'up' || h.dir === 'down';
     const fijo = h.dir === 'up' ? L.rows - 1 - h.covered : h.dir === 'left' ? L.cols - 1 - h.covered : h.covered;
     const largo = enFilas ? L.cols : L.rows;
@@ -320,7 +337,7 @@ export class Efectos {
       const cuadro = Math.min(v.n - 1, Math.floor(lleva / v.ms));
       const x = centro(enFilas ? j : fijo);
       const y = centro(enFilas ? fijo : j);
-      b.drawImage(imagen, cuadro * v.w, v.y, v.w, v.h, x - v.w / 2, y - v.h / 2, v.w, v.h);
+      b.drawImage(v.imagen, cuadro * v.w, v.y, v.w, v.h, x - v.w / 2, y - v.h / 2, v.w, v.h);
     }
   }
 
@@ -526,67 +543,18 @@ const EVENTOS = {
     fx.rotular(`−${d.precio}`, x, y - 8, '#f1e4c3', {});
     fx.marcar(d.x, d.y, ORO[1], 300);
   },
-  // ---- Hondón
-  'jefe-suelo'(fx, d, x, y) {
-    fx.soltar(8, x, y, { colores: TIERRA, hacia: -Math.PI / 2, abre: 2, vel: 50, vida: 420, cae: 160, radio: 14 });
-  },
-  'jefe-entra'(fx) { fx.temblar(2, 320); },
-  'jefe-escucha'(fx, d, x, y) {
-    fx.soltar(14, x, y, { colores: TIERRA, vel: 80, vida: 420, cae: 180, radio: 18 });
-    fx.temblar(1, 140);
-  },
-  'jefe-ataque'(fx, d) { fx.temblar(d.hondo ? 2 : 1, 220); },
-  'jefe-choca'(fx, d, x, y) {
-    fx.animar('esquirlas-piedra', x, y);
-    fx.soltar(16, x, y, { colores: d.contra === 'piedra' ? PIEDRA : TIERRA, vel: 120, vida: 460, cae: 200, radio: 16 });
-    fx.temblar(3, 240);
-  },
-  'jefe-cerco'(fx, d, x, y) {
-    fx.destello = { desde: fx.reloj, dura: 300 };
-    fx.animar('anillo-oro', x, y, { capa: 'debajo' });
-    // Justo cuando se ve caer la losa.
-    fx.tras((d.ms || 1000) * 0.7, () => {
-      fx.animar('esquirlas-piedra', x, y);
-      fx.soltar(18, x, y, { colores: PIEDRA, vel: 130, vida: 560, tam: 3, cae: 220, radio: 10 });
-      fx.temblar(3, 220);
-    });
-  },
-  'jefe-golpe'(fx, d, x, y) {
-    const texto = { 2: '¡Una losa menos!', 1: '¡Queda una!', 0: '¡Libre!' }[d.restante];
-    fx.tras(700, () => fx.rotular(texto, x, y - 34, '#ffedb0', { dura: 1200, tam: 1.05, sube: 0.5 }));
-  },
-  'jefe-se-libra'(fx, d, x, y) { fx.rotular('Se escapa', x, y - 30, '#f1e4c3', { dura: 800, tam: 0.8 }); },
-  'jefe-se-hunde'(fx, d, x, y) { fx.soltar(10, x, y, { colores: TIERRA, vel: 60, vida: 380, cae: 140, radio: 16 }); },
-  'jefe-derrota'(fx, d, x, y) {
-    fx.tras(500, () => {
-      fx.animar('haz-trampilla', x, y, { dy: -24 });
-      fx.soltar(20, x, y, { colores: TRAMPILLA, vel: 110, vida: 700 });
-    });
-    [0, 250].forEach((ms) => fx.tras(ms, () => fx.animar('anillo-oro', x, y, { capa: 'debajo' })));
-  },
+  // Su color recorre el cuerpo y su emblema sube: se dibuja en linajeEnTablero.js.
   'linaje-despierta'(fx, d, x, y) {
-    if (d.x === undefined) return;
-    const color = { dorado: '#f2b84b', viento: '#7fd6e8', piedra: '#c9d2c4', mercader: '#f2b84b' }[d.id];
-    fx.animar('anillo-oro', x, y, { capa: 'debajo' });
-    if (d.rango > 1) fx.tras(420, () => fx.animar('anillo-oro', x, y, { capa: 'debajo' }));
-    fx.soltar(12, x, y, { colores: [color, '#fff6da'], vel: 70, vida: 600 });
-  },
-  // ---- Topillos: lo mismo que Hondón, en pequeño
-  'topillo-asoma'(fx, d, x, y) { fx.soltar(6, x, y, { colores: TIERRA, hacia: -Math.PI / 2, abre: 2, vel: 40, vida: 340, cae: 160, radio: 4 }); },
-  'topillo-choca'(fx, d, x, y) { fx.soltar(8, x, y, { colores: PIEDRA, vel: 60, vida: 340, cae: 160, radio: 5 }); },
-  'topillo-rodeado'(fx, d, x, y) {
-    fx.animar('anillo-oro', x, y, { capa: 'debajo' });
-    fx.rotular('¡Rodeado!', x, y - 16, '#ffedb0', { dura: 900, tam: 0.9 });
-  },
-  'topillo-huye'(fx, d, x, y) { fx.soltar(5, x, y, { colores: TIERRA, vel: 40, vida: 300, cae: 140, radio: 4 }); },
-  'cola-perdida'(fx, d, x, y) {
-    fx.gracia = null;
-    fx.destello = { desde: fx.reloj, dura: 90 };
-    fx.piel = { celdas: d.piel, desde: fx.reloj, dura: fx.reducido ? 200 : 450 };
-    fx.animar('choque', x, y);
-    fx.temblar(3, 220);
-    fx.rotular(`−${d.piel.length}`, x, y - 10, '#ff9a7a', { tam: 0.95 });
-    fx.marcar(d.x, d.y, '#e4513a', 400);
+    const color = COLOR_LINAJE[d.id];
+    if (!color || d.x === undefined) return;
+    fx.destello = null; // sustituye al de la carta
+    fx.linaje = { id: d.id, rango: d.rango, desde: fx.reloj + 120, dura: 960 };
+    fx.tras(120, () => {
+      fx.animar('anillo-marfil', x, y);
+      fx.soltar(d.rango > 1 ? 22 : 14, x, y, { colores: ['#ffffff', color, color], vel: 95, vida: 620, tam: 3 });
+    });
+    if (d.rango > 1) fx.tras(420, () => fx.animar('anillo-oro', x, y));
+    fx.marcar(d.x, d.y, color, 900);
   },
   muerte(fx, d, x, y) {
     fx.gracia = null;

@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { cargarConDiagnostico, copiarAntesDeSustituir, guardarProgreso } from '@/game/save';
 import { movimientoReducido } from '@/game/ajustes';
 import { ajustarSonido, conectarSonido, ponerAmbiente, sonar } from '@/audio/sonido';
-import { permitirVibracion, useBotonAtras } from '@/lib/movil';
+import { permitirVibracion, useBotonAtras, vibrar } from '@/lib/movil';
+import { vibracionDe } from '@/lib/vibraciones';
 import { useActualizaciones } from '@/lib/actualizaciones';
 import {
   alternarConsumible,
@@ -81,6 +82,13 @@ export default function Home() {
   // Todos los botones de los menús suenan igual; en la partida suena lo que pasa.
   const alTocar = (e) => {
     if (pantalla !== 'partida' && e.target.closest('button, a, [role="tab"]')) sonar('toque');
+  };
+
+  // La medalla se celebra sola al cambiar de estado.
+  const cobrarHito = (id) => {
+    if (!aplicar(reclamarHito, id)) return;
+    sonar('logro');
+    vibrar(vibracionDe('hito-cobrado'));
   };
 
   useEffect(() => conectarSonido(), []);
@@ -173,7 +181,7 @@ export default function Home() {
             alAlternarReliquia={(id) => aplicar(alternarReliquia, id)}
             alAlternarDesafio={() => aplicar(alternarDesafio)}
             alReclamarCofre={conSonido('cofre', reclamarCofre)}
-            alReclamarHito={conSonido('logro', reclamarHito)}
+            alReclamarHito={cobrarHito}
             alFijarMeta={(id) => aplicar(fijarMeta, id)}
             alPonerBrasa={(n) => aplicar(ponerBrasa, n)}
             alCambiarAjustes={(cambios) => aplicar(cambiarAjustes, cambios)}
@@ -199,7 +207,7 @@ export default function Home() {
             result={resultado}
             save={guardado}
             onBuyNode={conSonido('compra', comprarNodo)}
-            onClaim={conSonido('logro', reclamarHito)}
+            onClaim={cobrarHito}
             onRetry={repetir}
             onReplaySeed={() => iniciarPartida(resultado.semilla)}
             onMenu={irAlCampamento}

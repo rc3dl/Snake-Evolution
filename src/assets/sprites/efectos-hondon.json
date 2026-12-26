@@ -1,0 +1,10 @@
+{
+  "hondon-tierra": {"y": 0, "w": 96, "h": 96, "n": 7, "ms": 50, "ancla": [48, 48]},
+  "hondon-surco": {"y": 96, "w": 32, "h": 32, "n": 5, "ms": 52, "ancla": [16, 16]},
+  "hondon-impacto": {"y": 128, "w": 64, "h": 80, "n": 6, "ms": 50, "ancla": [32, 40]},
+  "hondon-cerco": {"y": 208, "w": 96, "h": 96, "n": 6, "ms": 60, "ancla": [48, 48]},
+  "hondon-losa": {"y": 304, "w": 112, "h": 112, "n": 8, "ms": 58, "ancla": [56, 56]},
+  "hondon-libre": {"y": 416, "w": 112, "h": 112, "n": 8, "ms": 70, "ancla": [56, 56]},
+  "hondon-oido": {"y": 528, "w": 32, "h": 32, "n": 5, "ms": 70, "ancla": [16, 16]},
+  "hondon-resoplido": {"y": 560, "w": 40, "h": 32, "n": 5, "ms": 65, "ancla": [20, 16]}
+}

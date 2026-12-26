@@ -228,3 +228,23 @@
   .pc-progreso { row-gap: 4px; }
   .pc-meta .meta-desc { display: none; }
 }
+
+/* ---- Cobro de un hito ------------------------------------------------------------------ */
+/* La medalla se hunde y vuelve; a los 80 ms salen los rayos (cobro-hito.png, 6 × 64 px). */
+.medalla--cobrada { position: relative; z-index: 1; animation: medalla-cobrada 480ms steps(1, end); }
+.medalla-cobro {
+  position: absolute; left: 50%; top: 50%; width: var(--lado); height: var(--lado); margin: calc(var(--lado) / -2) 0 0 calc(var(--lado) / -2);
+  background-repeat: no-repeat; background-size: calc(var(--lado) * 6) var(--lado); image-rendering: pixelated; pointer-events: none;
+  animation: medalla-rayos 360ms 80ms steps(6, end) both;
+}
+@keyframes medalla-cobrada {
+  0% { transform: translateY(4px) scale(0.9); }
+  17% { transform: translateY(-4px) scale(1.12); }
+  40% { transform: translateY(-2px) scale(1.05); }
+  62% { transform: none; }
+}
+@keyframes medalla-rayos { from { background-position: 0 0; } to { background-position: calc(var(--lado) * -6) 0; } }
+/* Sin movimiento: un marco quieto alrededor, el tiempo que dura el aviso. */
+html[data-movimiento='reducido'] .medalla-cobro { inset: -4px; width: auto; height: auto; margin: 0; background-image: none !important; box-shadow: inset 0 0 0 4px #ffcb62; }
+html[data-movimiento='reducido'] .medalla--cobrada { animation: none !important; }
+.meta-cobrada { display: inline-flex; align-items: center; gap: 10px; }

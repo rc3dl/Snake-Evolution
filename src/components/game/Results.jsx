@@ -11,6 +11,8 @@ import MuestraSerpiente from '@/components/camp/MuestraSerpiente';
 import { tramoNuevo } from '@/game/tramos';
 import VistaTramo from '@/components/ui/VistaTramo';
 import BarraMeta from '@/components/ui/BarraMeta';
+import Medalla from '@/components/ui/Medalla';
+import { HITOS } from '@/game/hitos';
 import { canBuy, costOf, iconoNodo, recommendNode } from '@/game/tree';
 
 const RECUERDOS = import.meta.glob('/src/assets/campamento/recuerdo-*.png', { eager: true, import: 'default' });
@@ -179,7 +181,7 @@ export default function Results({ result, save, onBuyNode, onClaim, onRetry, onR
               <BarraMeta key={m.id} meta={(save.hitos || []).includes(m.id) ? { ...m, lista: false, hay: m.meta } : m}>
                 {m.clase === 'hito' && m.lista && (
                   (save.hitos || []).includes(m.id)
-                    ? <span className="ficha-estado">Cobrado</span>
+                    ? <span className="ficha-estado meta-cobrada">Cobrado <Medalla recien familia={HITOS.find((h) => h.id === m.id).familia} estado="lograda" icono={m.icono} px={1} /></span>
                     : <button type="button" className="btn-buy" onClick={() => onClaim(m.id)}>Cobrar</button>
                 )}
               </BarraMeta>

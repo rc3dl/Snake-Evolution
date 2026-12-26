@@ -6,6 +6,8 @@ const VIBRACIONES = {
   manzana: (d) => ({ gold: 14, crystal: [10, 30, 10] }[d.tipo]),
   'combo-tramo': 14,
   'carta-elegida': 16,
+  'linaje-despierta': [14, 40, 22],
+  'hito-cobrado': [16, 40, 24],
   'salida-abierta': [12, 60, 18],
   'nivel-superado': [18, 40, 18],
   cuenta: (d) => (d.n === 0 ? 12 : undefined),
