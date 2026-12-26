@@ -13,6 +13,7 @@
     "android:open": "cap open android",
     "probar": "node --test pruebas/*.prueba.mjs",
     "simular": "node herramientas/simular.mjs",
+    "capturar": "node herramientas/capturar.mjs",
     "release:preparar": "node scripts/preparar-release.cjs",
     "sprites": "python3 herramientas/generar_serpiente.py",
     "interfaz": "python3 herramientas/generar_interfaz.py",
