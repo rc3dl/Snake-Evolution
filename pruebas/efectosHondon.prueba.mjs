@@ -23,7 +23,7 @@ const montar = (reducido) => {
     options: {},
     run: { combo: 0 },
     time: 70,
-    lastTickAt: 0,
+    avance: 0.5,
     tps: () => 7,
     comboMult: () => 1,
     hazardWarnRatio: () => 0,

@@ -304,10 +304,15 @@ export function plan({ celdas, previas, t, dir }) {
   const cabezaPrevia = ant[0];
   const seMovio = cabezaPrevia.x !== cam[0].x || cabezaPrevia.y !== cam[0].y;
   const k = seMovio ? Math.round(Math.max(0, Math.min(1, t)) * T) : T;
+  // Túnel: sale por un borde y entra por el opuesto. La cabeza no cruza el tablero:
+  // se ve salir por un lado mientras asoma por el otro.
+  const cruza = (cam[0].x - cabezaPrevia.x) * dir.x + (cam[0].y - cabezaPrevia.y) * dir.y < 0;
+  const origen = cruza ? resta(cam[0], dir) : cabezaPrevia;
   const cabeza = {
-    x: Math.round(cabezaPrevia.x * T + (cam[0].x - cabezaPrevia.x) * k),
-    y: Math.round(cabezaPrevia.y * T + (cam[0].y - cabezaPrevia.y) * k),
+    x: Math.round(origen.x * T + (cam[0].x - origen.x) * k),
+    y: Math.round(origen.y * T + (cam[0].y - origen.y) * k),
   };
+  const sale = cruza && k < T ? { x: cabezaPrevia.x * T + dir.x * k, y: cabezaPrevia.y * T + dir.y * k } : null;
   // La casilla que la cola está dejando libre. Si creció, la cola no se mueve.
   const ultima = cam[cam.length - 1];
   const colaPrevia = ant[ant.length - 1];
@@ -328,12 +333,12 @@ export function plan({ celdas, previas, t, dir }) {
     if (!desde) desde = { x: -hacia.x || 0, y: -hacia.y || 0 };
     piezas.push({ x: c.x * T, y: c.y * T, hacia, desde, s0: (i - 1) * T + k });
   }
-  return { piezas, cabeza, largo };
+  return { piezas, cabeza, sale, largo };
 }
 
 // ------------------------------------------------------------ lienzos y caché
 const cache = new Map();
-const MAX_CACHE = 2000; // piezas de 16×16: 1 KB cada una y otro su sombra
+const MAX_CACHE = 3000; // piezas de 16×16: 1 KB cada una y otro su sombra
 
 function nuevoLienzo(ancho, alto, datos) {
   const c = document.createElement('canvas');
@@ -343,10 +348,15 @@ function nuevoLienzo(ancho, alto, datos) {
   return c;
 }
 
-/** Lienzo guardado con su sombra. Al llenarse, sale el que lleva más tiempo. */
+/** Lienzo guardado con su sombra. Al llenarse, sale el que lleva más tiempo sin usarse. */
 export function lienzoDe(clave, ancho, alto, hacer) {
   let c = cache.get(clave);
-  if (c) return c;
+  if (c) {
+    // Al final de la lista: así nunca se tira lo que se está usando.
+    cache.delete(clave);
+    cache.set(clave, c);
+    return c;
+  }
   const datos = hacer();
   const negro = new Uint8ClampedArray(datos.length);
   for (let i = 3; i < datos.length; i += 4) negro[i] = datos[i];
@@ -371,14 +381,15 @@ export const cod = (v) => (v.x + 1) * 3 + v.y + 1;
  */
 export function dibujarSerpiente(b, { criatura, celdas, previas, t, dir, tiempo = 0, gesto = 'normal', modo = 'normal', bultos = [], dentro = 0 }) {
   const recorrido = plan({ celdas, previas, t: dentro ? 1 : t, dir });
-  const { cabeza, largo } = recorrido;
+  const { cabeza, sale, largo } = recorrido;
   // Lo que ya entró no se pinta; el resto avanza por el mismo camino.
   const piezas = dentro ? recorrido.piezas.map((p) => ({ ...p, s0: p.s0 + dentro })).filter((p) => p.s0 - 8 < largo + PUNTA) : recorrido.piezas;
+  nuevas = 0;
   const modoEn = typeof modo === 'function' ? modo : () => modo;
   const cuadro = Math.floor(tiempo / (criatura.msCuadro || 140)) % cuadrosDe(criatura);
   const dibujos = piezas.map((p) => {
     const cerca = bultos.find((q) => Math.abs(q - p.s0) < 20);
-    const bulto = cerca === undefined ? null : Math.round((cerca - p.s0) / 2) * 2;
+    const bulto = cerca === undefined ? null : Math.round((cerca - p.s0) / 4) * 4;
     return trozo(criatura, p, largo, cuadro, modoEn(Math.max(0, p.s0)), bulto);
   });
   const mc = modoEn(0);
@@ -392,14 +403,19 @@ export function dibujarSerpiente(b, { criatura, celdas, previas, t, dir, tiempo 
   b.globalAlpha = 0.35 * opacidad;
   piezas.forEach((p, i) => { const d = dibujos[i]; b.drawImage(d.c.sombra, d.x, d.y, T, T, p.x, p.y + 3, T, T); });
   if (!dentro) b.drawImage(lc.sombra, hx, hy + 3);
+  if (sale && !dentro) b.drawImage(lc.sombra, sale.x + 8 - L / 2, sale.y + 11 - L / 2);
   b.globalAlpha = opacidad;
   piezas.forEach((p, i) => { const d = dibujos[i]; b.drawImage(d.c.dibujo, d.x, d.y, T, T, p.x, p.y, T, T); });
   if (!dentro) b.drawImage(lc.dibujo, hx, hy);
+  if (sale && !dentro) b.drawImage(lc.dibujo, sale.x + 8 - L / 2, sale.y + 8 - L / 2);
   return cabeza;
 }
 
 const cuadrosDe = (criatura) => Math.max(criatura.cuerpo.length, criatura.cola.length);
 const LEJOS = 1e6;
+
+let nuevas = 0; // piezas dibujadas en este fotograma
+const NUEVAS_POR_FOTOGRAMA = 2;
 
 /** Tramo recto del cuerpo, un periodo más una casilla: se recorta según la fase. */
 function tramoRecto(criatura, hacia, cuadro, modo) {
@@ -427,39 +443,60 @@ function tramoRecto(criatura, hacia, cuadro, modo) {
 /** Lienzo y recorte que corresponden a una casilla del cuerpo. */
 function trozo(criatura, p, largo, cuadro, modo, bulto) {
   const periodo = criatura.cuerpo[0][0].length;
-  // Lejos de los extremos solo importa la fase del patrón: la caché se reutiliza.
-  const medio = p.s0 >= 8 && p.s0 + 8 < largo + PUNTA - COLA;
+  // La caché solo distingue lo que se ve: la fase del patrón, el corte de la cabeza
+  // y, si toca la cola, lo que falta hasta la punta. Si la clave llevara el largo de
+  // la serpiente, cada manzana obligaría a dibujar casi todo de nuevo.
+  const falta = largo + PUNTA - COLA - p.s0; // px hasta donde empieza la tira de cola
+  const cuello = p.s0 < 8;
+  const conCola = falta < 8;
+  const soloCola = falta <= -8;
+  const medio = !cuello && !conCola;
   const fase = (p.s0 - 8 + periodo * 2) % periodo;
   if (medio && bulto === null && p.hacia.x === -p.desde.x && p.hacia.y === -p.desde.y) {
     const c = tramoRecto(criatura, p.hacia, cuadro, modo);
     const corrido = p.hacia.x + p.hacia.y > 0 ? periodo - fase : fase;
     return { c, x: p.hacia.x ? corrido : 0, y: p.hacia.x ? 0 : corrido };
   }
-  const s0 = medio ? 8 + fase : p.s0;
-  // En los extremos cuentan además el corte de la cabeza y lo que falta de cola.
-  const corte = p.s0 < 8 ? p.s0 : 'x';
-  const resto = medio ? 'm' : largo - p.s0;
-  const clave = `${criatura.id}|${cod(p.hacia)}${cod(p.desde)}|${fase}|${corte}|${resto}|${cuadro}|${modo}|${bulto}`;
-  const c = lienzoDe(clave, T, T, () => pixelesCuerpo(criatura, p.hacia, p.desde, s0, medio ? LEJOS : largo, cuadro, modo, bulto));
+  const corte = cuello ? `c${p.s0}` : soloCola ? 'x' : fase;
+  const claveDe = (m, q) => `${criatura.id}|${cod(p.hacia)}${cod(p.desde)}|${corte}|${conCola ? falta : 'm'}|${cuadro}|${m}|${q}`;
+  const clave = claveDe(modo, bulto);
+  if (!cache.has(clave)) {
+    // Dibujar muchas piezas nuevas en un fotograma da un tirón. Pasado el tope, este
+    // tramo sale un instante sin bulto o sin encender, si eso ya está dibujado.
+    if (nuevas >= NUEVAS_POR_FOTOGRAMA && modo !== 'destello') {
+      const simple = [claveDe(modo, null), claveDe('normal', null)].find((k) => cache.has(k));
+      if (simple) return { c: lienzoDe(simple), x: 0, y: 0 };
+    }
+    nuevas += 1;
+  }
+  const c = lienzoDe(clave, T, T, () => pixelesCuerpo(criatura, p.hacia, p.desde, medio ? 8 + fase : p.s0, conCola ? largo : LEJOS, cuadro, modo, bulto));
   return { c, x: 0, y: 0 };
 }
 
 // ------------------------------------------------------------ precalentado
 const DIRS = [{ x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }, { x: 0, y: -1 }];
 
+// Lo normal primero; después, el cuerpo encendido, que se ve en cada combo. Sus curvas
+// no: con criaturas de varios cuadros no cabrían en la caché, y se dibujan al vuelo.
 function* pendientes(criatura) {
+  for (const modo of ['normal', 'encendido']) yield* pendientesDe(criatura, modo);
+}
+
+function* pendientesDe(criatura, modo) {
   const periodo = criatura.cuerpo[0][0].length;
-  for (const dir of DIRS) for (const g of GESTOS) yield () => lienzoDe(`${criatura.id}|c|${cod(dir)}|${g}|normal`, LADO_CABEZA, LADO_CABEZA, () => pixelesCabeza(criatura, dir, g, 'normal'));
+  for (const dir of DIRS) for (const g of GESTOS) yield () => lienzoDe(`${criatura.id}|c|${cod(dir)}|${g}|${modo}`, LADO_CABEZA, LADO_CABEZA, () => pixelesCabeza(criatura, dir, g, modo));
   for (let q = 0; q < cuadrosDe(criatura); q += 1) {
     for (const hacia of DIRS) {
-      yield () => tramoRecto(criatura, hacia, q, 'normal');
+      yield () => tramoRecto(criatura, hacia, q, modo);
       for (const desde of DIRS) {
-        if (desde.x * hacia.x + desde.y * hacia.y) continue;
-        for (let f = 0; f < periodo; f += 1) yield () => trozo(criatura, { hacia, desde, s0: 8 + f }, LEJOS, q, 'normal', null);
+        if (modo !== 'normal' || desde.x * hacia.x + desde.y * hacia.y) continue;
+        for (let f = 0; f < periodo; f += 1) yield () => trozo(criatura, { hacia, desde, s0: 8 + f }, LEJOS, q, modo, null);
       }
       // La cola en recto; en curva aparece de tres en tres y no se nota.
       const recta = { x: -hacia.x || 0, y: -hacia.y || 0 };
-      for (let r = -16; r < COLA + 2; r += 1) yield () => trozo(criatura, { hacia, desde: recta, s0: 320 - r }, 320, q, 'normal', null);
+      for (let r = -16; r < COLA + 2; r += 1) yield () => trozo(criatura, { hacia, desde: recta, s0: 320 - r }, 320, q, modo, null);
+      // El cuello, que cambia en cada píxel que avanza.
+      for (let s0 = -8; s0 < 8; s0 += 1) yield () => trozo(criatura, { hacia, desde: recta, s0 }, LEJOS, q, modo, null);
     }
   }
 }
@@ -475,6 +512,7 @@ export function precalentar(criatura, msMax = 3) {
   while (performance.now() < fin) {
     const sig = precalentado.cola.next();
     if (sig.done) return true;
+    nuevas = 0; // aquí no hay fotograma que proteger: se dibuja de verdad
     sig.value();
   }
   return false;

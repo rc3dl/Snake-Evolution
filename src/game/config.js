@@ -142,6 +142,10 @@ export const CONFIG = {
   // Franja de notificaciones: alto fijo bajo el HUD, nunca sobre el tablero.
   notices: { duration: 2000, maxQueue: 2 },
 
+  // Tiempo mínimo entre dibujos en el móvil. Por debajo de lo que dura un fotograma a
+  // 100 Hz (10 ms) y por encima de uno a 120 Hz (8,3 ms), con holgura para los dos.
+  render: { minMs: 9.2 },
+
   // Cuenta atrás tras elegir carta, al empezar nivel y al salir de la sala.
   // `short`: tras elegir carta o al salir de la pausa.
   countdown: { seconds: 2, short: 0.8 },

@@ -136,11 +136,14 @@ function CopiaPartida({ save, alImportar }) {
 export default function PanelAjustes({ save, alCambiar, alImportar, actualizaciones }) {
   const a = save.ajustes;
   const tactil = useEsTactil();
+  const version = <PanelVersion actualizaciones={actualizaciones} />;
+  const hayNueva = Boolean(actualizaciones?.estado.nueva); // entonces va lo primero: es a lo que se viene
   const poner = (clave) => (valor) => alCambiar({ [clave]: valor });
 
   return (
     <div className="fichas-columnas">
       <div className="fichas-pila">
+        {hayNueva && version}
         <section className="fichas">
           <h3 className="section-title">Sonido</h3>
           <Interruptor icono={a.silencio ? 'silencio' : 'sonido'} nombre="Sonido" activo={!a.silencio} alCambiar={(si) => alCambiar({ silencio: !si })} />
@@ -199,7 +202,7 @@ export default function PanelAjustes({ save, alCambiar, alImportar, actualizacio
           />
         </section>
         <CopiaPartida save={save} alImportar={alImportar} />
-        <PanelVersion actualizaciones={actualizaciones} />
+        {!hayNueva && version}
       </div>
     </div>
   );

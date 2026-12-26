@@ -192,13 +192,16 @@ export default function PantallaCampamento({
       )}
 
       {!aviso && !hoja && !enSecuencia && actualizaciones?.avisar && (
-        <div className="pergamino pc-aviso" role="status">
+        <div className="pergamino pc-aviso pc-aviso-version" role="status">
           <p>
             {actualizaciones.estado.nueva.obligatoria ? 'Actualización importante' : 'Hay una versión nueva'}:{' '}
             <span className="num">{actualizaciones.estado.nueva.version}</span>
           </p>
+          {actualizaciones.estado.nueva.novedades && (
+            <p className="pc-aviso-novedades" tabIndex={0} aria-label="Qué cambia">{actualizaciones.estado.nueva.novedades}</p>
+          )}
           <div className="pc-aviso-botones">
-            <button type="button" className="btn-primary btn-sm" onClick={() => setSeccion('ajustes')}>Ver</button>
+            <button type="button" className="btn-primary btn-sm" onClick={() => setSeccion('ajustes')}>Actualizar</button>
             {!actualizaciones.estado.nueva.obligatoria && (
               <button type="button" className="btn-ghost btn-sm" onClick={actualizaciones.aplazar}>Más tarde</button>
             )}

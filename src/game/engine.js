@@ -70,9 +70,8 @@ export default class SnakeEngine {
     this.snapT = 0;
     this.lastDrawAt = 0;
     this.isMobile = false;
-    this.alpha = 0;
-    // Momento del último avance lógico: el dibujado interpola desde ahí.
-    this.lastTickAt = 0;
+    this.avance = 1; // parte del paso ya recorrida (0 a 1), solo para dibujar
+    this.durPaso = 0; // lo que duraba el paso cuando se midió `acc`
     this.view = { size: 400, dpr: 1 };
     this.offer = null;
     this.notices = [];
@@ -272,7 +271,7 @@ export default class SnakeEngine {
 
     this.spawnApple('normal');
     this.acc = 0;
-    this.lastTickAt = this.time;
+    this.avance = 0;
     this.levelState.radar = this.computeRadar();
     this.resize(); // la arena tiene menos casillas
     this.avisar('nivel-inicio', { nivel: n, zona: zone, ...map.snake[0] });
@@ -324,13 +323,15 @@ export default class SnakeEngine {
     if (dt > 250) dt = 250;
 
     if (this.state !== 'over') this.tickNotices(dt);
-    if (this.state !== 'paused') this.visuales.avanzar(dt, this);
+    if (this.state !== 'paused') {
+      this.visuales.avanzar(dt, this);
+      this.avance = Math.min(1, this.avance + (dt * this.tps()) / 1000);
+    }
 
     // Final: la muerte o la victoria se ven un momento antes de los resultados.
     if (this.state === 'dying' || this.state === 'celebrando') {
       this.deathTimer -= dt;
       this.finalMs += dt;
-      this.alpha = 1;
       this.drawIfDue(t);
       if (this.deathTimer <= 0) this.finishNow();
       return;
@@ -338,7 +339,6 @@ export default class SnakeEngine {
 
     // Margen de gracia: la serpiente espera sin avanzar y sin morir.
     if (this.state === 'playing' && this.levelState && this.levelState.grace) {
-      this.alpha = 1;
       this.stepGrace(dt);
       this.drawIfDue(t);
       return;
@@ -368,22 +368,26 @@ export default class SnakeEngine {
     if (this.state === 'playing' || this.state === 'choosing') this.stepHazard(dt);
 
     if (this.state === 'playing') {
+      // Si la velocidad cambia a medio paso (Freno, Impulso, una carta) se conserva la
+      // parte recorrida, no los milisegundos: si no, la serpiente se vería retroceder.
+      const ahora = 1000 / this.tps();
+      if (this.durPaso) this.acc *= ahora / this.durPaso;
       this.acc += dt;
       let guard = 0;
       while (this.state === 'playing' && !this.levelState.grace && guard < 6) {
         const dur = 1000 / this.tps();
         if (this.acc < dur) break;
+        this.avance = 1;
         this.tick();
         this.acc -= dur;
         // El dibujo cuenta también lo que sobra del paso: sin esto tiembla en cada casilla.
-        if (this.lastTickAt === this.time) this.lastTickAt -= this.acc;
+        if (this.avance === 0) this.avance = Math.min(1, (this.acc * this.tps()) / 1000);
         guard += 1;
       }
-      this.alpha = Math.min(1, this.acc / (1000 / this.tps()));
+      this.durPaso = 1000 / this.tps();
     } else {
-      // Con las cartas a punto de salir, el paso del mordisco termina de verse.
       this.acc = 0;
-      this.alpha = this.state === 'choosing' ? Math.min(1, this.alpha + dt / (1000 / this.tps())) : 1;
+      this.durPaso = 0;
     }
 
     this.drawIfDue(t);
@@ -725,7 +729,7 @@ export default class SnakeEngine {
 
     if (this.isSolid(nx, ny) && !this.breakWall(nx, ny)) {
       if (L.invuln > 0) {
-        L.prevSnake = L.snake.map((p) => ({ ...p }));
+        this.quedarse();
         return;
       }
       this.beginGrace(nx, ny, this.collisionKind(nx, ny));
@@ -741,7 +745,7 @@ export default class SnakeEngine {
     for (let i = 0; i < limit; i += 1) {
       if (L.snake[i].x === nx && L.snake[i].y === ny) {
         if (L.invuln > 0) {
-          L.prevSnake = L.snake.map((p) => ({ ...p }));
+          this.quedarse();
           return;
         }
         this.beginGrace(nx, ny, 'cuerpo');
@@ -769,12 +773,19 @@ export default class SnakeEngine {
     L.radar = this.computeRadar();
   }
 
+  // Un paso sin moverse, mientras es intocable. Los demás sí avanzan.
+  quedarse() {
+    const L = this.levelState;
+    L.prevSnake = L.snake.map((p) => ({ ...p }));
+    this.avance = 0;
+  }
+
   // Mueve la cabeza a (x, y); la cola se queda si creció.
   advanceSnake(x, y, growth) {
     const L = this.levelState;
     L.prevSnake = L.snake.map((p) => ({ ...p }));
     L.snake.unshift({ x, y });
-    this.lastTickAt = this.time;
+    this.avance = 0;
     if (growth === 0) {
       L.snake.pop();
       return;
@@ -844,7 +855,9 @@ export default class SnakeEngine {
         L.dir = dir;
         L.grace = null;
         this.run.lastCollision = null;
-        this.acc = 0;
+        // Ya esperó durante el margen: el giro sale en el acto, sin otro paso parada.
+        this.durPaso = 1000 / this.tps();
+        this.acc = this.durPaso;
         L.golpes += 1;
         this.run.rescates += 1;
         L.hazard.freeze = Math.max(L.hazard.freeze, this.linaje('viento'));
@@ -921,6 +934,8 @@ export default class SnakeEngine {
     const ai = L.apples.findIndex((a) => a.x === dest.x && a.y === dest.y);
     const apple = ai >= 0 ? L.apples[ai] : null;
     this.advanceSnake(dest.x, dest.y, apple ? this.crecimiento(apple) : 0);
+    // Se salta a medio paso: el vuelo dura lo que queda de él y no se corta al llegar.
+    this.avance = Math.min(1, (this.acc * this.tps()) / 1000);
 
     if (apple) {
       L.apples.splice(ai, 1);
@@ -1815,7 +1830,7 @@ export default class SnakeEngine {
     this.run.comboTimer = 0;
     this.ensureNormalApple();
     this.acc = 0;
-    this.lastTickAt = this.time;
+    this.avance = 0;
     this.notices = [];
     this.avisar('nivel-inicio', { nivel: n, zona: zone, ...start });
     this.startCountdown();
@@ -1864,7 +1879,7 @@ export default class SnakeEngine {
     };
 
     this.acc = 0;
-    this.lastTickAt = this.time;
+    this.avance = 0;
     this.state = 'rest';
     this.avisar('nivel-inicio', { nivel: prev.n, zona: prev.zone, ...start });
     this.emit();
@@ -1890,7 +1905,7 @@ export default class SnakeEngine {
     L.snake.unshift({ x: nx, y: ny });
     L.snake.pop();
     L.tick += 1;
-    this.lastTickAt = this.time;
+    this.avance = 0;
 
     const item = L.items.find((it) => !it.bought && it.x === nx && it.y === ny);
     if (item) this.buyRestItem(item);
@@ -1928,7 +1943,9 @@ export default class SnakeEngine {
 
   // Mantiene el límite de dibujo móvil en 60 FPS; la simulación sigue por ticks.
   drawIfDue(timestamp) {
-    if (this.isMobile && timestamp - this.lastDrawAt < 1000 / 60) return;
+    // Solo recorta en pantallas de más de 100 Hz, y siempre uno de cada dos. Con el
+    // límite justo en 1000/60, a 60 Hz se perdía casi la mitad de los fotogramas.
+    if (this.isMobile && timestamp - this.lastDrawAt < CONFIG.render.minMs) return;
     this.lastDrawAt = timestamp;
     // En pausa nada cambia: con un dibujo basta (y no se gasta batería).
     if (this.state === 'paused' && this.dibujadoEnPausa) return;

@@ -3,7 +3,7 @@
 Un snake roguelike en pixel art para PC y Android. Diez niveles, un derrumbe
 que no espera, cartas que cambian cada partida y mejoras que se quedan contigo.
 
-**Versión 1.2.0** · Identificador Android `com.snakeevolution.game` · Sin cuentas
+**Versión 1.2.1** · Identificador Android `com.snakeevolution.game` · Sin cuentas
 ni anuncios. Se juega sin conexión y todo el progreso vive en el dispositivo; la red solo
 sirve para buscar actualizaciones en Android.
 

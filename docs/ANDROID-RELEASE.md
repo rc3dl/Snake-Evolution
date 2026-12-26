@@ -50,6 +50,9 @@ para que la clave no salga de él.
 Cambia solo `package.json` y escribe las novedades en `docs/versiones/X.Y.Z.md`. El código
 de Android sale de ahí (1.1.1 → 10101) y siempre debe crecer.
 
+La lista de novedades sale en el juego: en la 1.2.0, solo en Ajustes, al final; desde la 1.2.1,
+también en el aviso del campamento. Que sea corta: unas siete líneas de 45 letras se leen sin deslizar.
+
 ## Cómo se actualiza el juego
 
 La app lee `releases/latest/download/release-manifest.json` como mucho cada seis horas, o

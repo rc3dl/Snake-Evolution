@@ -1,7 +1,13 @@
-# Próxima versión (sin publicar)
+# Versión 1.2.1 (sin publicar)
 
 **Nuevo**
 - Cada criatura tiene su propia guardiana en el campamento: cambia al ponértela en el Vestidor.
+- El aviso de versión nueva enseña la lista de cambios, y Ajustes la pone lo primero.
+
+**Corregido**
+- La serpiente daba tirones en el teléfono: se perdía uno de cada tres dibujos.
+- Con Freno o Túnel se la veía retroceder.
+- Tras un giro a tiempo se quedaba parada; ahora gira en el acto.
 
 ---
 

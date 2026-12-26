@@ -124,6 +124,13 @@ html[data-movimiento='reducido'] .pc-brasero::after { animation: none; }
 /* ---- Avisos (guardado recuperado, versión nueva…): flotan, no mueven nada -------------------- */
 .pc-aviso { position: absolute; top: max(16px, var(--sa-top)); left: 50%; z-index: 5; display: flex; align-items: center; gap: 16px; width: max-content; max-width: min(620px, calc(100% - 24px)); padding: 6px 10px; transform: translateX(-50%); }
 .pc-aviso-botones { display: flex; flex: 0 0 auto; gap: 8px; }
+.pc-aviso-version { flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; }
+.pc-aviso-novedades { order: 1; flex: 1 0 100%; max-height: 34vh; overflow-y: auto; white-space: pre-line; }
+/* Teléfono tumbado: a la izquierda, sin tapar Jugar. */
+@media (min-aspect-ratio: 1/1) and (max-height: 500px) {
+  .pc-aviso-version { left: max(12px, var(--sa-left)); max-width: 42%; transform: none; }
+  .pc-aviso-novedades { max-height: 50vh; }
+}
 
 /* ---- Vertical ---------------------------------------------------------------------------------- */
 @media (max-aspect-ratio: 1/1) {
@@ -154,6 +161,7 @@ html[data-movimiento='reducido'] .pc-brasero::after { animation: none; }
 }
 
 @media (max-aspect-ratio: 1/1) and (max-height: 700px) {
+  .pc-aviso-novedades { max-height: 26vh; }
   .pc-logo { margin-top: 12px; }
   .pc-logo img { width: 252px; }
   .pc-logo { font-size: 1.9rem; }
