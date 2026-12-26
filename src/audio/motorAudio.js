@@ -32,7 +32,7 @@ const VENTANA_S = 0.2;
 // Voces simultáneas, contando las ya programadas que aún no suenan. Las
 // "apagándose" son las que ceden su sitio a otra nueva; la mitad de ese cupo
 // se reserva a los efectos importantes (prioridad 3 o más).
-export const TOPE_VOCES = { musica: 36, efectos: 16, apagandose: 12 };
+export const TOPE_VOCES = { musica: 36, efectos: 24, apagandose: 12 };
 const PRIORIDAD_ALTA = 3;
 
 // Dos efectos iguales más juntos que esto suenan como uno solo.
@@ -167,7 +167,7 @@ export class MotorAudio {
     this.ultimaVez[nombre] = ahora;
 
     const receta = RECETAS[nombre];
-    const inicio = ahora + limitar(Number(espera) || 0, 0, 2);
+    const inicio = ahora + limitar(Number(espera) || 0, 0, 4);
     // Los finales callan lo cotidiano: nada debe pisarlos.
     if (receta.calla) this.callar();
     // Ligera variación, para que no canse al repetirse cientos de veces.

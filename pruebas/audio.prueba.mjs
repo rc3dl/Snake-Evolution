@@ -187,7 +187,7 @@ test('todos los efectos crean nodos y los liberan al terminar', async (t) => {
     m.efecto(nombre);
     assert.ok(c.fuentes.length > antes, `${nombre} no suena`);
     assert.ok(m.voces.efectos.size < TOPE_VOCES.efectos, `${nombre} gasta demasiadas voces`);
-    c.adelantar(4);
+    c.adelantar(8);
     assert.equal(vocesVivas(m), 0, `${nombre} deja voces`);
     assert.equal(c.conectados.length, fijos, `${nombre} deja nodos conectados`);
   }
@@ -480,7 +480,7 @@ test('callar corta un efecto; la muerte corta todo lo cotidiano', async (t) => {
 
 test('cada evento pide efectos que existen, con datos o sin ellos', async (t) => {
   const { m, c } = await nuevo(t);
-  const datos = { tipo: 'gold', combo: 12, contactoMs: 45, mult: 3, n: 0, distancia: 2, zona: 'cave', id: 'salto', ms: 900 };
+  const datos = { tipo: 'gold', combo: 12, contactoMs: 45, mult: 3, n: 0, distancia: 2, zona: 'cave', id: 'salto', ms: 900, asustado: true, fase: 2 };
   for (const id of EVENTOS_CON_SONIDO) {
     for (const d of [undefined, datos]) {
       const cues = cuesDe(id, d);
@@ -491,6 +491,15 @@ test('cada evento pide efectos que existen, con datos o sin ellos', async (t) =>
       assert.equal(vocesVivas(m), 0, id);
     }
   }
+  // Todos los nombres de EVENTOS.md, ESPECIFICACION.md y TOPILLOS.md: suenan o callan a propósito.
+  const callados = 'giro especial-perdida nivel-inicio bloque-aviso reanudar jefe-golpe jefe-fase'.split(' ');
+  const lista = `giro manzana combo-tramo combo-fin oferta carta-elegida especial-aparece especial-perdida
+    salida-abierta nivel-superado nivel-inicio cuenta derrumbe-aviso derrumbe-avance roce choque-gracia rescate
+    escudo armadura intocable-fin muro-roto habilidad habilidad-lista tunel bloque-aviso bloque-solido compra
+    compra-negada muerte victoria pausa reanudar jefe-suelo jefe-entra jefe-escucha jefe-aviso jefe-ataque
+    jefe-choca jefe-expuesto jefe-cerco jefe-golpe jefe-fase jefe-se-libra jefe-se-hunde jefe-acierto jefe-derrota
+    topillo-asoma topillo-corre topillo-choca topillo-mareado topillo-rodeado topillo-huye linaje-despierta hito-cobrado descenso`.split(/\s+/);
+  assert.deepEqual([...EVENTOS_CON_SONIDO, ...callados].sort(), [...lista].sort());
   assert.deepEqual(cuesDe('giro'), [], 'girar no suena: sería agotador');
   assert.deepEqual(cuesDe('toString'), []);
 });
@@ -512,4 +521,55 @@ test('la manzana afina con el acorde y no deja de subir', async (t) => {
 
 test('cada bioma tiene una pieza con su nombre; con capas en todos menos en el refugio', () => {
   for (const id of ORDEN_BIOMAS) assert.equal(MODOS[id].capas, id !== 'refugio', id);
+});
+
+test('el combate con Hondón: la losa espera a que salte y la música sigue las fases', async (t) => {
+  const { c, m } = await nuevo(t);
+  sonarEvento(m, 'jefe-entra', { id: 'hondon' });
+  assert.equal(m.modo, 'hondon');
+  assert.equal(m.faseJefe, 1);
+  c.adelantar(3);
+  sonarEvento(m, 'jefe-expuesto', { ms: 5400 });
+  sonarEvento(m, 'jefe-cerco', { ms: 2300 });
+  sonarEvento(m, 'jefe-golpe', { fase: 1, restante: 2 });
+  const de = (nombre) => [...m.voces.efectos].filter((v) => v.nombre === nombre);
+  assert.equal(de('hondonMareo').length, 0, 'el mareo se corta al apretar');
+  assert.ok(de('hondonCerco').length > 0, 'el golpe no calla el apretón');
+  assert.ok(Math.abs(Math.min(...de('hondonLosa').map((v) => v.inicio)) - (3 + 1.61)) < 0.001);
+  sonarEvento(m, 'jefe-fase', { fase: 2 });
+  assert.equal(m.faseJefe, 2);
+  sonarEvento(m, 'jefe-derrota');
+  assert.equal(m.modo, 'refugio');
+  assert.equal(m.faseJefe, 0);
+});
+
+test('en pausa no se quedan sonando los avisos largos', async (t) => {
+  const { m } = await nuevo(t);
+  for (const id of ['jefe-aviso', 'topillo-mareado', 'jefe-cerco']) sonarEvento(m, id, { ms: 4000 });
+  sonarEvento(m, 'pausa');
+  assert.ok([...m.voces.efectos].every((v) => v.nombre === 'pausa'));
+});
+
+test('cada linaje tiene su sonido, y la plenitud añade voces', async (t) => {
+  const { c, m } = await nuevo(t);
+  const nombres = new Set();
+  for (const id of ['dorado', 'viento', 'piedra', 'mercader']) {
+    const voces = [1, 2].map((rango) => {
+      sonarEvento(m, 'linaje-despierta', { id, rango });
+      const cuantas = m.voces.efectos.size;
+      nombres.add([...m.voces.efectos][0].nombre);
+      c.adelantar(3);
+      return cuantas;
+    });
+    assert.ok(voces[1] > voces[0], id);
+  }
+  assert.equal(nombres.size, 4);
+});
+
+test('mientras dura un mareo, comer se sigue oyendo', async (t) => {
+  const { m } = await nuevo(t);
+  sonarEvento(m, 'topillo-mareado', { ms: 7000 });
+  sonarEvento(m, 'derrumbe-avance', { zona: 'meadow', distancia: 1 });
+  sonarEvento(m, 'manzana', { tipo: 'normal', combo: 5 });
+  assert.equal([...m.voces.efectos].filter((v) => v.nombre === 'manzana').length, 3);
 });

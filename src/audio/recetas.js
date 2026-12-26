@@ -40,6 +40,32 @@ const arpegio = (s, notas, cada, comun, desde = 0) => {
 
 const n = frecuenciaDe;
 
+/**
+ * Choque contra piedra, seco. Lo comparten Hondón y sus crías.
+ * `agudo` multiplica el tono: cuanto más alto, más pequeño suena.
+ */
+const chocar = (s, agudo, fuerza) => {
+  s.nota({ frecuencia: 280 * agudo, hasta: 62 * agudo, duracion: 0.2 / Math.sqrt(agudo), volumen: 0.36 * fuerza, onda: 'trompa' });
+  s.ruido({ duracion: 0.12 / Math.sqrt(agudo), volumen: 0.5 * fuerza, tipo: 'bandpass', corte: 1500 * Math.sqrt(agudo), hasta: 500 * agudo });
+};
+
+/** Cierre de un linaje en su plenitud: la quinta y la octava, sostenidas. */
+const plenitud = (s, onda) => {
+  s.nota({ frecuencia: n('D6'), en: 0.3, duracion: 0.8, volumen: 0.12, onda, cuerpo: 0.4, vibrato: true });
+  s.nota({ frecuencia: n('A4'), en: 0.3, duracion: 0.8, volumen: 0.1, onda: 'cana', cuerpo: 0.4 });
+  s.nota({ frecuencia: n('D3'), en: 0.3, duracion: 0.8, volumen: 0.16, onda: 'bajo', cuerpo: 0.4 });
+};
+
+/** Campanilla de tres notas que se frena: así se oye cuánto mareo queda. */
+const marear = (s, notas, dura, volumen) => {
+  [0, 0.22, 0.46, 0.74].forEach((parte, vuelta) => {
+    const hueco = (0.045 + vuelta * 0.02) * dura;
+    notas.forEach((nota, i) => {
+      s.nota({ frecuencia: n(nota), en: parte * dura + i * hueco, duracion: 0.18, volumen, onda: 'vidrio' });
+    });
+  });
+};
+
 export const RECETAS = {
   // --------------------------------------------------------------- comida
   manzana: {
@@ -118,6 +144,55 @@ export const RECETAS = {
       s.ruido({ duracion: 0.13, volumen: 0.2, tipo: 'bandpass', corte: 900, hasta: 3200, ataque: 0.03 });
       s.nota({ frecuencia: n('A4'), en: 0.08, duracion: 0.16, volumen: 0.23 });
       s.nota({ frecuencia: n('E5'), en: 0.13, duracion: 0.3, volumen: 0.24, cuerpo: 0.2 });
+    },
+  },
+
+  // ------------------------------------------------------------- linajes
+  // El motivo de la serpiente (re-mi-fa-LA) en cuatro materiales. `paso` es el
+  // rango: 1 despierta, 2 llega a su plenitud y añade la octava.
+  linajeDorado: {
+    prioridad: 4,
+    atenua: 1,
+    tocar(s, paso) {
+      arpegio(s, 'D5 E5 F5', 0.08, { duracion: 0.16, volumen: 0.15, onda: 'pulso25' });
+      s.nota({ frecuencia: n('A5'), en: 0.24, duracion: 0.6, volumen: 0.14, onda: 'pulso25', cuerpo: 0.3, vibrato: true });
+      arpegio(s, 'A6 D7', 0.09, { duracion: 0.2, volumen: 0.05, onda: 'sine' }, 0.3);
+      if (paso >= 2) plenitud(s, 'pulso25');
+    },
+  },
+  linajeViento: {
+    prioridad: 4,
+    atenua: 1,
+    tocar(s, paso) {
+      // Una ráfaga que sube y trae el motivo.
+      s.ruido({ duracion: 0.75, volumen: 0.22, tipo: 'bandpass', corte: 500, hasta: 3600, ataque: 0.3 });
+      arpegio(s, 'D5 E5 F5', 0.07, { duracion: 0.2, volumen: 0.12, onda: 'cana' }, 0.12);
+      s.nota({ frecuencia: n('F5'), hasta: n('A5'), en: 0.33, duracion: 0.6, volumen: 0.12, onda: 'cana', cuerpo: 0.4 });
+      if (paso >= 2) plenitud(s, 'cana');
+    },
+  },
+  linajePiedra: {
+    prioridad: 4,
+    atenua: 1.1,
+    tocar(s, paso) {
+      // Cuatro losas que encajan, la última a plomo.
+      ['D4', 'E4', 'F4', 'A4'].forEach((nota, i) => {
+        s.nota({ frecuencia: n(nota), en: i * 0.12, duracion: i === 3 ? 0.6 : 0.16, volumen: 0.2, onda: 'trompa', cuerpo: i === 3 ? 0.3 : 0 });
+        s.ruido({ en: i * 0.12, duracion: 0.05, volumen: 0.24 + i * 0.05, tipo: 'bandpass', corte: 1200 - i * 120 });
+      });
+      if (paso >= 2) plenitud(s, 'trompa');
+    },
+  },
+  linajeMercader: {
+    prioridad: 4,
+    atenua: 1,
+    tocar(s, paso) {
+      // Monedas contadas deprisa, con un paso de baile.
+      [['D5', 0], ['E5', 0.07], ['F5', 0.2], ['A5', 0.27]].forEach(([nota, en]) => {
+        s.nota({ frecuencia: n(nota), en, duracion: nota === 'A5' ? 0.5 : 0.14, volumen: 0.17, onda: 'vidrio' });
+        s.ruido({ en, duracion: 0.025, volumen: 0.2, tipo: 'bandpass', corte: 3400 });
+      });
+      if (paso >= 2) plenitud(s, 'vidrio');
     },
   },
 
@@ -359,24 +434,34 @@ export const RECETAS = {
   },
 
   // ------------------------------------------------- Hondón, el topo
+  hondonTierra: {
+    prioridad: 3,
+    tocar(s, paso, dura = 1.1) {
+      // El suelo se abomba: cruje cada vez más. Aún no hace daño.
+      s.ruido({ duracion: dura, volumen: 0.2, tipo: 'bandpass', corte: 240, hasta: 700, ataque: dura * 0.3, cuerpo: 0.9 });
+      for (let i = 0; i < 4; i += 1) {
+        s.ruido({ en: dura * (0.3 + i * 0.17), duracion: 0.03, volumen: 0.14 + i * 0.03, tipo: 'bandpass', corte: 1000 + 700 * s.azar() });
+      }
+    },
+  },
   hondonAsoma: {
     prioridad: 4,
-    atenua: 1.7,
+    atenua: 1.2,
     tocar(s) {
-      // La tierra se abomba, rompe, y suena su motivo: fa-mib-re-LA.
-      s.ruido({ duracion: 0.6, volumen: 0.34, tipo: 'bandpass', corte: 260, hasta: 1300, ataque: 0.4 });
-      s.ruido({ en: 0.5, duracion: 0.25, volumen: 0.36, tipo: 'bandpass', corte: 1300, hasta: 420 });
-      s.nota({ frecuencia: 200, hasta: 60, en: 0.5, duracion: 0.25, volumen: 0.28, onda: 'trompa' });
-      arpegio(s, 'F3 Eb3 D3', 0.16, { duracion: 0.24, volumen: 0.24, onda: 'trompa' }, 0.72);
-      s.nota({ frecuencia: n('A2'), en: 1.2, duracion: 0.8, volumen: 0.26, onda: 'trompa', cuerpo: 0.4 });
+      // Rompe el suelo y suena su motivo: fa-mib-re-LA. Solo la primera vez.
+      s.ruido({ duracion: 0.25, volumen: 0.36, tipo: 'bandpass', corte: 1300, hasta: 420 });
+      s.nota({ frecuencia: 200, hasta: 60, duracion: 0.25, volumen: 0.28, onda: 'trompa' });
+      arpegio(s, 'F3 Eb3 D3', 0.16, { duracion: 0.24, volumen: 0.24, onda: 'trompa' }, 0.22);
+      s.nota({ frecuencia: n('A2'), en: 0.7, duracion: 0.8, volumen: 0.26, onda: 'trompa', cuerpo: 0.4 });
     },
   },
   hondonEscucha: {
     prioridad: 2,
     tocar(s) {
-      // Dos olfateos cortos y uno largo.
-      [0, 0.13, 0.3].forEach((en, i) => {
-        s.ruido({ en, duracion: i === 2 ? 0.26 : 0.09, volumen: 0.22, tipo: 'bandpass', corte: 620, hasta: 1050, ataque: 0.03 });
+      // Sale la cabeza y olfatea: dos veces corto y una largo.
+      s.ruido({ duracion: 0.12, volumen: 0.24, tipo: 'bandpass', corte: 1000, hasta: 420 });
+      [0.18, 0.31, 0.48].forEach((en, i) => {
+        s.ruido({ en, duracion: i === 2 ? 0.26 : 0.09, volumen: 0.26, tipo: 'bandpass', corte: 620, hasta: 1050, ataque: 0.03 });
       });
     },
   },
@@ -406,33 +491,24 @@ export const RECETAS = {
     prioridad: 4,
     atenua: 0.5,
     tocar(s) {
-      // Seco y corto: el silencio de después es parte del golpe.
-      s.nota({ frecuencia: 280, hasta: 62, duracion: 0.2, volumen: 0.36, onda: 'trompa' });
-      s.ruido({ duracion: 0.12, volumen: 0.5, tipo: 'bandpass', corte: 1500, hasta: 500 });
+      chocar(s, 1, 1);
     },
   },
   hondonMareo: {
     prioridad: 3,
-    tocar(s, paso, dura = 3) {
-      // Campanilla de tres notas que se frena: así se oye cuánto queda.
-      const vueltas = [0, 0.22, 0.46, 0.74];
-      vueltas.forEach((parte, v) => {
-        const hueco = (0.045 + v * 0.02) * dura;
-        ['A5', 'F5', 'D5'].forEach((nota, i) => {
-          s.nota({ frecuencia: n(nota), en: parte * dura + i * hueco, duracion: 0.18, volumen: 0.15, onda: 'vidrio' });
-        });
-      });
+    tocar(s, paso, dura = 5.4) {
+      marear(s, ['A5', 'F5', 'D5'], dura, 0.15);
     },
   },
   hondonCerco: {
     prioridad: 3,
-    tocar(s) {
-      // Cuero que se tensa y crujido de losa.
-      s.nota({ frecuencia: 150, hasta: 290, duracion: 0.32, volumen: 0.2, onda: 'pulso12', ataque: 0.05, cuerpo: 0.8 });
-      s.ruido({ duracion: 0.32, volumen: 0.18, tipo: 'bandpass', corte: 800, hasta: 1700, ataque: 0.1 });
-      for (let i = 0; i < 3; i += 1) {
-        s.ruido({ en: 0.2 + i * 0.05, duracion: 0.02, volumen: 0.3, tipo: 'bandpass', corte: 1900 + i * 350 });
-      }
+    tocar(s, paso, dura = 1.6) {
+      // Cuero que se tensa mientras aprietas y crujidos cada vez más juntos.
+      s.nota({ frecuencia: 150, hasta: 330, duracion: dura, volumen: 0.13, onda: 'pulso12', ataque: 0.08, cuerpo: 0.9 });
+      s.ruido({ duracion: dura, volumen: 0.13, tipo: 'bandpass', corte: 700, hasta: 1900, ataque: 0.15, cuerpo: 0.9 });
+      [0.3, 0.55, 0.73, 0.85, 0.94].forEach((parte, i) => {
+        s.ruido({ en: parte * dura, duracion: 0.022, volumen: 0.22 + i * 0.03, tipo: 'bandpass', corte: 1800 + i * 250 });
+      });
     },
   },
   hondonLosa: {
@@ -462,6 +538,83 @@ export const RECETAS = {
       s.nota({ frecuencia: n('A5'), en: 1.66, duracion: 1.1, volumen: 0.13, onda: 'pulso25', cuerpo: 0.4, vibrato: true });
       s.nota({ frecuencia: n('F#4'), en: 1.66, duracion: 1.1, volumen: 0.1, onda: 'cana', cuerpo: 0.4 });
       s.nota({ frecuencia: n('D3'), en: 1.66, duracion: 1.1, volumen: 0.18, onda: 'bajo', cuerpo: 0.4 });
+    },
+  },
+
+  hondonSacude: {
+    prioridad: 3,
+    tocar(s) {
+      // Se le pasa el mareo: sacude las losas. La ocasión se ha ido.
+      for (let i = 0; i < 4; i += 1) {
+        s.ruido({ en: i * 0.07, duracion: 0.05, volumen: 0.38 - i * 0.05, tipo: 'bandpass', corte: i % 2 ? 900 : 1500 });
+      }
+      s.nota({ frecuencia: n('D4'), hasta: n('A3'), en: 0.05, duracion: 0.26, volumen: 0.13, onda: 'trompa' });
+    },
+  },
+  hondonHunde: {
+    prioridad: 2,
+    tocar(s) {
+      s.ruido({ duracion: 0.4, volumen: 0.24, tipo: 'bandpass', corte: 1200, hasta: 280, ataque: 0.04 });
+      s.nota({ frecuencia: 190, hasta: 80, duracion: 0.34, volumen: 0.14, onda: 'trompa' });
+    },
+  },
+  hondonResopla: {
+    prioridad: 4,
+    atenua: 0.5,
+    tocar(s) {
+      // Te ha dado: golpe, algo que se pierde (baja) y, detrás, su resoplido.
+      s.ruido({ duracion: 0.1, volumen: 0.4, tipo: 'bandpass', corte: 1600, hasta: 600 });
+      s.nota({ frecuencia: n('A4'), hasta: n('D4'), duracion: 0.2, volumen: 0.2, onda: 'pulso50' });
+      s.nota({ frecuencia: n('F4'), hasta: n('A3'), en: 0.12, duracion: 0.24, volumen: 0.16, onda: 'pulso50' });
+      s.ruido({ en: 0.34, duracion: 0.3, volumen: 0.24, tipo: 'bandpass', corte: 1100, hasta: 480, ataque: 0.03 });
+    },
+  },
+
+  // -------------------------------------------- topillos, las crías
+  // El choque y el mareo son los de Hondón en pequeño: esa señal es la lección.
+  topilloAsoma: {
+    prioridad: 1,
+    tocar(s) {
+      // Un puñadito de tierra y el motivo de su padre, en chillido.
+      s.ruido({ duracion: 0.06, volumen: 0.18, tipo: 'bandpass', corte: 1500, hasta: 800 });
+      arpegio(s, 'F6 Eb6 D6', 0.065, { duracion: 0.07, volumen: 0.1, onda: 'cana' }, 0.08);
+    },
+  },
+  topilloCorre: {
+    prioridad: 1,
+    tocar(s) {
+      for (let i = 0; i < 6; i += 1) {
+        s.ruido({ en: i * 0.065, duracion: 0.022, volumen: 0.3, tipo: 'bandpass', corte: i % 2 ? 1500 : 2100 });
+      }
+    },
+  },
+  topilloChoca: {
+    prioridad: 2,
+    tocar(s) {
+      chocar(s, 2.4, 0.55);
+    },
+  },
+  topilloMareo: {
+    prioridad: 2,
+    tocar(s, paso, dura = 7) {
+      marear(s, ['A6', 'F6', 'D6'], dura, 0.085);
+    },
+  },
+  topilloRodeado: {
+    prioridad: 3,
+    tocar(s) {
+      // Un apretón, un chillido contento y sale la manzana.
+      s.nota({ frecuencia: 330, hasta: 620, duracion: 0.13, volumen: 0.11, onda: 'pulso12', cuerpo: 0.7 });
+      s.ruido({ en: 0.12, duracion: 0.04, volumen: 0.24, tipo: 'bandpass', corte: 1700 });
+      arpegio(s, 'D6 F6 A6', 0.07, { duracion: 0.13, volumen: 0.1, onda: 'cana' }, 0.14);
+    },
+  },
+  topilloHuye: {
+    prioridad: 1,
+    tocar(s, paso) {
+      // 0 se va tranquilo, 1 asustado.
+      s.ruido({ duracion: 0.14, volumen: 0.17, tipo: 'bandpass', corte: 1700, hasta: 700 });
+      if (paso) s.nota({ frecuencia: n('A6'), hasta: n('D6'), duracion: 0.1, volumen: 0.08, onda: 'cana' });
     },
   },
 
@@ -517,6 +670,9 @@ export const RECETAS = {
     atenua: 1,
     tocar(s) {
       // El motivo de la serpiente en campanas: hito o reliquia nueva.
+      // El golpe a 80 ms es la medalla que cambia de metal.
+      s.ruido({ en: 0.08, duracion: 0.03, volumen: 0.26, tipo: 'bandpass', corte: 3000 });
+      s.nota({ frecuencia: 1174 * 2.67, en: 0.08, duracion: 0.2, volumen: 0.05, onda: 'sine' });
       arpegio(s, 'D5 E5 F5', 0.09, { duracion: 0.25, volumen: 0.12, onda: 'vidrio' });
       s.nota({ frecuencia: n('A5'), en: 0.27, duracion: 0.8, volumen: 0.13, onda: 'vidrio', cuerpo: 0.3 });
       s.nota({ frecuencia: n('D4'), en: 0.27, duracion: 0.7, volumen: 0.09, onda: 'cana', cuerpo: 0.4 });

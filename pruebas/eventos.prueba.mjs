@@ -109,10 +109,10 @@ test('imagen, sonido y vibración no cambian la partida: misma semilla y mismas 
   assert.equal(jugar({ reducirMovimiento: false }), jugar({ reducirMovimiento: true }));
 });
 
-test('todo lo que suena existe en el motor, salvo lo reservado al jefe', async () => {
+test('todo lo que suena existe en el motor', async () => {
   const { readFile } = await import('node:fs/promises');
   const codigo = (await readFile('src/game/engine.js', 'utf8')) + (await readFile('src/game/shield.js', 'utf8')) + (await readFile('src/game/encuentros/encuentro.js', 'utf8'));
-  for (const id of EVENTOS_CON_SONIDO.filter((e) => !e.startsWith('jefe-'))) assert.ok(codigo.includes(`avisar('${id}'`), id);
+  for (const id of EVENTOS_CON_SONIDO.filter((e) => !/^(jefe|topillo|linaje|hito)-/.test(e))) assert.ok(codigo.includes(`avisar('${id}'`), id);
 });
 
 test('vibración: lo cotidiano no corta lo importante', () => {

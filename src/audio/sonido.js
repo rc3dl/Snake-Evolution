@@ -12,7 +12,6 @@ export const presentarSonido = (id, datos) => sonarEvento(motor, id, datos);
 export const ponerAmbiente = (modo) => motor.ambiente(modo);
 export const ponerPeligro = (nivel) => motor.peligro(nivel);
 export const ponerRacha = (combo) => motor.racha(nivelDeRacha(combo));
-export const ponerFase = (numero) => motor.fase(numero);
 export const ajustarSonido = ({ musica, efectos, silencio }) => motor.ajustar({ musica, efectos, silencio });
 
 /** Escucha el primer toque y la app en segundo plano. Devuelve cómo quitarlo. */

@@ -6,7 +6,7 @@ import CardChoice from '@/components/game/CardChoice';
 import { PAUSA_MS, ReconocedorGestos } from '@/lib/gestos';
 import { mantenerPantalla, useBotonAtras, useConsulta, useEsTactil, vibrar } from '@/lib/movil';
 import { crearVibrador } from '@/lib/vibraciones';
-import { ponerAmbiente, ponerFase, ponerPeligro, ponerRacha, presentarSonido } from '@/audio/sonido';
+import { ponerAmbiente, ponerPeligro, ponerRacha, presentarSonido } from '@/audio/sonido';
 
 const MARCOS = import.meta.glob('@/assets/marcos/*.png', { eager: true, import: 'default' });
 /** Marco del tablero y muro de alrededor, los del bioma. El refugio usa el marco común. */
@@ -153,15 +153,12 @@ export default function GameScreen({ runOptions, onFinish, onCheckpoint }) {
   const combo = snap?.combo || 0;
   const cercania = snap?.hazard ? Math.max(0, 1 - snap.hazard.rowsToSnake / 6) : 0;
   const enPausa = snap?.state === 'paused';
-  // Cada bioma y cada jefe tienen una pieza con su nombre. Al vencerlo vuelve la del lugar.
-  const jefe = snap?.jefe?.vida > 0 ? snap.jefe : null;
-  const pieza = jefe?.id || bioma;
+  // Cada bioma y cada jefe tienen una pieza con su nombre. Sus fases las llevan sus
+  // propios avisos (audio/eventos.js), y al vencerlo ya suena la del refugio.
+  const pieza = snap?.jefe ? (snap.jefe.vida > 0 ? snap.jefe.id : 'refugio') : bioma;
   useEffect(() => {
     if (pieza) ponerAmbiente(pieza);
   }, [pieza]);
-  useEffect(() => {
-    ponerFase(jefe?.fase || 0);
-  }, [jefe?.fase]);
   useEffect(() => {
     ponerRacha(combo);
   }, [combo, nivelActual]);
