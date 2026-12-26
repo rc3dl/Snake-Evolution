@@ -1,6 +1,7 @@
 # Versiones firmadas para Android
 
-Primera versión firmada: 1.1.0. Huella pública del certificado (SHA-256):
+Última versión publicada: [1.1.0](https://github.com/rc3dl/Snake-Evolution/releases/tag/v1.1.0),
+la primera firmada. Huella pública del certificado (SHA-256):
 `35d3c35d99cfd0c14c623e62deec9f12c8223c9a091ea5adad5f3c5f1f9bc259`
 
 > **La clave es irreemplazable.** Si la pierdes, nadie podrá actualizar el juego. Guarda

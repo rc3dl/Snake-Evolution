@@ -5,7 +5,7 @@ contexto de la sesión y bocetos de la serpiente. Donde se contradicen manda el 
 
 | Fase | Estado | Notas |
 |---|---|---|
-| F0 Red de seguridad | Hecho | Pruebas del motor sin pantalla, lint en todo `src/`, `npm ci`, flujo del APK corregido (falta verlo pasar en GitHub) |
+| F0 Red de seguridad | Hecho | Pruebas del motor sin pantalla, lint en todo `src/`, `npm ci` y flujos de GitHub en verde |
 | F1 Bloqueos | Hecho | Una prueba por fallo |
 | F2 Guardado | Hecho | v4, copia, reparación, exportar e importar, partidas interrumpidas |
 | F3 Curva y ritmo | Hecho, sin validar con personas | El tiempo jugando es 65–73 %, no el 75 % previsto ([balance](BALANCE.md)) |
@@ -13,7 +13,7 @@ contexto de la sesión y bocetos de la serpiente. Donde se contradicen manda el 
 | F5 Adaptación y retos | Hecho, sin validar con personas | Seis retos permanentes |
 | F6 Android firmado | Hecho | APK 1.1.0 instalado y jugado en el emulador ([guía](ANDROID-RELEASE.md)) |
 | F7 Audio y aspectos | Hecho | Nadie ha escuchado todavía la mezcla con altavoces reales |
-| F8 Actualizador | Programado, sin publicar | Recorrido completo probado en emulador contra un servidor local, con claves de prueba. Falta repetirlo con la clave real y GitHub |
+| F8 Actualizador | Publicado con la 1.1.0 | Consulta a GitHub comprobada con la app oficial. La descarga e instalación completas solo se han probado con un servidor local y claves de prueba: se verán de verdad con la 1.1.1 |
 | F9 Identidad visual | Hecho, sin validar con personas | [Sistema visual](diseno/SISTEMA-VISUAL.md), con antes y después |
 
 ## Peticiones concretas
@@ -39,7 +39,6 @@ quedan para más adelante.
 - Teléfonos reales: rendimiento, batería, vibración y sonido. En el emulador el campamento
   va a 17 ms por cuadro; no se midió una partida larga.
 - Actualizar con el teléfono sin espacio, y versiones de Android anteriores a la 17.
-- Los flujos de GitHub Actions con estos cambios (no se ha hecho push).
 - Personas jugando.
 
 ## Deuda conocida

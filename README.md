@@ -7,6 +7,9 @@ que no espera, cartas que cambian cada partida y mejoras que se quedan contigo.
 ni anuncios. Se juega sin conexión y todo el progreso vive en el dispositivo; la red solo
 sirve para buscar actualizaciones en Android.
 
+**Jugar en Android:** descarga el APK de la
+[última versión](https://github.com/rc3dl/Snake-Evolution/releases/latest).
+
 ## Empezar
 
 Necesitas Node.js 22.12 o posterior.
