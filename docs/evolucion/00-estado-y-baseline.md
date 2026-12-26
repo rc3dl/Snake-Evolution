@@ -50,3 +50,13 @@ siempre la misma semilla para poder comparar.
 ## Pendiente de verificar en todo el trabajo
 
 Teléfonos reales, auriculares, llamadas, batería y personas jugando.
+
+## La misma medida al terminar (26-12-2026)
+
+| Escena | Dibujar un fotograma (mediana / p95) | Fotograma (mediana / p95) |
+|---|---|---|
+| Pradera tranquila | 3,6 / 6,4 ms | 16,7 / 17 ms |
+| Cueva cargada | 6,8 / 10,7 ms | 16,7 / 17 ms |
+
+La escena tranquila cuesta 1,3 ms más porque ahora tiene suelo, luz y ambiente; la
+cargada, menos de la mitad.

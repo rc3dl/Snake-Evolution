@@ -45,3 +45,12 @@ Todo es propio y sale de código o de láminas dibujadas píxel a píxel; no hay
 terceros ni imágenes generadas. Los generadores están en `herramientas/`
 (`generar_*.py`, `tablero/`). Los de campamento, obras, marcos y criaturas grandes se
 quedaron con los entregables del proyecto y no están en el repositorio.
+
+## Antes y después
+
+Misma semilla y mismo momento en las dos versiones.
+
+![Antes, 1.1.0](capturas/antes-movil.jpg)
+![Después](capturas/despues-movil.jpg)
+![Pantallas nuevas](capturas/nuevo-movil.jpg)
+![En PC](capturas/despues-pc.jpg)
