@@ -14,6 +14,7 @@
 import { biomaDe } from './biomas';
 import { ICONOS_JUEGO, PALETA_JUEGO } from '@/components/ui/iconosJuego';
 import { calentarEscenario, dibujarCaido, dibujarEscena, dibujarGrieta, dibujarObjeto, duracion } from './dibujo/escenario';
+import { dibujarHondon, dibujarSuelo, pedirHondon, vaDebajo } from './dibujo/hondon';
 import { T, deTexto, halo, nuevoLienzo } from './dibujo/lienzo';
 import { criaturaDe } from './serpiente/criaturas';
 import { dibujarEnemigo } from './serpiente/enemigos';
@@ -73,7 +74,7 @@ function hazardBand(L, h, i) {
 function drawHazard(b, engine, bioma) {
   const L = engine.levelState;
   const h = L.hazard;
-  if (!h || L.rest) return;
+  if (!h || L.rest || L.jefe) return;
   const time = engine.time;
   const enFilas = h.dir === 'up' || h.dir === 'down';
   const largo = enFilas ? L.cols : L.rows;
@@ -112,7 +113,7 @@ function drawHazard(b, engine, bioma) {
 function drawForecast(b, engine, bioma) {
   const L = engine.levelState;
   const h = L.hazard;
-  if (!engine.cartografo || !h || L.rest) return;
+  if (!engine.cartografo || !h || L.rest || L.jefe) return;
   const enFilas = h.dir === 'up' || h.dir === 'down';
   const total = enFilas ? L.rows : L.cols;
   for (let k = 1; k <= 3 && h.covered + k < total; k += 1) {
@@ -166,6 +167,7 @@ function drawSweep(b, L, time) {
 const aperturas = new WeakMap(); // cuándo se abrió la trampilla de cada nivel
 
 function drawExit(b, L, time) {
+  if (L.exit.x < 0) return; // ante un jefe no hay trampilla hasta vencerlo
   const px = L.exit.x * T;
   const py = L.exit.y * T;
   if (!L.exitUnlocked) {
@@ -202,7 +204,7 @@ function drawApples(b, engine, time) {
   L.apples.forEach((a, i) => {
     const px = a.x * T;
     const py = a.y * T;
-    const mult = engine.appleDistanceMult(a.x, a.y);
+    const mult = L.jefe ? 1 : engine.appleDistanceMult(a.x, a.y);
     const special = a.type !== 'normal';
     const bob = Math.round(Math.sin(time / 260 + i) * 1.4);
     const [nombre, tinte] = MANZANAS[a.type] || MANZANAS.normal;
@@ -383,6 +385,7 @@ export function draw(engine) {
   if (engine.state === 'countdown') { // lo caro se prepara antes de empezar a moverse
     calentarEscenario(bioma);
     precalentar(criaturaDe(engine.options.aspecto), 5);
+    pedirHondon();
   }
   const eje = L.hazard && (L.hazard.dir === 'up' || L.hazard.dir === 'down') ? L.rows : L.cols;
   const calor = L.hazard && !L.rest ? Math.min(1, L.hazard.covered / Math.max(1, eje)) : 0;
@@ -394,14 +397,18 @@ export function draw(engine) {
   drawSweep(b, L, engine.time);
   drawHazard(b, engine, bioma);
   drawForecast(b, engine, bioma);
-  fx.dibujarPuntales(b, L);
+  if (L.jefe) dibujarSuelo(b, L, engine.time, Boolean(engine.options.reducirMovimiento));
+  else fx.dibujarPuntales(b, L);
   drawMovers(b, L, bioma, engine.time, Boolean(engine.options.reducirMovimiento));
   drawRadar(b, engine, adorno);
   fx.dibujar(b, 'debajo');
   drawApples(b, engine, adorno);
   // Ya comidas, pero la boca todavía no ha llegado.
   fx.fantasmas.forEach((f) => dibujarObjeto(b, MANZANAS[f.tipo][0], f.x * T, f.y * T - 1));
+  const jefe = () => dibujarHondon(b, L, engine.time, slideProgress(engine), Boolean(engine.options.reducirMovimiento));
+  if (L.jefe && vaDebajo(L.jefe)) jefe();
   drawSnake(b, engine);
+  if (L.jefe && !vaDebajo(L.jefe)) jefe();
   drawDeath(b, engine);
   fx.dibujar(b, 'encima');
   fx.dibujarCortina(b, L.cols, L.rows);

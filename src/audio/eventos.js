@@ -46,6 +46,7 @@ const CUES = {
   victoria: () => [['victoria', { en: 0.55 }]],
   pausa: () => [['pausa']],
 
+  'cola-perdida': () => [['choque']],
   'jefe-entra': () => [['hondonAsoma']],
   'jefe-escucha': () => [['hondonEscucha']],
   'jefe-aviso': (d) => [['hondonAviso', { dura: seg(d.ms) }]],

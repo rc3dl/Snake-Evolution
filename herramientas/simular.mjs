@@ -53,5 +53,8 @@ for (const [nombre, { tree = {}, ...resto }] of Object.entries(perfiles)) {
   console.log(`  supera n1..n10 %: ${supera.join(' ')}`);
   console.log(`  monedas (mediana) ${Math.round(mediana(r.map((p) => p.coins)))} · minutos ${(mediana(r.map((p) => (p.tiempos.jugando + p.tiempos.cuenta + p.tiempos.eligiendo) / 60000))).toFixed(1)} · jugando ${Math.round((100 * t.j) / t.t)} %`);
   console.log(`  segundos por nivel: ${porNivel('ms', 1000)} · longitud: ${porNivel('L')}`);
+  const vistos = r.filter((p) => p.jefe.visto);
+  const vencidos = vistos.filter((p) => p.jefe.vencido);
+  console.log(`  Hondón: vencido ${vencidos.length} de ${vistos.length} · ${Math.round(mediana(vencidos.map((p) => p.jefe.ms)) / 1000)} s`);
   console.log(`  derrotas: ${JSON.stringify(motivos)}`);
 }

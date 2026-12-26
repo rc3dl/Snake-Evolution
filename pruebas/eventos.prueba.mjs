@@ -111,7 +111,7 @@ test('imagen, sonido y vibración no cambian la partida: misma semilla y mismas 
 
 test('todo lo que suena existe en el motor, salvo lo reservado al jefe', async () => {
   const { readFile } = await import('node:fs/promises');
-  const codigo = (await readFile('src/game/engine.js', 'utf8')) + (await readFile('src/game/shield.js', 'utf8'));
+  const codigo = (await readFile('src/game/engine.js', 'utf8')) + (await readFile('src/game/shield.js', 'utf8')) + (await readFile('src/game/encuentros/encuentro.js', 'utf8'));
   for (const id of EVENTOS_CON_SONIDO.filter((e) => !e.startsWith('jefe-'))) assert.ok(codigo.includes(`avisar('${id}'`), id);
 });
 

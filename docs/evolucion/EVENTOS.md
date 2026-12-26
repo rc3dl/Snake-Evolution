@@ -82,4 +82,23 @@ Se conserva **qué** ha pasado y se quita el recorrido: sin temblor, sin partíc
 
 ## Jefes
 
-Nombres reservados, para que su hilo los concrete: `jefe-entra`, `jefe-aviso` (`patron casillas ms`), `jefe-ataque`, `jefe-expuesto`, `jefe-golpe` (`fase restante`), `jefe-fase`, `jefe-derrota`. Regla fija: `jefe-aviso` siempre lleva `ms`, y en `jefe-ataque` la zona mortal se ve completa en 0 ms.
+Los produce `src/game/encuentros/hondon.js` (`presentar`). Todos llevan `x y` (el centro del jefe). `jefe-aviso` siempre lleva `ms`, y en `jefe-ataque` la zona mortal se ve completa en 0 ms.
+
+| `id` | Cuándo | Datos |
+|---|---|---|
+| `jefe-suelo` | El suelo se abomba antes de asomar | `casillas ms` |
+| `jefe-entra` | Asoma por primera vez | `id` |
+| `jefe-escucha` | Cada vez que asoma | `fase` |
+| `jefe-aviso` | Se fija la franja | `patron rebote hondo dir casillas ms` |
+| `jefe-ataque` | Embiste | `patron hondo casillas ms` |
+| `jefe-choca` | Topa con un muro | `contra` |
+| `jefe-expuesto` | Queda mareado | `ms` |
+| `jefe-cerco` | El cuerpo lo rodea | `ms` |
+| `jefe-golpe` | Pierde una losa | `fase restante` |
+| `jefe-se-libra` | Se acaba la ocasión | |
+| `jefe-fase` · `jefe-se-hunde` | Vuelve bajo tierra | `fase` |
+| `jefe-acierto` | Ha golpeado a la serpiente | |
+| `jefe-derrota` | Queda libre y se abre la trampilla | |
+| `cola-perdida` | El golpe cuesta cola | `piel` (segmentos) |
+
+En el encuentro, `manzana` llega sin `monedas`.

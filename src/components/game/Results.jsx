@@ -14,6 +14,7 @@ const CAUSA = {
   cuerpo: 'chocaste con tu propio cuerpo',
   borde: 'chocaste con el borde',
   muro: 'chocaste con un obstáculo',
+  jefe: 'Hondón te embistió sin cola que perder',
 };
 
 function causa(result) {

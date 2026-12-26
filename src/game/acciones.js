@@ -268,7 +268,7 @@ export function registrarReto(save, resultado) {
 }
 
 /** Punto de guardado durante la partida (al superar un nivel o comprar). */
-export function anotarAvance(save, { coins, level, superados, semilla }) {
+export function anotarAvance(save, { coins, level, superados, semilla, jefes = {} }) {
   if (!save.partidaEnCurso) return save;
   return {
     ...save,
@@ -279,6 +279,7 @@ export function anotarAvance(save, { coins, level, superados, semilla }) {
       level,
       superados,
       semilla: semilla || save.partidaEnCurso.semilla,
+      jefes,
     },
   };
 }
@@ -300,10 +301,25 @@ export function cerrarPartidaInterrumpida(save, fecha) {
   }
   const { guardado, ganancia } = registrarResultado(
     save,
-    { coins: p.coins, level: p.level, maxLevel: p.level, won: false, interrumpida: true, semilla: p.semilla || undefined, arena: p.arena },
+    { coins: p.coins, level: p.level, maxLevel: p.level, won: false, interrumpida: true, semilla: p.semilla || undefined, arena: p.arena, jefes: p.jefes },
     fecha,
   );
   return { guardado, aviso: `Tu última partida se cortó: has cobrado ${ganancia} monedas de lo que llevabas.` };
+}
+
+/** Marcas con cada jefe: veces, mejor tiempo y si alguna vez salió limpio. */
+function sumarJefes(antes = {}, vencidos = {}) {
+  const despues = { ...antes };
+  Object.entries(vencidos).forEach(([id, r]) => {
+    const a = antes[id] || { veces: 0, mejorMs: Infinity, sinGolpes: false, seguidos: false };
+    despues[id] = {
+      veces: a.veces + 1,
+      mejorMs: Math.min(a.mejorMs, r.ms),
+      sinGolpes: a.sinGolpes || r.sinGolpes,
+      seguidos: a.seguidos || r.seguidos,
+    };
+  });
+  return despues;
 }
 
 /** Suma lo que cuenta para los hitos. */
@@ -348,6 +364,7 @@ export function registrarResultado(base, resultado, fecha = new Date().toISOStri
     log: [entrada, ...(base.log || [])].slice(0, 8),
     partidaEnCurso: null,
     estadisticas: sumarEstadisticas(base.estadisticas, resultado),
+    jefes: sumarJefes(base.jefes, resultado.jefes),
     ...(resultado.adaptacion && !resultado.semillaElegida ? { adaptacion: resultado.adaptacion } : {}),
   };
   return { guardado, ganancia };

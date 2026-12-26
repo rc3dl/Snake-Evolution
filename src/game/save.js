@@ -23,6 +23,7 @@ export const CLAVE_COPIA = `${SAVE_KEY}_copia`;
 export const CLAVE_DANADO = `${SAVE_KEY}_danado`;
 export const CLAVE_FUTURO = `${SAVE_KEY}_futuro`;
 
+const JEFES = ['hondon'];
 const RELIC_IDS = Object.keys(RELICS);
 const ESTADISTICAS = ['manzanas', 'escapes', 'comboMax', 'cartasMax', 'arenaMax', 'victorias'];
 
@@ -57,6 +58,7 @@ export function guardadoPorDefecto() {
     aspectos: { propios: [ASPECTO_INICIAL], puesto: ASPECTO_INICIAL },
     adaptacion: { paso: 0, notas: [] },
     retos: {},
+    jefes: {}, // { hondon: { veces, mejorMs, sinGolpes, seguidos } }
   };
 }
 
@@ -109,7 +111,22 @@ function leerPartidaEnCurso(v) {
     consumibles: arr(v.consumibles, []).filter((id) => CONSUMIBLES[id]),
     semilla: typeof v.semilla === 'string' ? v.semilla : '',
     arena: Boolean(v.arena),
+    jefes: leerVencidos(v.jefes),
   };
+}
+
+// Jefes vencidos en una partida.
+function leerVencidos(v) {
+  return Object.fromEntries(Object.entries(obj(v)).filter(([id]) => JEFES.includes(id)).map(([id, r]) => [
+    id, { ms: ent(obj(r).ms, 0), sinGolpes: Boolean(obj(r).sinGolpes), seguidos: Boolean(obj(r).seguidos) },
+  ]));
+}
+
+// Marcas permanentes con cada jefe.
+function leerJefes(v) {
+  return Object.fromEntries(Object.entries(obj(v)).filter(([id, r]) => JEFES.includes(id) && ent(obj(r).veces, 0) > 0).map(([id, r]) => [
+    id, { veces: ent(r.veces, 1), mejorMs: ent(r.mejorMs, 0), sinGolpes: Boolean(r.sinGolpes), seguidos: Boolean(r.seguidos) },
+  ]));
 }
 
 function leerRegistro(log) {
@@ -204,6 +221,7 @@ export function sanear(raw) {
         : [],
     },
     retos,
+    jefes: leerJefes(raw.jefes),
   };
 }
 

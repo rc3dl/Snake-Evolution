@@ -15,6 +15,7 @@ import { draw } from './renderer';
 import * as Hazard from './hazard';
 import * as Tree from './tree';
 import * as Radar from './radar';
+import * as Encuentro from './encuentros/encuentro';
 import * as Rest from './rest';
 import * as Shield from './shield';
 import { stack } from './stack';
@@ -124,6 +125,7 @@ export default class SnakeEngine {
       ended: false,
       won: false,
       maxLevel: 1,
+      jefes: {}, // jefes vencidos en esta partida
       cleared: 0,
       comboMax: 0,
       escapes: 0,
@@ -543,7 +545,7 @@ export default class SnakeEngine {
   stepHazard(dt) {
     const L = this.levelState;
     const h = L && L.hazard;
-    if (!h || L.rest) return;
+    if (!h || L.rest || L.jefe) return;
 
     let units = dt / (1000 / CONFIG.hazard.refTps);
 
@@ -646,6 +648,10 @@ export default class SnakeEngine {
   // nivel quedaría imposible (la tapa el derrumbe o no cupo al generarla).
   ensureNormalApple() {
     const L = this.levelState;
+    if (L.jefe) {
+      for (let n = Encuentro.manzanasQueFaltan(L); n > 0; n -= 1) this.spawnApple('normal');
+      return;
+    }
     if (!L.rest && !L.apples.some((a) => a.type === 'normal')) this.spawnApple('normal');
   }
 
@@ -657,6 +663,8 @@ export default class SnakeEngine {
 
     this.stepEffects();
     this.stepObstacles();
+    if (L.jefe) Encuentro.paso(this);
+    if (this.state !== 'playing') return;
     this.stepCombo();
     this.stepApples();
 
@@ -770,6 +778,7 @@ export default class SnakeEngine {
   collisionKind(x, y) {
     const L = this.levelState;
     if (x < 0 || y < 0 || x >= L.cols || y >= L.rows) return 'borde';
+    if (Encuentro.ocupa(L, x, y)) return 'jefe';
     return 'muro';
   }
 
@@ -831,6 +840,10 @@ export default class SnakeEngine {
   // Al acabar el margen sin giro: armadura, escudo o muerte.
   resolveCollision(g) {
     const L = this.levelState;
+    if (g.kind === 'jefe') {
+      Encuentro.tocar(this);
+      return;
+    }
     if (L.armor > 0) {
       L.armor = 0;
       L.prevSnake = L.snake.map((p) => ({ ...p }));
@@ -892,6 +905,7 @@ export default class SnakeEngine {
 
   checkExitUnlock() {
     const L = this.levelState;
+    if (L.jefe) return; // la abre Hondón al quedar libre
     const V = this.value();
     const T = this.effectiveTarget();
     if (V >= T - 1e-9 && L.snake.length >= this.minExitLength()) {
@@ -1017,6 +1031,7 @@ export default class SnakeEngine {
     const L = this.levelState;
     if (x < 0 || y < 0 || x >= L.cols || y >= L.rows) return true;
     if (L.grid[y][x]) return true;
+    if (Encuentro.ocupa(L, x, y)) return true;
     for (const m of L.movers) {
       const c = m.path[m.idx];
       if (c.x === x && c.y === y) return true;
@@ -1211,7 +1226,8 @@ export default class SnakeEngine {
       const cola = this.cardLvl('colaDorada');
       if (cola) growth += cardData('colaDorada', cola).g;
     }
-    return growth;
+    const L = this.levelState;
+    return L.jefe ? Encuentro.crecimiento(L, growth) : growth;
   }
 
   coinMultipliers() {
@@ -1228,6 +1244,13 @@ export default class SnakeEngine {
 
   eatApple(apple, pos) {
     const L = this.levelState;
+    // Ante un jefe las manzanas solo alimentan el cuerpo: ni monedas, ni combo, ni cartas.
+    if (L.jefe) {
+      this.avisar('manzana', { ...pos, tipo: apple.type, combo: 1, contactoMs: 300 / this.tps(), largo: L.snake.length });
+      this.ensureNormalApple();
+      this.emit();
+      return;
+    }
     const multAntes = this.comboMult();
     this.run.combo += 1;
     this.run.comboMax = Math.max(this.run.comboMax, this.run.combo);
@@ -1306,6 +1329,10 @@ export default class SnakeEngine {
 
   completeLevel() {
     const L = this.levelState;
+    if (L.jefe) {
+      this.completarEncuentro();
+      return;
+    }
     const m = this.zoneMult();
     const reward = CONFIG.economy.perLevelBase * L.n * m.zone * m.arena;
     this.run.breakdown.levels += reward;
@@ -1347,13 +1374,36 @@ export default class SnakeEngine {
       bonus > 0 ? `Nivel ${L.n} completado: +${bonus} por tiempo` : `Nivel ${L.n} completado`,
     );
 
-    // Sala de descanso: una sola vez, al completar el nivel 5.
+    // Tras el nivel 5, Hondón; y tras él, la sala de descanso.
+    if (Encuentro.toca(this, L.n)) {
+      this.beginTransition(L, () => this.loadEncuentro());
+      return;
+    }
     if (L.n === CONFIG.rest.afterLevel) {
       this.beginTransition(L, () => this.loadRestRoom());
       return;
     }
 
     this.beginTransition(L, () => this.loadLevel(L.n + 1));
+  }
+
+  // Premio del jefe: monedas y una carta, con azar aparte. Se llama otra vez al elegirla.
+  completarEncuentro() {
+    const L = this.levelState;
+    if (!L.premiado) {
+      Encuentro.premiar(this);
+      this.checkpoint();
+      this.avisar('nivel-superado', { nivel: L.n, bono: Encuentro.PREMIO, x: L.exit.x, y: L.exit.y });
+      this.cartasDeCampana = this.azar.cartas;
+      this.azar.cartas = Encuentro.azarPremio(this);
+      this.openOffer();
+      if (this.state === 'choosing') {
+        this.exitAfterOffer = true;
+        return;
+      }
+    }
+    this.azar.cartas = this.cartasDeCampana;
+    this.beginTransition(L, () => this.loadRestRoom());
   }
 
   // Lo ganado hasta ahora, por si la app se cierra a mitad de partida.
@@ -1363,6 +1413,7 @@ export default class SnakeEngine {
       level: this.run.level,
       superados: this.run.cleared,
       semilla: this.seed,
+      jefes: this.run.jefes,
     });
   }
 
@@ -1401,6 +1452,7 @@ export default class SnakeEngine {
       superados: this.run.cleared,
       comboMax: this.run.comboMax,
       escapes: this.run.escapes,
+      jefes: this.run.jefes,
       arena: !!this.options.challenge,
       reto: this.options.reto || null,
       semillaElegida: Boolean(this.options.semilla),
@@ -1576,6 +1628,9 @@ export default class SnakeEngine {
     } else if (id === 'impulso') {
       L.effects.impulso = data.dur;
       L.cooldowns.impulso = data.cd;
+    } else if (id === 'puntal' && L.jefe) {
+      if (!Encuentro.apuntalar(L)) return;
+      L.cooldowns.puntal = data.cd;
     } else if (id === 'puntal') {
       L.hazard.freeze = data.freeze;
       L.cooldowns.puntal = data.cd;
@@ -1637,11 +1692,66 @@ export default class SnakeEngine {
 
   // ---------------------------------------------------------- radar
   computeRadar() {
+    if (this.levelState.jefe) return null;
     return Radar.compute(this);
   }
 
   bfsRoute(isGoal, avoidFuture) {
     return Radar.bfs(this, isGoal, avoidFuture);
+  }
+
+  // ---------------------------------------------------------- encuentro
+  loadEncuentro() {
+    const { n, zone, cols } = this.levelState;
+    this.efectos = Director.efectos(this.director.paso);
+    const { grid, start, snake, jefe, azarManzanas } = Encuentro.crearArena(this, cols);
+    this.azar.manzanas = azarManzanas;
+    this.levelState = {
+      n,
+      zone,
+      cols,
+      rows: cols,
+      grid,
+      freeCells: cols * cols,
+      start,
+      exit: { x: -9, y: -9 }, // aparece donde él quede libre
+      snake,
+      prevSnake: snake.map((c) => ({ ...c })),
+      dir: { x: 1, y: 0 },
+      pending: [],
+      apples: [],
+      tick: 0,
+      exitUnlocked: false,
+      effects: { freno: 0, impulso: 0, perforar: 0, arrancada: 0 },
+      cooldowns: {},
+      uses: {
+        muda: this.run.cards.muda ? cardData('muda', this.run.cards.muda).uses : 0,
+        perforar: this.run.cards.perforar ? cardData('perforar', this.run.cards.perforar).uses : 0,
+      },
+      movers: [],
+      temps: [],
+      sweep: null,
+      invuln: 0,
+      rest: false,
+      items: [],
+      radar: null,
+      grace: null,
+      golpes: 0,
+      tunnel: this.cardLvl('tunel') ? cardData('tunel', this.cardLvl('tunel')).uses : 0,
+      armor: this.cardLvl('armadura') ? cardData('armadura', this.cardLvl('armadura')).ticks : 0,
+      hazard: { dir: 'up', covered: 0, delay: 1e9, timer: 0, freeze: 0 },
+      jefe,
+      consejos: new Set(),
+    };
+    this.run.combo = 0;
+    this.run.comboTimer = 0;
+    this.ensureNormalApple();
+    this.acc = 0;
+    this.lastTickAt = this.time;
+    this.notices = [];
+    this.avisar('nivel-inicio', { nivel: n, zona: zone, ...start });
+    this.startCountdown();
+    this.emit();
   }
 
   // ---------------------------------------------------------- sala de descanso
@@ -1859,7 +1969,8 @@ export default class SnakeEngine {
       items: L.rest
         ? L.items.map((it) => ({ ...it, affordable: !it.bought && this.run.coins >= it.price }))
         : [],
-      hazard: L.rest
+      jefe: L.jefe ? Encuentro.foto(L) : null,
+      hazard: L.rest || L.jefe
         ? null
         : {
         label: HAZARD_LABEL[L.zone] || 'Peligro',

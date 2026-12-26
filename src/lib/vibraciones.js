@@ -19,6 +19,12 @@ const VIBRACIONES = {
   tunel: 14,
   compra: 16,
   'compra-negada': [10, 40, 10],
+  'cola-perdida': [40, 40, 24],
+  'jefe-entra': [20, 60, 40],
+  'jefe-aviso': 26,
+  'jefe-choca': 34,
+  'jefe-cerco': [20, 40, 20, 40, 30],
+  'jefe-derrota': [24, 60, 24, 60, 70],
   muerte: [40, 50, 90],
   // Espera a que la serpiente entre por la trampilla.
   victoria: [0, 550, 20, 60, 20, 60, 60],

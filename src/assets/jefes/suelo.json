@@ -1,0 +1,31 @@
+{
+ "ancho": 16,
+ "alto": 16,
+ "carril": {
+  "filas": [
+   0,
+   16,
+   32
+  ],
+  "nivel": [
+   1,
+   2,
+   3
+  ],
+  "columnas": [
+   "derecha",
+   "abajo",
+   "izquierda",
+   "arriba"
+  ]
+ },
+ "salida_tierra": {
+  "y": 48,
+  "fotogramas": 3
+ },
+ "cerco": {
+  "y": 64,
+  "fotogramas": 4,
+  "ms": 120
+ }
+}

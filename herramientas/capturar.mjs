@@ -112,6 +112,14 @@ const hoja = (nombre) => async (p) => {
   await p.waitForTimeout(500);
 };
 
+// Monta el encuentro; `montar` coloca a Hondón (j) y a la serpiente (L.snake).
+const hondon = (montar) => `
+  motor.loadEncuentro(); const L = motor.levelState; const j = L.jefe;
+  const pasar = (n) => { for (let i = 0; i < n; i += 1) { L.tick += 1; motor.constructor.prototype.tick.call(motor); } };
+  motor.state = 'playing'; motor.countdownMs = 0; L.apples = [{ x: 9, y: 4, type: 'normal' }, { x: 3, y: 15, type: 'normal' }];
+  ${montar};
+  L.prevSnake = L.snake.map((s) => ({ ...s })); L.jefeAntes = { x: j.x, y: j.y };`;
+
 const ESCENAS = {
   'campamento': async (p) => p.waitForTimeout(900),
   'tienda': async (p) => { await hoja('Tienda')(p); },
@@ -124,6 +132,8 @@ const ESCENAS = {
   'carta': jugar({ nivel: 3, largo: 12, hacer: "motor.applyCard('escamas'); motor.applyCard('radar'); motor.openOffer()" }),
   'pausa': jugar({ nivel: 3, largo: 12, hacer: 'motor.pause()' }),
   'descanso': jugar({ nivel: 5, hacer: 'motor.run.coins = 260; motor.loadRestRoom()' }),
+  'hondon-aviso': jugar({ nivel: 5, hacer: hondon("Object.assign(j, { x: 5, y: 9, estado: 'escuchar', t: 6, dura: 36, vida: 3 }); L.snake = Array.from({ length: 14 }, (_, i) => ({ x: 13 + Math.min(i, 4), y: 9 + Math.max(0, i - 4) })); L.dir = { x: -1, y: 0 }; pasar(1); while (j.t < 10) j.t += 1") }),
+  'hondon-mareado': jugar({ nivel: 5, hacer: hondon("Object.assign(j, { x: 16, y: 10, mira: { x: 1, y: 0 }, estado: 'aturdido', t: 12, dura: 38, vida: 2, tipo: 'hondo' }); L.snake = [[18, 7], [17, 7], [16, 7], [15, 7], [14, 7], [13, 7], [13, 8], [13, 9], [13, 10], [13, 11], [13, 12], [13, 13], [14, 13], [15, 13], [16, 13], [17, 13]].map(([x, y]) => ({ x, y }))") }),
   'resultados': jugar({ nivel: 4, hacer: "motor.run.coins = 320; motor.run.breakdown.apples = 210; motor.run.breakdown.levels = 110; motor.run.applesEaten = 31; motor.run.cleared = 3; motor.finish(false, 'wall', 'cuerpo')", espera: 1200 }),
   ...(await import('./escenas-extra.mjs').then((m) => m.escenas({ jugar, hoja })).catch(() => ({}))),
 };
@@ -174,6 +184,8 @@ const MOMENTOS = {
   escudo: [{ nivel: 6, largo: 14 }, 'motor.run.shieldUses = 1; motor.resolveCollision({ nx: L.snake[0].x + L.dir.x, ny: L.snake[0].y + L.dir.y })', [0, 40, 90, 160, 240, 340, 450, 700]],
   muda: [{ nivel: 8, largo: 24 }, "motor.run.cards.muda = 1; L.uses.muda = 1; motor.run.activeOrder = ['muda']; motor.activate(0)", [0, 60, 120, 200, 280, 360, 450, 600]],
   muerte: [{ nivel: 6, largo: 18 }, "motor.run.lastCollision = { nx: L.snake[0].x + L.dir.x, ny: L.snake[0].y + L.dir.y, kind: 'muro' }; motor.finish(false, 'wall', 'muro')", [0, 60, 100, 160, 240, 340, 460, 600]],
+  embestida: [{ nivel: 5, hacer: hondon("Object.assign(j, { x: 4, y: 9, estado: 'escuchar', t: 6, dura: 36 }); L.snake = Array.from({ length: 9 }, (_, i) => ({ x: 17, y: 11 + i })); L.dir = { x: 0, y: -1 }; pasar(1); j.t = j.dura - 5"), quieto: false }, '', [50, 400, 700, 800, 900, 1000, 1100, 1250]],
+  cerco: [{ nivel: 5, hacer: hondon("Object.assign(j, { x: 18, y: 10, mira: { x: 1, y: 0 }, estado: 'aturdido', t: 8, dura: 38, vida: 1, tipo: 'raso' }); L.snake = [[17, 12], [16, 12], [16, 11], [16, 10], [16, 9], [16, 8], [17, 8], [18, 8], [19, 8], [19, 7], [19, 6], [19, 5]].map(([x, y]) => ({ x, y })); L.dir = { x: 1, y: 0 }"), quieto: false }, '', [50, 250, 450, 900, 1300, 1700, 2100, 2600]],
   descenso: [{ nivel: 3, largo: 18 }, 'L.exitUnlocked = true; L.exit = { ...L.snake[0] }; motor.completeLevel()', [0, 100, 200, 300, 400, 520, 660, 760, 860, 1000, 1200, 1400]],
   victoria: [{ nivel: 10, largo: 24 }, 'L.exitUnlocked = true; L.exit = { ...L.snake[0] }; motor.completeLevel()', [0, 200, 400, 560, 660, 800, 1000, 1300]],
 };

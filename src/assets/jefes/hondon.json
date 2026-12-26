@@ -1,0 +1,359 @@
+{
+ "ancho": 64,
+ "alto": 64,
+ "ancla": [
+  32,
+  32
+ ],
+ "hojas": {
+  "derecha": "hondon-derecha.png",
+  "abajo": "hondon-abajo.png",
+  "izquierda": "hondon-izquierda.png",
+  "arriba": "hondon-arriba.png"
+ },
+ "losas": {
+  "imagen": "hondon-losas.png",
+  "columnas": [
+   3,
+   2,
+   1,
+   0
+  ],
+  "filas": [
+   "derecha",
+   "abajo",
+   "izquierda",
+   "arriba"
+  ],
+  "nota": "lomo = [avance, lado] en px mirando a la derecha; girar el vector con la dirección. null: no pintar losas"
+ },
+ "animaciones": {
+  "asomar": {
+   "y": 0,
+   "fotogramas": 6,
+   "ms": 90,
+   "bucle": false,
+   "marca": 3,
+   "lomo": [
+    null,
+    null,
+    null,
+    [
+     3,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ]
+   ]
+  },
+  "escuchar": {
+   "y": 64,
+   "fotogramas": 4,
+   "ms": 160,
+   "bucle": true,
+   "lomo": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ]
+   ]
+  },
+  "girar": {
+   "y": 128,
+   "fotogramas": 2,
+   "ms": 70,
+   "bucle": false,
+   "lomo": [
+    [
+     1,
+     0
+    ],
+    [
+     0,
+     0
+    ]
+   ]
+  },
+  "aviso": {
+   "y": 192,
+   "fotogramas": 4,
+   "ms": 90,
+   "bucle": false,
+   "mantieneUltimo": true,
+   "marca": 1,
+   "lomo": [
+    [
+     -1,
+     0
+    ],
+    [
+     -2,
+     0
+    ],
+    [
+     -3,
+     0
+    ],
+    [
+     -2,
+     0
+    ]
+   ]
+  },
+  "embestir": {
+   "y": 256,
+   "fotogramas": 4,
+   "ms": 60,
+   "bucle": true,
+   "lomo": [
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     0
+    ]
+   ]
+  },
+  "chocar": {
+   "y": 320,
+   "fotogramas": 3,
+   "ms": 70,
+   "bucle": false,
+   "marca": 1,
+   "lomo": [
+    [
+     4,
+     0
+    ],
+    [
+     7,
+     0
+    ],
+    [
+     2,
+     0
+    ]
+   ]
+  },
+  "aturdido": {
+   "y": 384,
+   "fotogramas": 4,
+   "ms": 150,
+   "bucle": true,
+   "lomo": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ]
+   ]
+  },
+  "apretado": {
+   "y": 448,
+   "fotogramas": 4,
+   "ms": 80,
+   "bucle": false,
+   "marca": 3,
+   "lomo": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     0
+    ]
+   ]
+  },
+  "losa_cae": {
+   "y": 512,
+   "fotogramas": 5,
+   "ms": 80,
+   "bucle": false,
+   "marca": 2,
+   "lomo": [
+    [
+     1,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ]
+   ]
+  },
+  "hundirse": {
+   "y": 576,
+   "fotogramas": 5,
+   "ms": 90,
+   "bucle": false,
+   "lomo": [
+    [
+     0,
+     0
+    ],
+    [
+     2,
+     0
+    ],
+    null,
+    null,
+    null
+   ]
+  },
+  "loma": {
+   "y": 640,
+   "fotogramas": 4,
+   "ms": 110,
+   "bucle": true,
+   "lomo": [
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  "embestir_hondo": {
+   "y": 704,
+   "fotogramas": 4,
+   "ms": 60,
+   "bucle": true,
+   "lomo": [
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  "rebote": {
+   "y": 768,
+   "fotogramas": 3,
+   "ms": 80,
+   "bucle": false,
+   "lomo": [
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     0,
+     0
+    ]
+   ]
+  },
+  "acierto": {
+   "y": 832,
+   "fotogramas": 3,
+   "ms": 120,
+   "bucle": false,
+   "lomo": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ]
+   ]
+  },
+  "libre": {
+   "y": 896,
+   "fotogramas": 8,
+   "ms": 130,
+   "bucle": false,
+   "marca": 5,
+   "lomo": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  "despedida": {
+   "y": 960,
+   "fotogramas": 6,
+   "ms": 130,
+   "bucle": false,
+   "lomo": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  }
+ }
+}

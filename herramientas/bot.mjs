@@ -2,6 +2,7 @@
 // Sirve para comparar ajustes de balance entre sí. NO predice cómo le irá a una
 // persona: no se aburre, no se asusta y ve todo el tablero a la vez.
 import { crearPartida } from '../pruebas/util/cargar.mjs';
+import { crearBotJefe } from './botJefe.mjs';
 
 const VECINOS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const SEGUNDOS_POR_CARTA = 2.5; // lo que se supone que tarda alguien en elegir
@@ -102,6 +103,8 @@ export function jugarPartida(Motor, { save, opciones, semilla = 1, despiste = 0.
   const tiempos = { jugando: 0, cuenta: 0, eligiendo: 0 };
   const niveles = [];
   let nivel = null;
+  const jefe = { visto: false, vencido: false, ms: 0 };
+  const anteJefe = crearBotJefe(azarBot(semilla + 77777), { despiste });
   let ultimoTick = -1;
 
   for (let i = 0; i < 60000 && !registro.fin; i += 1) {
@@ -122,15 +125,17 @@ export function jugarPartida(Motor, { save, opciones, semilla = 1, despiste = 0.
       m.loadLevel(L.n + 1);
       continue;
     }
+    const pensar = L.jefe ? anteJefe : decidir;
+    if (L.jefe) { jefe.visto = true; jefe.vencido ||= L.exitUnlocked; }
     if (!nivel || nivel.n !== L.n) {
       nivel = { n: L.n, ms: 0, L: 0 };
       niveles.push(nivel);
     }
-    nivel.L = Math.max(nivel.L, L.snake.length);
+    if (!L.jefe) nivel.L = Math.max(nivel.L, L.snake.length);
     if (m.state === 'playing' && L.tick !== ultimoTick) {
       ultimoTick = L.tick;
       if (L.grace || azar() >= despiste) {
-        const d = decidir(m);
+        const d = pensar(m);
         L.pending = [];
         if (d) m.queueDir({ x: d.x, y: d.y });
       }
@@ -139,14 +144,18 @@ export function jugarPartida(Motor, { save, opciones, semilla = 1, despiste = 0.
         if (puntal >= 0 && L.hazard.delay <= 0) m.activate(puntal);
       }
     } else if (L.grace) {
-      const d = decidir(m);
+      const d = pensar(m);
       if (d) m.queueDir({ x: d.x, y: d.y });
     }
     const dt = m.state === 'playing' && !L.grace ? 1000 / m.tps() : 20;
     if (m.state === 'countdown') tiempos.cuenta += dt;
-    else { tiempos.jugando += dt; nivel.ms += dt; }
+    else {
+      tiempos.jugando += dt;
+      if (L.jefe) jefe.ms += dt;
+      else nivel.ms += dt;
+    }
     reloj += dt;
     m.loop(reloj);
   }
-  return { ...(registro.fin || { won: false, reason: 'atascado', maxLevel: motor.run.maxLevel, coins: motor.run.coins }), tiempos, niveles, choque: motor.run.lastCollision?.kind };
+  return { ...(registro.fin || { won: false, reason: 'atascado', maxLevel: motor.run.maxLevel, coins: motor.run.coins }), tiempos, niveles, jefe, choque: motor.run.lastCollision?.kind };
 }

@@ -19,16 +19,31 @@ const TOPE_ANIMACIONES = 48;
 const LENTO_MS = 22; // por encima, el teléfono va justo: la mitad de partículas
 
 const JUGO = { normal: ['#ffd9bf', '#ff9f6e', '#c9552c'], gold: ['#fff6d0', '#ffcb62', '#b8862f'], crystal: ['#f2fdff', '#7fdcec', '#2a8f9e'] };
-const POLVO = { meadow: ['#cfc3a0', '#a39a7c', '#5d5b4c'], cave: ['#c4c4c0', '#94979a', '#50565c'] };
 const ASCUA = ['#ffedb0', '#ffb347', '#c4441a'];
 const PROTECCION = ['#f2fdff', '#b4e4ea', '#7fc4cf'];
 const TRAMPILLA = ['#f6ecff', '#d9c2ff', '#b48cff'];
 const PIEDRA = ['#d2dad0', '#a3b0aa', '#6f7f7e'];
+const TIERRA = ['#cfa873', '#a87b4f', '#543524'];
 const ORO = ['#fff6d0', '#ffcb62', '#f0b541'];
 const COLOR_COMBO = { 2: '#ffcb62', 3: '#ffdf8e', 5: '#fff0b8', 10: '#ffffff' };
 const FAMILIA = { Valor: '#ffcb62', Movilidad: '#8ef0a6', Defensa: '#b4e4ea', Economía: '#f0b541', Maldita: '#e6d8b0' };
 const HOJA_MANZANA = { normal: 'mordisco-manzana', gold: 'mordisco-oro', crystal: 'mordisco-cristal' };
 const HOJA_BROTE = { normal: 'brote-manzana', gold: 'brote-oro', crystal: 'brote-cristal' };
+
+// Motas de cada bioma, con su acento. `hacia` y `cae` dicen si flotan, gotean o suben.
+const ARRIBA = -Math.PI / 2;
+const AIRE = {
+  pradera: { hacia: 0, abre: 1, vel: 14, cae: 6 },
+  raigambre: { hacia: ARRIBA, abre: 2, vel: 10, cae: 0 },
+  cisterna: { hacia: -ARRIBA, abre: 0, vel: 40, cae: 160 },
+  osario: { hacia: -ARRIBA, abre: 1.6, vel: 12, cae: 10 },
+  fragua: { hacia: ARRIBA, abre: 0.8, vel: 30, cae: 0 },
+};
+Object.entries(AIRE).forEach(([id, a]) => {
+  const [oscuro, medio, claro] = BIOMAS[id].acento;
+  a.colores = [claro, claro, medio];
+  a.polvo = [BIOMAS[id].muro[5], claro, oscuro]; // lo que levanta su escombro
+});
 
 // La hoja se pide al cargar el módulo; hasta que llega, todo funciona sin animaciones.
 const imagen = typeof Image === 'undefined' ? null : Object.assign(new Image(), { src: HOJA_URL });
@@ -69,7 +84,6 @@ export class Efectos {
     this.entrada = null;
     this.comboFin = null;
     this.puntal = null;
-    this.golpe = null;
     this.chispa = 0;
     this.particulas.forEach((p) => { p.vida = 0; });
   }
@@ -197,13 +211,19 @@ export class Efectos {
         this.soltar(1, centro(s.x), centro(s.y), { colores: ORO, hacia: -Math.PI / 2, abre: 0.8, vel: 26, vida: 520, radio: 5 });
       }
     }
+    if (L.rest) return;
+    // Una mota por segundo, más o menos: ambiente que no compite con la partida.
+    const aire = AIRE[biomaDe(L.n)];
+    if (this.media < LENTO_MS && this.azar() < 0.09) {
+      this.soltar(1, this.azar() * L.cols * T, this.azar() * L.rows * T, { ...aire, vida: 1100, tam: 1 });
+    }
     const h = L.hazard;
-    if (L.rest || !h || h.freeze > 0) return;
+    if (!h || L.jefe || h.freeze > 0) return;
     const aviso = engine.hazardWarnRatio();
     if (this.lava ? h.covered > 0 && this.azar() < 0.55 : aviso > 0) {
       const f = lineaDelFrente(L, this.azar());
       if (this.lava) this.soltar(1, f.x, f.y, { colores: ASCUA, hacia: -Math.PI / 2, abre: 1, vel: 30, vida: 900 });
-      else this.soltar(aviso > 0.6 ? 2 : 1, f.x, f.y, { colores: POLVO.meadow, hacia: -Math.PI / 2, abre: 1.6, vel: 34, vida: 300, cae: 150 });
+      else this.soltar(aviso > 0.6 ? 2 : 1, f.x, f.y, { colores: aire.polvo, hacia: -Math.PI / 2, abre: 1.6, vel: 34, vida: 300, cae: 150 });
     }
   }
 
@@ -380,7 +400,7 @@ const EVENTOS = {
       if (tipo !== 'normal') fx.animar(tipo === 'gold' ? 'anillo-oro' : 'anillo-marfil', x, y, { capa: 'debajo' });
       fx.marcar(d.x, d.y, JUGO[tipo][1], 240);
       const caliente = d.distMult >= 3 ? '#ffedb0' : d.distMult >= 2 ? '#f09a34' : tipo === 'gold' ? '#ffcb62' : '#f1e4c3';
-      fx.rotular(`+${d.monedas}`, x, y - 8, caliente, { tam: d.distMult >= 3 ? 0.95 : d.distMult >= 2 || tipo === 'gold' ? 0.82 : 0.68 });
+      if (d.monedas) fx.rotular(`+${d.monedas}`, x, y - 8, caliente, { tam: d.distMult >= 3 ? 0.95 : d.distMult >= 2 || tipo === 'gold' ? 0.82 : 0.68 });
       if (!fx.reducido) {
         const largo = d.largo || fx.nivel?.snake.length || 3;
         if (fx.bultos.length > 3) fx.bultos.shift();
@@ -506,10 +526,56 @@ const EVENTOS = {
     fx.rotular(`−${d.precio}`, x, y - 8, '#f1e4c3', {});
     fx.marcar(d.x, d.y, ORO[1], 300);
   },
+  // ---- Hondón
+  'jefe-suelo'(fx, d, x, y) {
+    fx.soltar(8, x, y, { colores: TIERRA, hacia: -Math.PI / 2, abre: 2, vel: 50, vida: 420, cae: 160, radio: 14 });
+  },
+  'jefe-entra'(fx) { fx.temblar(2, 320); },
+  'jefe-escucha'(fx, d, x, y) {
+    fx.soltar(14, x, y, { colores: TIERRA, vel: 80, vida: 420, cae: 180, radio: 18 });
+    fx.temblar(1, 140);
+  },
+  'jefe-ataque'(fx, d) { fx.temblar(d.hondo ? 2 : 1, 220); },
+  'jefe-choca'(fx, d, x, y) {
+    fx.animar('esquirlas-piedra', x, y);
+    fx.soltar(16, x, y, { colores: d.contra === 'piedra' ? PIEDRA : TIERRA, vel: 120, vida: 460, cae: 200, radio: 16 });
+    fx.temblar(3, 240);
+  },
+  'jefe-cerco'(fx, d, x, y) {
+    fx.destello = { desde: fx.reloj, dura: 300 };
+    fx.animar('anillo-oro', x, y, { capa: 'debajo' });
+    // Justo cuando se ve caer la losa.
+    fx.tras((d.ms || 1000) * 0.7, () => {
+      fx.animar('esquirlas-piedra', x, y);
+      fx.soltar(18, x, y, { colores: PIEDRA, vel: 130, vida: 560, tam: 3, cae: 220, radio: 10 });
+      fx.temblar(3, 220);
+    });
+  },
+  'jefe-golpe'(fx, d, x, y) {
+    const texto = { 2: '¡Una losa menos!', 1: '¡Queda una!', 0: '¡Libre!' }[d.restante];
+    fx.tras(700, () => fx.rotular(texto, x, y - 34, '#ffedb0', { dura: 1200, tam: 1.05, sube: 0.5 }));
+  },
+  'jefe-se-libra'(fx, d, x, y) { fx.rotular('Se escapa', x, y - 30, '#f1e4c3', { dura: 800, tam: 0.8 }); },
+  'jefe-se-hunde'(fx, d, x, y) { fx.soltar(10, x, y, { colores: TIERRA, vel: 60, vida: 380, cae: 140, radio: 16 }); },
+  'jefe-derrota'(fx, d, x, y) {
+    fx.tras(500, () => {
+      fx.animar('haz-trampilla', x, y, { dy: -24 });
+      fx.soltar(20, x, y, { colores: TRAMPILLA, vel: 110, vida: 700 });
+    });
+    [0, 250].forEach((ms) => fx.tras(ms, () => fx.animar('anillo-oro', x, y, { capa: 'debajo' })));
+  },
+  'cola-perdida'(fx, d, x, y) {
+    fx.gracia = null;
+    fx.destello = { desde: fx.reloj, dura: 90 };
+    fx.piel = { celdas: d.piel, desde: fx.reloj, dura: fx.reducido ? 200 : 450 };
+    fx.animar('choque', x, y);
+    fx.temblar(3, 220);
+    fx.rotular(`−${d.piel.length}`, x, y - 10, '#ff9a7a', { tam: 0.95 });
+    fx.marcar(d.x, d.y, '#e4513a', 400);
+  },
   muerte(fx, d, x, y) {
     fx.gracia = null;
     fx.rotulos = [];
-    fx.golpe = { x: d.x, y: d.y };
     fx.animar('choque', x, y);
     fx.tras(80, () => {
       fx.temblar(3, 220);

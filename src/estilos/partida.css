@@ -84,6 +84,10 @@
 .hud-monedas { display: inline-flex; align-items: center; gap: 8px; font: 2.2rem/1 var(--letra-titulo); color: var(--oro); text-shadow: 0 3px 0 var(--noche); }
 
 .hud-cuerpo { display: grid; gap: 8px; font-size: 1.35rem; }
+.hud-jefe { display: grid; gap: 8px; font-size: 1.35rem; }
+.hud-losas { display: flex; gap: 6px; }
+.hud-losas i { width: 34px; height: 16px; background: #a3b0aa; border: 3px solid var(--noche); box-shadow: inset 0 3px 0 #d2dad0, inset 0 -3px 0 #6f7f7e; }
+.hud-losas i.caida { background: transparent; border-color: #3d4a4d; box-shadow: none; }
 .hud-cuerpo--abierta > p:first-child { color: var(--trampilla); }
 .medidor { display: block; width: 100%; }
 

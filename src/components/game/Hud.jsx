@@ -12,7 +12,21 @@ import { BIOMAS } from '@/game/biomas';
 
 const ROMANOS = ['I', 'II', 'III'];
 
+// Ante un jefe: quién es y cuánto le queda, con las mismas losas que lleva encima.
+function Jefe({ snap }) {
+  const { nombre, vida, vidas } = snap.jefe;
+  return (
+    <div className="hud-jefe" role="img" aria-label={`${nombre}: le quedan ${vida} de ${vidas} cargas`}>
+      <span>{vida > 0 ? 'Rodéalo cuando se maree' : 'Trampilla abierta. ¡Crúzala!'}</span>
+      <span className="hud-losas">
+        {Array.from({ length: vidas }, (_, i) => <i key={i} className={i < vida ? '' : 'caida'} />)}
+      </span>
+    </div>
+  );
+}
+
 function Lugar({ snap }) {
+  if (snap.jefe) return <h2 className="hud-lugar">{snap.jefe.nombre} <span>El topo de las ruinas</span></h2>;
   return (
     <h2 className="hud-lugar">
       Nivel {snap.level} <span>{BIOMAS[snap.bioma].nombre}</span>
@@ -67,6 +81,7 @@ function Cartas({ snap }) {
 }
 
 function ProximaCarta({ snap }) {
+  if (snap.jefe) return <p className="texto-tenue">Tu cuerpo mide <span className="num">{snap.length}</span></p>;
   const faltan = Math.max(0, snap.applesForOffer - snap.offerCounter);
   return (
     <p className="texto-tenue">
@@ -94,7 +109,8 @@ export function HudIzquierdo({ snap, aspecto }) {
   return (
     <aside className="hud-lado hud-lado--izquierdo">
       <Lugar snap={snap} />
-      {!snap.rest && (
+      {snap.jefe && <Jefe snap={snap} />}
+      {!snap.rest && !snap.jefe && (
         <div className={`hud-cuerpo ${snap.exitUnlocked ? 'hud-cuerpo--abierta' : ''}`}>
           <p>{fraseCuerpo(snap)}</p>
           <MedidorCuerpo largo={snap.length} meta={snap.requiredL} abierta={snap.exitUnlocked} aspecto={aspecto} />
@@ -103,7 +119,7 @@ export function HudIzquierdo({ snap, aspecto }) {
           </p>
         </div>
       )}
-      <Derrumbe hazard={snap.hazard} />
+      {!snap.jefe && <Derrumbe hazard={snap.hazard} />}
       <Avisos snap={snap} />
     </aside>
   );
@@ -144,13 +160,14 @@ export function HudArriba({ snap, aspecto }) {
         <Lugar snap={snap} />
         <Monedas snap={snap} />
       </div>
-      {!snap.rest && (
+      {snap.jefe && <Jefe snap={snap} />}
+      {!snap.rest && !snap.jefe && (
         <div className={`hud-cuerpo ${snap.exitUnlocked ? 'hud-cuerpo--abierta' : ''}`}>
           <p>{fraseCuerpo(snap)}</p>
           <MedidorCuerpo largo={snap.length} meta={snap.requiredL} abierta={snap.exitUnlocked} aspecto={aspecto} enLinea />
         </div>
       )}
-      <Derrumbe hazard={snap.hazard} breve />
+      {!snap.jefe && <Derrumbe hazard={snap.hazard} breve />}
       <Avisos snap={snap} />
     </div>
   );
