@@ -19,6 +19,8 @@ const SUELTOS = [
   'cofre-cerrado', 'cofre-listo', 'cofre-abierto', 'hito', 'hito-logrado',
   'ajustes', 'retos', 'aspectos', 'arena', 'sonido', 'silencio', 'musica', 'vibracion',
   'semilla-camino', 'copiar', 'importar',
+  'linaje-dorado', 'linaje-viento', 'linaje-piedra', 'linaje-mercader',
+  'brasa', 'brasa-apagada', 'candado', 'fijar', 'trampilla', 'farol', 'limpio', 'hondon', 'losa', 'losa-rota',
   'descanso-carta', 'descanso-subir', 'descanso-escudo', 'descanso-monedas', 'descanso-derrumbe',
 ];
 

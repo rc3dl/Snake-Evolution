@@ -169,7 +169,7 @@ export function premiar(motor) {
   const L = motor.levelState;
   const { ms, golpes, perdidas } = L.jefe.medidas;
   L.premiado = true;
-  motor.run.jefes = { ...motor.run.jefes, [L.jefe.id]: { ms: Math.round(ms), sinGolpes: golpes === 0, seguidos: perdidas === 0 } };
+  motor.run.jefes = { ...motor.run.jefes, [L.jefe.id]: { vencido: true, ms: Math.round(ms), sinGolpes: golpes === 0, seguidos: perdidas === 0 } };
   motor.run.coins += PREMIO;
   motor.run.breakdown.levels += PREMIO;
 }

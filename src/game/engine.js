@@ -20,6 +20,8 @@ import * as Rest from './rest';
 import * as Shield from './shield';
 import { stack } from './stack';
 import * as Director from './director';
+import { LINAJES, linajeActual, puntosLinaje } from './linajes';
+import { reglasBrasa } from './brasas';
 
 const cellKey = (x, y) => `${x},${y}`;
 
@@ -96,6 +98,8 @@ export default class SnakeEngine {
     this.lastGrids = [];
     // Reglas de un reto (retos.js); vacío en una partida normal.
     this.reglas = this.options.reglas || {};
+    // Brasas encendidas (brasas.js): 0 en una partida normal y en los retos.
+    this.brasa = reglasBrasa(this.options.brasa);
     // Con semilla elegida no hay adaptación: todos juegan lo mismo.
     this.director = this.options.semilla && !this.options.adaptarConSemilla
       ? Director.estadoInicial(null, 'fija')
@@ -129,6 +133,11 @@ export default class SnakeEngine {
       cleared: 0,
       comboMax: 0,
       escapes: 0,
+      doradas: 0,
+      largoMax: 0,
+      rescates: 0,
+      limpios: 0,
+      linaje: null,
     };
 
     if (this.hasAmulet('caparazon')) this.run.shieldUses += 1;
@@ -156,7 +165,7 @@ export default class SnakeEngine {
   minExitLength() {
     const n = this.levelState ? this.levelState.n : 1;
     const colaLarga = this.cardLvl('colaLarga');
-    return CONFIG.snake.minForExit[n - 1] + (colaLarga ? cardData('colaLarga', colaLarga).minExit : 0);
+    return CONFIG.snake.minForExit[n - 1] + (colaLarga ? cardData('colaLarga', colaLarga).minExit : 0) + this.brasa.segmentos;
   }
 
   maxPendingTurns() {
@@ -217,7 +226,11 @@ export default class SnakeEngine {
       hazard: {
         dir: map.hazardDir || 'up',
         covered: 0,
-        delay: Hazard.delay(this.hasRelic('reloj') ? RELICS.reloj.extraDelay : 0),
+        delay: Hazard.delay(
+          (this.hasRelic('reloj') ? RELICS.reloj.extraDelay : 0)
+            + this.linaje('piedra')
+            + this.brasa.retraso,
+        ),
         timer: 0,
         freeze: 0,
       },
@@ -465,7 +478,7 @@ export default class SnakeEngine {
 
   targetRaw() {
     const n = this.levelState ? this.levelState.n : 1;
-    const segments = CONFIG.value.segments[n - 1];
+    const segments = CONFIG.value.segments[n - 1] + this.brasa.segmentos;
     return segments * n * CONFIG.value.wBase;
   }
 
@@ -507,6 +520,7 @@ export default class SnakeEngine {
       this.treeHazardFactor() *
       (this.options.challenge ? CONFIG.hazard.arenaHaste : 1) *
       (this.reglas.derrumbe || 1) *
+      this.brasa.derrumbe *
       this.efectos.derrumbe;
     if (!slow || !L || L.n > slow.until) return base;
     return base * CONFIG.rest.slowFactor;
@@ -714,7 +728,8 @@ export default class SnakeEngine {
 
     const appleIndex = L.apples.findIndex((a) => a.x === nx && a.y === ny);
     const apple = appleIndex >= 0 ? L.apples[appleIndex] : null;
-    const growth = apple ? this.growthFor(apple.type) : 0;
+    let growth = apple ? this.growthFor(apple.type) : 0;
+    if (apple && !L.comidas && !L.jefe) growth += this.linaje('dorado');
 
     // colisión con el propio cuerpo (la cola que se libera este tick es válida)
     const limit = apple ? L.snake.length : L.snake.length - 1;
@@ -826,6 +841,8 @@ export default class SnakeEngine {
         this.run.lastCollision = null;
         this.acc = 0;
         L.golpes += 1;
+        this.run.rescates += 1;
+        L.hazard.freeze = Math.max(L.hazard.freeze, this.linaje('viento'));
         this.notify('¡Giro a tiempo!');
         this.avisar('rescate', { ...L.snake[0], dir: { ...dir } });
         this.emit();
@@ -1242,6 +1259,7 @@ export default class SnakeEngine {
       zone: CONFIG.economy.zone[this.levelState.zone] || 1,
       arena: this.options.challenge ? CONFIG.economy.arenaMult : 1,
       bonus: this.run.coinBonus || 1,
+      brasa: this.brasa.monedas,
     };
   }
 
@@ -1276,6 +1294,9 @@ export default class SnakeEngine {
     this.run.coins += total;
 
     this.run.applesEaten += 1;
+    L.comidas = (L.comidas || 0) + 1;
+    if (apple.type === 'gold') this.run.doradas += 1;
+    this.run.largoMax = Math.max(this.run.largoMax, L.snake.length);
     // La boca llega a la manzana a los 0,3 de paso: ahí se ve y se oye el mordisco.
     const contactoMs = 300 / this.tps();
     this.avisar('manzana', {
@@ -1314,7 +1335,7 @@ export default class SnakeEngine {
     }
 
     this.run.offerCounter += 1;
-    const shouldOffer = isCrystal || this.run.offerCounter >= CONFIG.cards.perOffer;
+    const shouldOffer = isCrystal || this.run.offerCounter >= CONFIG.cards.perOffer + this.brasa.manzanas;
     if (shouldOffer) {
       this.run.offerCounter = 0;
       if (!this.reglas.sinCartas) this.openOffer();
@@ -1337,14 +1358,15 @@ export default class SnakeEngine {
       return;
     }
     const m = this.zoneMult();
-    const reward = CONFIG.economy.perLevelBase * L.n * m.zone * m.arena;
+    const reward = CONFIG.economy.perLevelBase * L.n * m.zone * m.arena * m.brasa;
     this.run.breakdown.levels += reward;
     this.run.coins += reward;
 
     // Bonificación por margen de tiempo frente al peligro.
     const left = this.hazardRowsLeft(L.exit.x, L.exit.y);
     const bonus = Math.round(
-      Math.min(CONFIG.hazard.timeBonus.max, left * CONFIG.hazard.timeBonus.perRow) * m.zone * m.arena,
+      Math.min(CONFIG.hazard.timeBonus.max, left * CONFIG.hazard.timeBonus.perRow) * m.zone * m.arena
+        * m.brasa * (this.linaje('mercader') || 1),
     );
     if (bonus > 0) {
       this.run.breakdown.time += bonus;
@@ -1363,6 +1385,7 @@ export default class SnakeEngine {
     // Lo que cuenta para hitos y para la adaptación.
     this.run.cleared = L.n;
     if (left <= 3) this.run.escapes += 1;
+    if (L.golpes === 0) this.run.limpios += 1;
     const frenado = L.hazard.freeze > 0 || this.hazardReduction() > 0 || Boolean(this.run.hazardSlow);
     this.director = Director.trasNivel(this.director, { margen: left, golpes: L.golpes, frenado });
 
@@ -1387,7 +1410,7 @@ export default class SnakeEngine {
       return;
     }
 
-    this.beginTransition(L, () => this.loadLevel(L.n + 1));
+    this.beginTransition(L, () => this.loadLevel(L.n + 1), L.n + 1);
   }
 
   // Premio del jefe: monedas y una carta, con azar aparte. Se llama otra vez al elegirla.
@@ -1421,12 +1444,13 @@ export default class SnakeEngine {
   }
 
   // La serpiente entra por la trampilla antes de pasar a `next`.
-  beginTransition(L, next) {
+  // `siguiente`: nivel al que se va; falta si es un descanso o un jefe.
+  beginTransition(L, next, siguiente) {
     this.pendingNext = next;
     this.transitionLeft = this.options.reducirMovimiento ? CONFIG.transition.reducedMs : CONFIG.transition.ms;
     this.state = 'transition';
     this.acc = 0;
-    this.avisar('descenso', { x: L.exit.x, y: L.exit.y, tarda: this.transitionLeft });
+    this.avisar('descenso', { x: L.exit.x, y: L.exit.y, tarda: this.transitionLeft, siguiente });
     this.emit();
   }
 
@@ -1456,6 +1480,15 @@ export default class SnakeEngine {
       comboMax: this.run.comboMax,
       escapes: this.run.escapes,
       jefes: this.run.jefes,
+      doradas: this.run.doradas,
+      largoMax: this.run.largoMax,
+      rescates: this.run.rescates,
+      limpios: this.run.limpios,
+      linaje: this.run.linaje,
+      brasa: this.options.brasa || 0,
+      // Para decir con datos lo cerca que se quedó (Results). Ante un jefe no se pide largo.
+      salidaAbierta: this.levelState.exitUnlocked,
+      faltaban: this.levelState.exitUnlocked || this.levelState.jefe ? 0 : Math.max(0, this.cuerpoPedido() - this.levelState.snake.length),
       arena: !!this.options.challenge,
       reto: this.options.reto || null,
       semillaElegida: Boolean(this.options.semilla),
@@ -1532,6 +1565,17 @@ export default class SnakeEngine {
     });
   }
 
+  // Fuerza de un linaje según su rango; 0 si la serpiente no lo tiene.
+  linaje(id) {
+    const l = this.run.linaje;
+    return l?.id === id ? LINAJES[l.familia].valores[l.rango - 1] : 0;
+  }
+
+  // Segmentos que hacen falta para abrir la trampilla con el valor actual.
+  cuerpoPedido() {
+    return Math.max(this.minExitLength(), Math.ceil(this.effectiveTarget() / this.w() - 1e-9));
+  }
+
   // ---------------------------------------------------------- cartas
   applyCard(id) {
     const def = CARD_DEFS[id];
@@ -1539,6 +1583,13 @@ export default class SnakeEngine {
     const current = this.run.cards[id] || 0;
     if (current >= cardMax(id)) return;
     this.run.cards[id] = current + 1;
+    const antes = this.run.linaje;
+    this.run.linaje = linajeActual(this.run.cards, antes);
+    if (this.run.linaje && this.run.linaje.rango > (antes?.rango || 0)) {
+      const nombre = LINAJES[this.run.linaje.familia].nombre.toLowerCase();
+      this.notify(antes ? `¡El ${nombre}, en su plenitud!` : `¡Despierta el ${nombre}!`);
+      this.avisar('linaje-despierta', { ...this.levelState?.snake?.[0], id: this.run.linaje.id, rango: this.run.linaje.rango });
+    }
     if (def.kind === 'active' && !this.run.activeOrder.includes(id)) {
       this.run.activeOrder.push(id);
     }
@@ -1558,7 +1609,7 @@ export default class SnakeEngine {
       this.run.firstOffer && this.hasAmulet('suerte')
         ? CONFIG.cards.luckyOfferSize
         : CONFIG.cards.offerSize;
-    return base + (this.hasRelic('brujula') ? RELICS.brujula.offerBonus : 0);
+    return Math.max(2, base + this.brasa.cartas + (this.hasRelic('brujula') ? RELICS.brujula.offerBonus : 0));
   }
 
   openOffer() {
@@ -1746,6 +1797,7 @@ export default class SnakeEngine {
       jefe,
       consejos: new Set(),
     };
+    this.run.jefes = { [jefe.id]: { vencido: false }, ...this.run.jefes }; // conocido, aunque se pierda
     this.run.combo = 0;
     this.run.comboTimer = 0;
     this.ensureNormalApple();
@@ -1832,7 +1884,7 @@ export default class SnakeEngine {
     if (item) this.buyRestItem(item);
 
     if (nx === L.exit.x && ny === L.exit.y) {
-      this.beginTransition(L, () => this.loadLevel(L.n + 1));
+      this.beginTransition(L, () => this.loadLevel(L.n + 1), L.n + 1);
       return;
     }
     this.emit();
@@ -1885,7 +1937,7 @@ export default class SnakeEngine {
     const w = this.w();
     const T = this.effectiveTarget();
     const V = this.value();
-    const requiredL = Math.max(this.minExitLength(), Math.ceil(T / w - 1e-9));
+    const requiredL = this.cuerpoPedido();
 
     const skills = this.run.activeOrder.map((id, i) => {
       const level = this.run.cards[id] || 0;
@@ -1931,7 +1983,7 @@ export default class SnakeEngine {
     const multBars = [
       { id: 'valor', label: 'Valor', value: w / baseW },
       { id: 'combo', label: 'Combo', value: this.comboMult() },
-      { id: 'zona', label: 'Zona', value: stack(1, 0, [[zm.zone, zm.arena, zm.bonus]]) },
+      { id: 'zona', label: 'Zona', value: stack(1, 0, [[zm.zone, zm.arena, zm.bonus, zm.brasa]]) },
     ];
 
     this.onSnapshot({
@@ -1955,7 +2007,9 @@ export default class SnakeEngine {
       comboWindow: this.run.comboWindow,
       shieldUses: this.run.shieldUses,
       offerCounter: this.run.offerCounter,
-      applesForOffer: CONFIG.cards.perOffer,
+      applesForOffer: CONFIG.cards.perOffer + this.brasa.manzanas,
+      linaje: this.run.linaje,
+      puntosLinaje: puntosLinaje(this.run.cards),
       applesEaten: this.run.applesEaten,
       skills,
       cards,

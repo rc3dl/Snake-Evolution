@@ -17,6 +17,8 @@ import { AJUSTES_INICIALES, leerAjustes } from './ajustes';
 import { ASPECTOS, ASPECTO_INICIAL, tieneAspecto } from './aspectos';
 import { HITOS } from './hitos';
 import { RETO_POR_ID } from './retos';
+import { BRASAS } from './brasas';
+import { FAMILIA_DE, RANGO_MAXIMO } from './linajes';
 
 export const VERSION_GUARDADO = 4;
 export const CLAVE_COPIA = `${SAVE_KEY}_copia`;
@@ -25,7 +27,7 @@ export const CLAVE_FUTURO = `${SAVE_KEY}_futuro`;
 
 const JEFES = ['hondon'];
 const RELIC_IDS = Object.keys(RELICS);
-const ESTADISTICAS = ['manzanas', 'escapes', 'comboMax', 'cartasMax', 'arenaMax', 'victorias'];
+const ESTADISTICAS = ['manzanas', 'escapes', 'comboMax', 'cartasMax', 'arenaMax', 'victorias', 'doradas', 'rescates', 'limpiosMax', 'largoMax'];
 
 export function numeroRanurasConsumibles(save) {
   return 2 + (statLevel(save, 'consumibleExtra') >= 1 ? 1 : 0);
@@ -58,7 +60,10 @@ export function guardadoPorDefecto() {
     aspectos: { propios: [ASPECTO_INICIAL], puesto: ASPECTO_INICIAL },
     adaptacion: { paso: 0, notas: [] },
     retos: {},
-    jefes: {}, // { hondon: { veces, mejorMs, sinGolpes, seguidos } }
+    jefes: {}, // { hondon: { veces, mejorMs, sinGolpes, seguidos } }: aparece al conocerlo
+    linajes: {}, // mejor rango con cada uno: { dorado: 1 }
+    brasas: { superada: 0, puesta: 0 },
+    metaFijada: null,
   };
 }
 
@@ -115,17 +120,17 @@ function leerPartidaEnCurso(v) {
   };
 }
 
-// Jefes vencidos en una partida.
+// Jefes encontrados en una partida.
 function leerVencidos(v) {
   return Object.fromEntries(Object.entries(obj(v)).filter(([id]) => JEFES.includes(id)).map(([id, r]) => [
-    id, { ms: ent(obj(r).ms, 0), sinGolpes: Boolean(obj(r).sinGolpes), seguidos: Boolean(obj(r).seguidos) },
+    id, { vencido: Boolean(obj(r).vencido), ms: ent(obj(r).ms, 0), sinGolpes: Boolean(obj(r).sinGolpes), seguidos: Boolean(obj(r).seguidos) },
   ]));
 }
 
 // Marcas permanentes con cada jefe.
 function leerJefes(v) {
-  return Object.fromEntries(Object.entries(obj(v)).filter(([id, r]) => JEFES.includes(id) && ent(obj(r).veces, 0) > 0).map(([id, r]) => [
-    id, { veces: ent(r.veces, 1), mejorMs: ent(r.mejorMs, 0), sinGolpes: Boolean(r.sinGolpes), seguidos: Boolean(r.seguidos) },
+  return Object.fromEntries(Object.entries(obj(v)).filter(([id, r]) => JEFES.includes(id) && r && typeof r === 'object').map(([id, r]) => [
+    id, { veces: ent(r.veces, 0), mejorMs: ent(r.mejorMs, 0), sinGolpes: Boolean(r.sinGolpes), seguidos: Boolean(r.seguidos) },
   ]));
 }
 
@@ -174,13 +179,21 @@ export function sanear(raw) {
   const estadisticas = Object.fromEntries(ESTADISTICAS.map((k) => [k, ent(obj(raw.estadisticas)[k], 0)]));
   const propios = Array.from(new Set([ASPECTO_INICIAL, ...arr(obj(raw.aspectos).propios, []).filter((id) => ASPECTOS[id])]));
   const puesto = obj(raw.aspectos).puesto;
-  const puedePonerse = Boolean(ASPECTOS[puesto]) && tieneAspecto({ estadisticas, aspectos: { propios } }, puesto);
+  const hitos = arr(raw.hitos, []).filter((id) => HITOS.some((h) => h.id === id));
+  const puedePonerse = Boolean(ASPECTOS[puesto]) && tieneAspecto({ aspectos: { propios }, estadisticas, hitos }, puesto);
   const paso = obj(raw.adaptacion).paso;
 
   const retos = {};
   Object.entries(obj(raw.retos)).forEach(([id, r]) => {
     if (RETO_POR_ID[id]) retos[id] = { nivel: ent(obj(r).nivel, 0), hecho: Boolean(obj(r).hecho) };
   });
+
+  const linajes = {};
+  Object.entries(obj(raw.linajes)).forEach(([id, rango]) => {
+    if (FAMILIA_DE[id] && ent(rango, 0) > 0) linajes[id] = Math.min(RANGO_MAXIMO, ent(rango, 0));
+  });
+  const superada = Math.min(BRASAS.length, ent(obj(raw.brasas).superada, 0));
+  const tope = estadisticas.victorias > 0 ? Math.min(BRASAS.length, superada + 1) : 0;
 
   // Campos de otra versión: se conservan tal cual.
   const ajenos = Object.fromEntries(Object.entries(raw).filter(([k]) => !(k in base)));
@@ -212,7 +225,7 @@ export function sanear(raw) {
     partidaEnCurso: leerPartidaEnCurso(raw.partidaEnCurso),
     ajustes: leerAjustes(raw.ajustes),
     estadisticas,
-    hitos: arr(raw.hitos, []).filter((id) => HITOS.some((h) => h.id === id)),
+    hitos,
     aspectos: { propios, puesto: puedePonerse ? puesto : ASPECTO_INICIAL },
     adaptacion: {
       paso: Number.isInteger(paso) ? Math.max(-3, Math.min(3, paso)) : 0,
@@ -222,6 +235,9 @@ export function sanear(raw) {
     },
     retos,
     jefes: leerJefes(raw.jefes),
+    linajes,
+    brasas: { superada, puesta: Math.min(tope, ent(obj(raw.brasas).puesta, 0)) },
+    metaFijada: HITOS.some((h) => h.id === raw.metaFijada) ? raw.metaFijada : null,
   };
 }
 

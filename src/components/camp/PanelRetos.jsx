@@ -3,15 +3,17 @@ import { RETOS } from '@/game/retos';
 import { LARGO_SEMILLA, leerSemilla } from '@/game/azar';
 import { formatNumber } from '@/game/format';
 import FichaObjeto from './FichaObjeto';
+import Brasas from './Brasas';
 
 // Retos permanentes (mapas fijos, sin mejoras) y partida con semilla propia.
-export default function PanelRetos({ save, onChallenge, onSeed }) {
+export default function PanelRetos({ save, onBrasa, onChallenge, onSeed }) {
   const [texto, setTexto] = useState('');
   const semilla = leerSemilla(texto);
   const largo = texto.replace(/[\s-]/g, '').length;
 
   return (
     <div className="fichas-columnas">
+      <Brasas save={save} onSet={onBrasa} />
       <section className="fichas">
         <h3 className="section-title">Retos</h3>
         <p className="ficha-descripcion">

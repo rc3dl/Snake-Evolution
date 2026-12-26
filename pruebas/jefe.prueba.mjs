@@ -270,17 +270,21 @@ test('las marcas se guardan, mejoran y sobreviven a exportar o a un cierre', () 
   const base = guardadoPorDefecto();
   assert.deepEqual(base.jefes, {});
   const fin = { coins: 10, level: 6, maxLevel: 6, won: false };
-  const uno = acciones.registrarResultado(base, { ...fin, jefes: { hondon: { ms: 70000, sinGolpes: false, seguidos: true } } }).guardado;
-  const dos = acciones.registrarResultado(uno, { ...fin, jefes: { hondon: { ms: 55000, sinGolpes: true, seguidos: false } } }).guardado;
+  const uno = acciones.registrarResultado(base, { ...fin, jefes: { hondon: { vencido: true, ms: 70000, sinGolpes: false, seguidos: true } } }).guardado;
+  const dos = acciones.registrarResultado(uno, { ...fin, jefes: { hondon: { vencido: true, ms: 55000, sinGolpes: true, seguidos: false } } }).guardado;
   const esperado = { hondon: { veces: 2, mejorMs: 55000, sinGolpes: true, seguidos: true } };
   assert.deepEqual(dos.jefes, esperado);
   assert.deepEqual(sanear(JSON.parse(JSON.stringify(dos))).jefes, esperado);
+  // Perder ante él solo lo da por conocido y no borra marcas.
+  const visto = acciones.registrarResultado(base, { ...fin, jefes: { hondon: { vencido: false } } }).guardado;
+  assert.deepEqual(sanear(visto).jefes, { hondon: { veces: 0, mejorMs: 0, sinGolpes: false, seguidos: false } });
+  assert.deepEqual(acciones.registrarResultado(dos, { ...fin, jefes: { hondon: { vencido: false } } }).guardado.jefes, esperado);
   // Un guardado de la 1.1.0 no trae el campo.
   const { jefes, ...viejo } = base;
   assert.deepEqual(jefes, sanear(migrar(viejo)).jefes);
   assert.deepEqual(sanear({ ...base, jefes: { otro: { veces: 3 }, hondon: 'x' } }).jefes, {});
   // La app se cierra después de vencerlo.
   const { guardado } = acciones.empezarPartida(base);
-  const medio = sanear(acciones.anotarAvance(guardado, { coins: 300, level: 5, superados: 5, jefes: { hondon: { ms: 60000, sinGolpes: true, seguidos: true } } }));
+  const medio = sanear(acciones.anotarAvance(guardado, { coins: 300, level: 5, superados: 5, jefes: { hondon: { vencido: true, ms: 60000, sinGolpes: true, seguidos: true } } }));
   assert.equal(acciones.cerrarPartidaInterrumpida(medio).guardado.jefes.hondon.veces, 1);
 });

@@ -17,6 +17,8 @@ import {
   elegirAmuleto,
   elegirAspecto,
   empezarPartida,
+  fijarMeta,
+  ponerBrasa,
   prepararReto,
   reclamarCofre,
   reclamarHito,
@@ -120,9 +122,10 @@ export default function Home() {
   const terminarPartida = (res) => {
     const registrar = res.reto ? registrarReto : registrarResultado;
     const { guardado: nuevo, ganancia } = registrar(guardadoRef.current, res);
-    const antes = guardadoRef.current.adaptacion.paso;
+    const previo = guardadoRef.current;
+    const antes = previo.adaptacion.paso;
     confirmar(nuevo);
-    setResultado({ ...res, gain: ganancia, cambioDificultad: res.reto ? 0 : nuevo.adaptacion.paso - antes });
+    setResultado({ ...res, previo, gain: ganancia, cambioDificultad: res.reto ? 0 : nuevo.adaptacion.paso - antes });
     setPantalla('resultados');
   };
 
@@ -171,6 +174,8 @@ export default function Home() {
             alAlternarDesafio={() => aplicar(alternarDesafio)}
             alReclamarCofre={conSonido('cofre', reclamarCofre)}
             alReclamarHito={conSonido('logro', reclamarHito)}
+            alFijarMeta={(id) => aplicar(fijarMeta, id)}
+            alPonerBrasa={(n) => aplicar(ponerBrasa, n)}
             alCambiarAjustes={(cambios) => aplicar(cambiarAjustes, cambios)}
             alImportar={importar}
           />
@@ -194,6 +199,7 @@ export default function Home() {
             result={resultado}
             save={guardado}
             onBuyNode={conSonido('compra', comprarNodo)}
+            onClaim={conSonido('logro', reclamarHito)}
             onRetry={repetir}
             onReplaySeed={() => iniciarPartida(resultado.semilla)}
             onMenu={irAlCampamento}

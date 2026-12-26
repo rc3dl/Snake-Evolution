@@ -78,7 +78,7 @@ export function coins(engine, opts = {}) {
   if (impulse) temporales.push(2);
   if (arrancada) temporales.push(cardData('arrancada', 1).coins);
 
-  const zona = [zone, arena, engine.run.coinBonus || 1];
+  const zona = [zone, arena, engine.run.coinBonus || 1, engine.brasa?.monedas || 1];
   const distancia = [distanceMult];
 
   return stack(base, additive, [cards, temporales, zona, distancia], CONFIG.stack.cap);

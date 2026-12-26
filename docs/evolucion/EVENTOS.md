@@ -107,4 +107,4 @@ En el encuentro, `manzana` llega sin `monedas`.
 
 Los topillos (`src/game/encuentros/topillo.js`) avisan con `topillo-asoma`, `topillo-corre`, `topillo-choca` (`contra`), `topillo-mareado` (`ms`), `topillo-rodeado` y `topillo-huye` (`asustado`). Todos llevan `x y`.
 
-`descenso` sale cuando la serpiente empieza a bajar por la trampilla; `nivel-superado`, al pisarla, y conserva `bono`.
+`descenso` sale cuando la serpiente empieza a bajar por la trampilla; `nivel-superado`, al pisarla, y conserva `bono`. `descenso` lleva además `siguiente`, el nivel al que se va; falta si espera un jefe o un descanso. Si en ese nivel cambia el tramo, la transición enseña el lugar.

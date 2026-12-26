@@ -40,6 +40,7 @@ const PC = { viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1 };
 const GUARDADO = {
   version: 4, coins: 5200, maxLevel: 7, runs: 12, relics: ['escama', 'ojo'],
   tree: { valorBase: 2 }, estadisticas: { manzanas: 420, escapes: 3, comboMax: 14, cartasMax: 6, arenaMax: 2, victorias: 0 },
+  linajes: { dorado: 1 }, jefes: { hondon: { veces: 1, mejorMs: 64000, sinGolpes: 0, seguidos: 1 } },
   ajustes: { movimiento: 'completo', caminos: 'generados', dificultad: 'fija' },
 };
 
@@ -105,6 +106,7 @@ const jugar = (o) => async (p) => {
   await p.waitForSelector('.canvas-frame canvas');
   await p.waitForTimeout(300);
   await p.evaluate(preparar, o);
+  if (o.hasta) await p.waitForSelector(o.hasta, { state: 'attached' });
   await p.waitForTimeout(o.espera ?? 350);
 };
 const hoja = (nombre) => async (p) => {
@@ -123,6 +125,22 @@ const hondon = (montar) => `
 const ESCENAS = {
   'campamento': async (p) => p.waitForTimeout(900),
   'tienda': async (p) => { await hoja('Tienda')(p); },
+  'hitos': hoja('Hitos'),
+  'vestidor': hoja('Aspectos'),
+  'arbol': hoja('Árbol'),
+  'retos': hoja('Retos'),
+  'brasas': async (p) => {
+    await p.evaluate(() => {
+      const g = JSON.parse(localStorage.getItem('snake_evolution_save_v1'));
+      g.estadisticas.victorias = 2; g.maxLevel = 10; g.brasas = { superada: 1, puesta: 2 };
+      localStorage.setItem('snake_evolution_save_v1', JSON.stringify(g));
+    });
+    await p.reload();
+    await p.waitForSelector('.pc-jugar');
+    await p.waitForTimeout(500);
+    await p.screenshot({ path: path.join(carpeta, `brasas-campamento--${p.viewportSize().width}.png`) });
+    await hoja('Retos')(p);
+  },
   'pradera-1': jugar({ nivel: 1, largo: 8, manzanas: true }),
   'pradera-4': jugar({ nivel: 4, largo: 18, derrumbe: 4, manzanas: true }),
   'cueva-6': jugar({ nivel: 6, largo: 24, derrumbe: 3, manzanas: true }),
@@ -130,6 +148,8 @@ const ESCENAS = {
   'cueva-10': jugar({ nivel: 10, largo: 40, derrumbe: 7 }),
   'salida': jugar({ nivel: 2, largo: 24, hacer: 'motor.levelState.exitUnlocked = true' }),
   'carta': jugar({ nivel: 3, largo: 12, hacer: "motor.applyCard('escamas'); motor.applyCard('radar'); motor.openOffer()" }),
+  'carta-5': jugar({ nivel: 7, largo: 20, hacer: "['escamas', 'banquete', 'freno'].forEach((c) => motor.applyCard(c)); motor.offerSize = () => 5; motor.openOffer()", espera: 1100 }),
+  'llegada': jugar({ nivel: 2, largo: 14, hacer: 'const L = motor.levelState; L.exitUnlocked = true; L.exit = { ...L.snake[0] }; motor.completeLevel()', hasta: '.llegada', espera: 850 }),
   'pausa': jugar({ nivel: 3, largo: 12, hacer: 'motor.pause()' }),
   'descanso': jugar({ nivel: 5, hacer: 'motor.run.coins = 260; motor.loadRestRoom()' }),
   'hondon-aviso': jugar({ nivel: 5, hacer: hondon("Object.assign(j, { x: 5, y: 9, estado: 'escuchar', t: 6, dura: 36, vida: 3 }); L.snake = Array.from({ length: 14 }, (_, i) => ({ x: 13 + Math.min(i, 4), y: 9 + Math.max(0, i - 4) })); L.dir = { x: -1, y: 0 }; pasar(1); while (j.t < 10) j.t += 1") }),

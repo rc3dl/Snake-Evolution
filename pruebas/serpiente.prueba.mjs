@@ -95,9 +95,9 @@ test('los guardados antiguos conservan su aspecto y los logros se respetan', () 
   const base = G.guardadoPorDefecto();
   const viejo = G.sanear({ ...base, aspectos: { propios: ['esmeralda', 'brasa', 'hueso'], puesto: 'hueso' } });
   assert.deepEqual(viejo.aspectos, { propios: ['esmeralda', 'brasa', 'hueso'], puesto: 'hueso' });
-  const pon = (puesto, e) => G.sanear({ ...base, estadisticas: { ...base.estadisticas, ...e }, aspectos: { propios: ['esmeralda'], puesto } }).aspectos.puesto;
-  assert.equal(pon('quetzal', { escapes: 9 }), 'esmeralda');
-  assert.equal(pon('quetzal', { escapes: 10 }), 'quetzal');
+  const pon = (puesto, e, hitos = []) => G.sanear({ ...base, hitos, estadisticas: { ...base.estadisticas, ...e }, aspectos: { propios: ['esmeralda'], puesto } }).aspectos.puesto;
+  assert.equal(pon('quetzal', {}), 'esmeralda');
+  assert.equal(pon('quetzal', {}, ['brasa1']), 'quetzal');
   assert.equal(pon('abismo', { victorias: 1 }), 'abismo');
   assert.equal(pon('noexiste', {}), 'esmeralda');
 });

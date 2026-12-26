@@ -8,6 +8,7 @@ import '@/estilos/materiales.css'
 import '@/estilos/campamento.css'
 import '@/estilos/paneles.css'
 import '@/estilos/partida.css'
+import '@/estilos/progresion.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <App />

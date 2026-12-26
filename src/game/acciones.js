@@ -19,6 +19,7 @@ import { HITOS, hitoListo } from './hitos';
 import { RETO_POR_ID } from './retos';
 import { guardadoPorDefecto, numeroRanurasAmuleto, numeroRanurasConsumibles } from './save';
 import { buyNode } from './tree';
+import { brasaDisponible } from './brasas';
 
 /**
  * Compra una mejora del árbol. Es `buyNode` del árbol: no hace nada si no
@@ -140,7 +141,8 @@ export function reclamarHito(save, id) {
   return {
     ...save,
     coins: save.coins + monedasPremio(save, hito.monedas),
-    relics: relics.includes(hito.reliquia) ? relics : [...relics, hito.reliquia],
+    relics: !hito.reliquia || relics.includes(hito.reliquia) ? relics : [...relics, hito.reliquia],
+    metaFijada: save.metaFijada === id ? null : save.metaFijada ?? null,
     hitos: [...(save.hitos || []), id],
   };
 }
@@ -156,6 +158,20 @@ export function elegirAspecto(save, id) {
     coins: save.coins - aspecto.precio,
     aspectos: { propios: [...save.aspectos.propios, id], puesto: id },
   };
+}
+
+/** Fija un hito como meta (o la suelta si ya lo era). */
+export function fijarMeta(save, id) {
+  if (!HITOS.some((h) => h.id === id) || (save.hitos || []).includes(id)) return save;
+  return { ...save, metaFijada: save.metaFijada === id ? null : id };
+}
+
+/** Enciende las `n` primeras brasas. Tocar la última encendida la apaga. */
+export function ponerBrasa(save, n) {
+  const antes = save.brasas?.puesta || 0;
+  const puesta = n === antes ? n - 1 : n;
+  if (puesta < 0 || puesta > brasaDisponible(save)) return save;
+  return { ...save, brasas: { superada: save.brasas?.superada || 0, puesta } };
 }
 
 export function cambiarAjustes(save, cambios) {
@@ -222,6 +238,7 @@ export function empezarPartida(save, semilla = null) {
       caminos: save.ajustes.caminos,
       dificultad: save.ajustes.dificultad,
       adaptacion: save.adaptacion,
+      brasa: Math.min(save.brasas?.puesta || 0, brasaDisponible(save)),
     },
   };
 }
@@ -307,14 +324,15 @@ export function cerrarPartidaInterrumpida(save, fecha) {
   return { guardado, aviso: `Tu última partida se cortó: has cobrado ${ganancia} monedas de lo que llevabas.` };
 }
 
-/** Marcas con cada jefe: veces, mejor tiempo y si alguna vez salió limpio. */
+/** Marcas con cada jefe. Con conocerlo ya aparece (`veces: 0`). Guarda veces, mejor tiempo y si alguna vez salió limpio. */
 function sumarJefes(antes = {}, vencidos = {}) {
   const despues = { ...antes };
   Object.entries(vencidos).forEach(([id, r]) => {
-    const a = antes[id] || { veces: 0, mejorMs: Infinity, sinGolpes: false, seguidos: false };
+    const a = antes[id] || { veces: 0, mejorMs: 0, sinGolpes: false, seguidos: false };
+    if (!r.vencido) { despues[id] = a; return; }
     despues[id] = {
       veces: a.veces + 1,
-      mejorMs: Math.min(a.mejorMs, r.ms),
+      mejorMs: a.mejorMs ? Math.min(a.mejorMs, r.ms) : r.ms,
       sinGolpes: a.sinGolpes || r.sinGolpes,
       seguidos: a.seguidos || r.seguidos,
     };
@@ -332,8 +350,14 @@ function sumarEstadisticas(antes, r) {
     cartasMax: mayor(antes.cartasMax, Object.keys(r.cards || {}).length),
     arenaMax: r.arena ? mayor(antes.arenaMax, r.superados) : antes.arenaMax,
     victorias: antes.victorias + (r.won && r.reason === 'victory' ? 1 : 0),
+    doradas: (antes.doradas || 0) + (r.doradas || 0),
+    rescates: (antes.rescates || 0) + (r.rescates || 0),
+    limpiosMax: mayor(antes.limpiosMax || 0, r.limpios),
+    largoMax: mayor(antes.largoMax || 0, r.largoMax),
   };
 }
+
+const mejorLinaje = (antes, { id, rango }) => ({ ...antes, [id]: Math.max(antes?.[id] || 0, rango) });
 
 /**
  * Aplica el resultado de una partida al guardado: monedas ganadas, mejor
@@ -365,6 +389,10 @@ export function registrarResultado(base, resultado, fecha = new Date().toISOStri
     partidaEnCurso: null,
     estadisticas: sumarEstadisticas(base.estadisticas, resultado),
     jefes: sumarJefes(base.jefes, resultado.jefes),
+    ...(resultado.linaje ? { linajes: mejorLinaje(base.linajes, resultado.linaje) } : {}),
+    ...(resultado.won && resultado.brasa > (base.brasas?.superada || 0)
+      ? { brasas: { ...base.brasas, superada: resultado.brasa } }
+      : {}),
     ...(resultado.adaptacion && !resultado.semillaElegida ? { adaptacion: resultado.adaptacion } : {}),
   };
   return { guardado, ganancia };

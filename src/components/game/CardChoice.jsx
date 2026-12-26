@@ -1,6 +1,8 @@
 import React, { useEffect, useRef } from 'react';
 import IconoPixel from '@/components/ui/IconoPixel';
+import PuntosLinaje from '@/components/ui/PuntosLinaje';
 import { CONFIG } from '@/game/config';
+import { LINAJES, aporteLinaje } from '@/game/linajes';
 
 const ADMITE_MS = 260;
 const ROMANOS = ['I', 'II', 'III'];
@@ -8,7 +10,21 @@ const RAREZAS = { comun: 'Común', rara: 'Rara', epica: 'Épica', legendaria: 'L
 // Cada familia tiene su propio marco (herramientas/generar_interfaz.py).
 const MARCOS = { Valor: 'valor', Movilidad: 'movilidad', Defensa: 'defensa', Economía: 'economia', Maldita: 'maldita' };
 
-function Carta({ carta, tecla, orden, alElegir }) {
+// Qué hace esta carta por el linaje. Si lo despierta, lo dice con palabras.
+function Aporte({ aporte }) {
+  if (!aporte) return null;
+  const { nombre } = LINAJES[aporte.familia];
+  return (
+    <span className={`carta-linaje ${aporte.despierta ? 'carta-linaje--despierta' : ''}`}>
+      {aporte.despierta === 0 && <PuntosLinaje familia={aporte.familia} puntos={aporte.puntos} />}
+      {aporte.despierta > 0 && <IconoPixel nombre={`linaje-${aporte.id}`} px={1} />}
+      {aporte.despierta > 0 && (aporte.despierta === 1 ? 'Despierta' : 'Culmina')}
+      {aporte.despierta > 0 && <span className="carta-linaje-cual">el {nombre.replace(/^Linaje( del?)? /, '')}</span>}
+    </span>
+  );
+}
+
+function Carta({ carta, aporte, tecla, orden, alElegir }) {
   const maldita = carta.kind === 'curse';
   const nivel = ROMANOS[carta.level - 1];
   return (
@@ -17,6 +33,7 @@ function Carta({ carta, tecla, orden, alElegir }) {
       <span className="carta-dibujo"><IconoPixel nombre={`carta-${carta.id}`} px={5} /></span>
       <span className="carta-nombre">{carta.name}</span>
       <span className="carta-efecto">{carta.levels[carta.level - 1].desc}</span>
+      <Aporte aporte={aporte} />
       <span className={`carta-rareza carta-rareza--${carta.rarity}`}>
         {maldita ? 'Tiene un precio' : `${RAREZAS[carta.rarity] || ''}, ${carta.level > 1 ? `sube a nivel ${nivel}` : `nivel ${nivel}`}`}
       </span>
@@ -25,9 +42,9 @@ function Carta({ carta, tecla, orden, alElegir }) {
   );
 }
 
-// Elección de carta. En el ordenador también con las teclas 1 a 4. No se enfoca
+// Elección de carta. En el ordenador también con las teclas 1 a 5. No se enfoca
 // ninguna carta: quien venía pulsando Espacio la elegiría sin querer.
-export default function CardChoice({ offer, hazard, onChoose, onReroll }) {
+export default function CardChoice({ offer, snap, hazard, onChoose, onReroll }) {
   const elegirRef = useRef(null);
   // Las cartas aparecen cuando ya se ha visto el mordisco; hasta entonces un giro
   // que llega tarde no debe elegir ninguna.
@@ -38,18 +55,19 @@ export default function CardChoice({ offer, hazard, onChoose, onReroll }) {
   elegirRef.current = (i) => elegir(offer?.cards[i]);
   useEffect(() => {
     const alTeclear = (e) => {
-      if (/^[1-4]$/.test(e.key) && !e.repeat) elegirRef.current(Number(e.key) - 1);
+      if (/^[1-5]$/.test(e.key) && !e.repeat) elegirRef.current(Number(e.key) - 1);
     };
     window.addEventListener('keydown', alTeclear);
     return () => window.removeEventListener('keydown', alTeclear);
   }, []);
 
   if (!offer) return null;
+  const enMano = Object.fromEntries((snap?.cards || []).map((c) => [c.id, c.level]));
   const relanzar = offer.meta?.rerolls || 0;
 
   return (
     <div className="overlay overlay--cartas" role="dialog" aria-label="Elige una carta">
-      <div className="eleccion">
+      <div className="eleccion" data-cartas={offer.cards.length}>
         <h2 className="titulo">Elige una carta</h2>
         {hazard && (
           <p className="eleccion-peligro">
@@ -58,7 +76,7 @@ export default function CardChoice({ offer, hazard, onChoose, onReroll }) {
         )}
         <div className="eleccion-cartas">
           {offer.cards.map((carta, i) => (
-            <Carta key={carta.id} carta={carta} tecla={i + 1} orden={i} alElegir={() => elegir(carta)} />
+            <Carta key={carta.id} carta={carta} aporte={aporteLinaje(enMano, carta.id, snap?.linaje)} tecla={i + 1} orden={i} alElegir={() => elegir(carta)} />
           ))}
         </div>
         {relanzar > 0 && (

@@ -3,6 +3,8 @@ import SnakeEngine from '@/game/engine';
 import { HudAbajo, HudArriba, HudDerecho, HudIzquierdo } from '@/components/game/Hud';
 import GuiaGestos from '@/components/game/GuiaGestos';
 import CardChoice from '@/components/game/CardChoice';
+import VistaTramo from '@/components/ui/VistaTramo';
+import { tramoDe } from '@/game/tramos';
 import { PAUSA_MS, ReconocedorGestos } from '@/lib/gestos';
 import { mantenerPantalla, useBotonAtras, useConsulta, useEsTactil, vibrar } from '@/lib/movil';
 import { crearVibrador } from '@/lib/vibraciones';
@@ -17,6 +19,9 @@ function marcoDe(bioma) {
     ...(url('muro') && { '--muro-dibujo': `url(${url('muro')})` }),
   };
 }
+
+// Lo que sigue a la vista el lugar nuevo, dentro de la cuenta atrás.
+const LLEGADA_MS = 700;
 
 // Clave donde se recuerda que el jugador ya vio la guía de gestos.
 const CLAVE_GUIA = 'snake_evolution_guia_gestos_v1';
@@ -52,6 +57,7 @@ export default function GameScreen({ runOptions, onFinish, onCheckpoint }) {
   const [offer, setOffer] = useState(null);
   const [boardSize, setBoardSize] = useState(320);
   const [ya, setYa] = useState(false);
+  const [llegada, setLlegada] = useState(null); // tramo al que se entra
   const [mostrarGuia, setMostrarGuia] = useState(() => !guiaYaVista());
   const prevCount = useRef(0);
   const offerRef = useRef(null);
@@ -75,6 +81,7 @@ export default function GameScreen({ runOptions, onFinish, onCheckpoint }) {
   useEffect(() => {
     if (!canvasRef.current) return undefined;
     const vibrarEvento = crearVibrador(vibrar);
+    let finLlegada = 0;
     const engine = new SnakeEngine({
       canvas: canvasRef.current,
       options: runOptions,
@@ -86,6 +93,13 @@ export default function GameScreen({ runOptions, onFinish, onCheckpoint }) {
       onEvento: (id, datos) => {
         presentarSonido(id, datos);
         vibrarEvento(id, datos);
+        // Al bajar a otro tramo, la propia transición enseña el lugar: no añade espera.
+        if (id === 'descenso' || id === 'nivel-inicio') clearTimeout(finLlegada);
+        if (id === 'descenso' && datos.siguiente) {
+          const tramo = tramoDe(datos.siguiente);
+          if (tramo.desde === datos.siguiente) setLlegada(tramo);
+        }
+        if (id === 'nivel-inicio') finLlegada = setTimeout(() => setLlegada(null), LLEGADA_MS);
       },
     });
     engineRef.current = engine;
@@ -318,7 +332,11 @@ export default function GameScreen({ runOptions, onFinish, onCheckpoint }) {
               <GuiaGestos breve />
             </div>
           )}
-
+          {llegada && (
+            <div className="llegada">
+              <VistaTramo id={llegada.id}><span className="llegada-nombre">{llegada.nombre}</span></VistaTramo>
+            </div>
+          )}
         </div>
       </div>
 
@@ -326,7 +344,7 @@ export default function GameScreen({ runOptions, onFinish, onCheckpoint }) {
       {snap && !compacto && <HudDerecho snap={snap} alActivar={activar} alPausar={() => engineRef.current?.togglePause()} />}
 
       {offer && !paused && (
-        <CardChoice offer={offer} hazard={snap?.hazard} onChoose={choose} onReroll={reroll} />
+        <CardChoice offer={offer} snap={snap} hazard={snap?.hazard} onChoose={choose} onReroll={reroll} />
       )}
 
       {paused && (

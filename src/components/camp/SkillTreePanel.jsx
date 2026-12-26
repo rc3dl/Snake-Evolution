@@ -1,11 +1,22 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { BRANCHES, TREE, canBuy, costOf, nodeLevel, recommendNode, visibility } from '@/game/tree';
+import IconoPixel from '@/components/ui/IconoPixel';
 import TreeNode, { COLOR_RAMA } from './TreeNode';
 import NodeDetail from './NodeDetail';
 
 // Píxeles entre nodos vecinos. Si no caben, el muro se desplaza.
 const ALTO_FILA = 116;
 const ANCHO_COLUMNA = 100;
+
+// En el teléfono las ramas se eligen por su dibujo; el nombre queda en la nota.
+const ICONO_RAMA = {
+  valor: 'nodo-valorBase',
+  control: 'nodo-margen',
+  movimiento: 'nodo-pasoTranquilo',
+  supervivencia: 'nodo-cimientos',
+  fortuna: 'nodo-suerteCofre',
+  comercio: 'carta-pacto',
+};
 
 // Árbol tallado en el muro: raíz abajo y una rama visible cada vez. Los canales
 // se encienden con el color de la rama según se compran los nodos.
@@ -69,10 +80,12 @@ export default function SkillTreePanel({ save, onBuy }) {
             type="button"
             className={`opcion ${branch === b.id ? 'opcion--marcada' : ''}`}
             aria-pressed={branch === b.id}
+            aria-label={b.name}
             onClick={() => setBranch(b.id)}
             title={b.hint}
           >
-            {b.name}
+            <IconoPixel nombre={ICONO_RAMA[b.id]} px={1} />
+            <span>{b.name}</span>
           </button>
         ))}
       </div>

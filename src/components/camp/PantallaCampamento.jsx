@@ -14,7 +14,8 @@ import BarraNavegacion from './BarraNavegacion';
 import HojaSeccion from './HojaSeccion';
 import CampShop from './CampShop';
 import EquipmentPanel from './EquipmentPanel';
-import ChestSlots from './ChestSlots';
+import PanelHitos from './PanelHitos';
+import Vestidor from './Vestidor';
 import SkillTreePanel from './SkillTreePanel';
 import PanelRetos from './PanelRetos';
 import PanelAjustes from './PanelAjustes';
@@ -24,27 +25,27 @@ const SECCIONES = {
   arbol: {
     etiqueta: 'Árbol',
     icono: 'arbol',
-    titulo: 'Árbol de habilidades',
+    titulo: 'Árbol',
     ancha: true,
   },
   tienda: { etiqueta: 'Tienda', icono: 'tienda', titulo: 'Tienda' },
   equipo: { etiqueta: 'Equipo', icono: 'equipo', titulo: 'Equipo' },
   cofres: {
-    etiqueta: 'Premios',
+    etiqueta: 'Hitos',
     icono: 'cofres',
-    titulo: 'Premios',
+    titulo: 'Hitos y cofres',
   },
+  aspectos: { etiqueta: 'Aspectos', icono: 'aspectos', titulo: 'Vestidor' },
   retos: { etiqueta: 'Retos', icono: 'retos', titulo: 'Retos' },
   ajustes: { etiqueta: 'Ajustes', icono: 'ajustes', titulo: 'Ajustes' },
 };
 
 // Botones que cambian de pantalla en lugar de abrir una hoja.
 const ENLACES = {
-  registro: { etiqueta: 'Registro', icono: 'registro' },
   ayuda: { etiqueta: 'Ayuda', icono: 'ayuda' },
 };
 
-const ORDEN_NAVEGACION = ['arbol', 'tienda', 'equipo', 'cofres', 'retos', 'registro', 'ayuda', 'ajustes'];
+const ORDEN_NAVEGACION = ['arbol', 'equipo', 'cofres', 'aspectos', 'tienda', 'retos', 'ayuda', 'ajustes'];
 
 // Campamento: el rótulo y JUGAR a un lado, la serpiente guardián al otro y, abajo,
 // una repisa con los objetos que abren cada sección.
@@ -67,6 +68,8 @@ export default function PantallaCampamento({
   alAlternarDesafio,
   alReclamarCofre,
   alReclamarHito,
+  alFijarMeta,
+  alPonerBrasa,
   alElegirAspecto,
   alCambiarAjustes,
   alImportar,
@@ -148,8 +151,7 @@ export default function PantallaCampamento({
   useBotonAtras(Boolean(seccion), () => setSeccion(null));
 
   const elegirSeccion = (id) => {
-    if (id === 'registro') alAbrirRegistro();
-    else if (id === 'ayuda') alAbrirAyuda();
+    if (id === 'ayuda') alAbrirAyuda();
     else setSeccion((actual) => (actual === id ? null : id));
   };
 
@@ -174,7 +176,7 @@ export default function PantallaCampamento({
     <div className="pc" data-fase={fase}>
       <EscenarioCampamento fase={fase} rafaga={rafaga} reducirMovimiento={reducirMovimiento} nivelMaximo={save.maxLevel} victorias={save.estadisticas.victorias} />
 
-      <BarraEstado save={save} />
+      <BarraEstado save={save} alIrAMeta={setSeccion} />
 
       {aviso && (
         <div className="pergamino pc-aviso" role="status">
@@ -222,7 +224,6 @@ export default function PantallaCampamento({
               save={save}
               onBuyAmulet={alComprarAmuleto}
               onBuyConsumible={alComprarConsumible}
-              onChooseSkin={alElegirAspecto}
             />
           )}
           {seccion === 'equipo' && (
@@ -235,11 +236,15 @@ export default function PantallaCampamento({
             />
           )}
           {seccion === 'cofres' && (
-            <ChestSlots save={save} onClaim={alReclamarCofre} onClaimMilestone={alReclamarHito} />
+            <PanelHitos save={save} onClaim={alReclamarCofre} onClaimMilestone={alReclamarHito} onPin={alFijarMeta} onLog={alAbrirRegistro} />
+          )}
+          {seccion === 'aspectos' && (
+            <Vestidor save={save} onChooseSkin={alElegirAspecto} onGoals={() => setSeccion('cofres')} />
           )}
           {seccion === 'retos' && (
             <PanelRetos
               save={save}
+              onBrasa={alPonerBrasa}
               onChallenge={(id) => empezar(() => alJugarReto(id))}
               onSeed={(semilla) => empezar(() => alJugarSemilla(semilla))}
             />

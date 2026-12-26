@@ -1,7 +1,8 @@
 // Aspectos de la serpiente: cada uno es una criatura distinta y ninguno da ventaja.
 // El dibujo vive en serpiente/criaturas/<id>.js. Aquí quedan el nombre, cómo se
 // consigue y los colores planos que usan el medidor del HUD y la transición.
-// `null` en el precio = no se compra; se consigue cuando `logro` se cumple.
+// `null` en el precio = no se compra: llega al cobrar el hito que dice `hito`
+// (hitos.js) o, si es de los de siempre, cuando `logro` se cumple.
 
 export const ASPECTOS = {
   esmeralda: {
@@ -46,24 +47,21 @@ export const ASPECTOS = {
     nombre: 'Enredadera',
     desc: 'Tallo tierno, hojas y una flor por melena',
     precio: null,
-    requisito: 'Come 300 manzanas en total',
-    logro: (e) => e.manzanas >= 300,
+    hito: 'refugio',
     colores: { contorno: '#24401c', cabeza: '#4cc468', cuerpo: '#bcd846', cola: '#88a828', brillo: '#ffc6d6', rombo: '#ff97b8' },
   },
   bronce: {
     nombre: 'Autómata de cobre',
     desc: 'Vagones con engranajes, ojo de lente y llave de cuerda',
     precio: null,
-    requisito: 'Encadena un combo de 15 manzanas',
-    logro: (e) => e.comboMax >= 15,
+    hito: 'todosLosLinajes',
     colores: { contorno: '#33191c', cabeza: '#f0a878', cuerpo: '#cf7a4e', cola: '#9c4e34', brillo: '#d8ffe2', rombo: '#56b795' },
   },
   quetzal: {
     nombre: 'Serpiente emplumada',
     desc: 'Escamas de pluma y dos largas plumas en la cola',
     precio: null,
-    requisito: 'Escapa 10 veces con el derrumbe a 3 filas o menos',
-    logro: (e) => e.escapes >= 10,
+    hito: 'brasa1',
     colores: { contorno: '#0c3a4a', cabeza: '#74ead0', cuerpo: '#2cc4b8', cola: '#14939a', brillo: '#ffffff', rombo: '#e04a6e' },
   },
 };
@@ -76,7 +74,8 @@ export function coloresDe(id) {
 
 export function tieneAspecto(save, id) {
   if (id === ASPECTO_INICIAL) return true;
-  const logro = ASPECTOS[id]?.logro;
+  const { hito, logro } = ASPECTOS[id] || {};
+  if (hito) return (save.hitos || []).includes(hito);
   if (logro) return Boolean(logro(save.estadisticas || {}));
   return (save.aspectos?.propios || []).includes(id);
 }

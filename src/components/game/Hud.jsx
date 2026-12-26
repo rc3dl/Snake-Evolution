@@ -4,6 +4,8 @@ import MedidorCuerpo from '@/components/game/MedidorCuerpo';
 import Derrumbe from '@/components/game/Derrumbe';
 import Habilidades from '@/components/game/Habilidades';
 import { formatDecimal, formatNumber } from '@/game/format';
+import { LINAJES } from '@/game/linajes';
+import PuntosLinaje from '@/components/ui/PuntosLinaje';
 import { BIOMAS } from '@/game/biomas';
 
 // Datos de la partida. Van escritos sobre el muro, sin cajas: el tablero es lo
@@ -18,8 +20,8 @@ function Jefe({ snap }) {
   return (
     <div className="hud-jefe" role="img" aria-label={`${nombre}: le quedan ${vida} de ${vidas} cargas`}>
       <span>{vida > 0 ? 'Rodéalo cuando se maree' : 'Trampilla abierta. ¡Crúzala!'}</span>
-      <span className="hud-losas">
-        {Array.from({ length: vidas }, (_, i) => <i key={i} className={i < vida ? '' : 'caida'} />)}
+      <span className="hud-jefe-cargas">
+        {Array.from({ length: vidas }, (_, i) => <IconoPixel key={i} nombre={i < vida ? 'losa' : 'losa-rota'} px={2} />)}
       </span>
     </div>
   );
@@ -77,6 +79,31 @@ function Cartas({ snap }) {
         </span>
       ))}
     </div>
+  );
+}
+
+// El linaje de la serpiente o, si aún no tiene, la familia que va por delante.
+function Linaje({ snap }) {
+  const puntos = snap.puntosLinaje;
+  const familia = snap.linaje?.familia || Object.keys(puntos).reduce((a, b) => (puntos[b] > puntos[a] ? b : a));
+  if (!puntos[familia]) return null;
+  const { nombre, desc } = LINAJES[familia];
+  return (
+    <span className={`hud-linaje ${snap.linaje ? 'hud-linaje--vivo' : ''}`} title={`${nombre}: ${desc[(snap.linaje?.rango || 1) - 1]}`}>
+      <PuntosLinaje familia={familia} puntos={puntos[familia]} />
+    </span>
+  );
+}
+
+// Marcas que se llenan: la próxima carta se ve venir sin leer. Ante un jefe no hay.
+function MarcasCarta({ snap }) {
+  const { offerCounter: hechas, applesForOffer: total } = snap;
+  if (snap.jefe) return <span className="hud-cuerpo-cuenta">Cuerpo <span className="num">{snap.length}</span></span>;
+  return (
+    <span className="hud-marcas" role="img" aria-label={`Próxima carta en ${Math.max(0, total - hechas)} manzanas`}>
+      <IconoPixel nombre="descanso-carta" px={1} />
+      {Array.from({ length: total }, (_, i) => <i key={i} className={i < hechas ? 'lleno' : ''} />)}
+    </span>
   );
 }
 
@@ -139,6 +166,7 @@ export function HudDerecho({ snap, alActivar, alPausar }) {
       ))}
       <Defensas snap={snap} />
       <div className="hud-grupo">
+        <Linaje snap={snap} />
         <Cartas snap={snap} />
         <ProximaCarta snap={snap} />
       </div>
@@ -153,38 +181,44 @@ export function HudDerecho({ snap, alActivar, alPausar }) {
   );
 }
 
+// Compacto (teléfono): dos franjas de alto fijo para que el tablero mida lo mismo
+// toda la partida. Solo hay una línea de avisos y vive abajo, junto a las marcas.
 export function HudArriba({ snap, aspecto }) {
   return (
     <div className="hud-arriba">
       <div className="hud-fila">
         <Lugar snap={snap} />
+        <Defensas snap={snap} />
         <Monedas snap={snap} />
       </div>
       {snap.jefe && <Jefe snap={snap} />}
       {!snap.rest && !snap.jefe && (
         <div className={`hud-cuerpo ${snap.exitUnlocked ? 'hud-cuerpo--abierta' : ''}`}>
-          <p>{fraseCuerpo(snap)}</p>
           <MedidorCuerpo largo={snap.length} meta={snap.requiredL} abierta={snap.exitUnlocked} aspecto={aspecto} enLinea />
+          <span className="hud-cuerpo-cuenta num">
+            {snap.exitUnlocked ? '¡Crúzala!' : `${snap.length}/${snap.requiredL}`}
+          </span>
         </div>
       )}
       {!snap.jefe && <Derrumbe hazard={snap.hazard} breve />}
-      <Avisos snap={snap} />
     </div>
   );
 }
 
 export function HudAbajo({ snap, tactil, alActivar }) {
+  const aviso = snap.notice || (snap.rest ? 'Pisa un objeto para comprarlo' : '');
   return (
     <div className="hud-abajo">
-      <div className="hud-fila">
+      <div className="hud-fila hud-fila--combo">
         <Combo snap={snap} />
-        <Defensas snap={snap} />
+        <MarcasCarta snap={snap} />
+      </div>
+      <p className="hud-aviso" role="status">{aviso}</p>
+      <div className="hud-fila hud-fila--cartas">
+        <Cartas snap={snap} />
+        <Linaje snap={snap} />
       </div>
       {snap.skills.length > 0 && <Habilidades habilidades={snap.skills} alActivar={alActivar} tactil={tactil} />}
-      <div className="hud-grupo">
-        <Cartas snap={snap} />
-        <ProximaCarta snap={snap} />
-      </div>
     </div>
   );
 }

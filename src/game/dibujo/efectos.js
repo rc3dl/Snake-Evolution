@@ -564,6 +564,13 @@ const EVENTOS = {
     });
     [0, 250].forEach((ms) => fx.tras(ms, () => fx.animar('anillo-oro', x, y, { capa: 'debajo' })));
   },
+  'linaje-despierta'(fx, d, x, y) {
+    if (d.x === undefined) return;
+    const color = { dorado: '#f2b84b', viento: '#7fd6e8', piedra: '#c9d2c4', mercader: '#f2b84b' }[d.id];
+    fx.animar('anillo-oro', x, y, { capa: 'debajo' });
+    if (d.rango > 1) fx.tras(420, () => fx.animar('anillo-oro', x, y, { capa: 'debajo' }));
+    fx.soltar(12, x, y, { colores: [color, '#fff6da'], vel: 70, vida: 600 });
+  },
   // ---- Topillos: lo mismo que Hondón, en pequeño
   'topillo-asoma'(fx, d, x, y) { fx.soltar(6, x, y, { colores: TIERRA, hacia: -Math.PI / 2, abre: 2, vel: 40, vida: 340, cae: 160, radio: 4 }); },
   'topillo-choca'(fx, d, x, y) { fx.soltar(8, x, y, { colores: PIEDRA, vel: 60, vida: 340, cae: 160, radio: 5 }); },

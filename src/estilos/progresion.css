@@ -1,0 +1,230 @@
+/* Progresión: metas, medallas, linajes, brasas, vestidor y el informe nuevo.
+   Va después de los demás estilos: aquí también se ajusta el compacto de la
+   partida, las cartas y el árbol para que todo quepa en 360 × 640. */
+
+/* ---- Una meta y su barra -------------------------------------------------------- */
+.meta { display: flex; align-items: center; gap: 12px; min-width: 0; text-align: left; }
+.meta-texto { flex: 1 1 auto; display: grid; gap: 4px; min-width: 0; }
+.meta-cabecera { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; line-height: 1; }
+.meta-nombre { color: var(--ink); }
+.meta-barra { display: flex; height: 10px; padding: 2px; background: #06090a; box-shadow: 0 2px 0 rgba(138, 154, 149, 0.35); }
+.meta-barra i { display: block; height: 100%; background: #a3661c; }
+.meta-barra .nuevo { background: var(--oro); }
+.meta-desc { font-size: 1.05rem; line-height: 1.1; color: var(--ink-dim); }
+.meta--lista .meta-cabecera .num { color: #ffcb62; }
+.meta--lista .meta-barra i { background: var(--brasa); }
+
+/* Campamento: la siguiente meta sustituye al «poder» y al texto del cofre. */
+.pc-meta { flex: 1 1 100%; min-height: 48px; padding: 0; cursor: pointer; text-shadow: 0 2px 0 #06090a; }
+.pc-meta .meta-barra i { background: var(--oro); }
+@media (max-aspect-ratio: 1/1) {
+  .pc-meta { flex-basis: calc(100% + 120px); margin-right: -120px; } /* bajo las monedas, a todo el ancho */
+}
+
+/* ---- Vistas de los tramos ----------------------------------------------------------- */
+.vista-tramo { position: relative; display: block; height: 48px; background: #06090a center 62% / 200px 120px no-repeat; image-rendering: pixelated; }
+.vista-tramo--apagada { filter: grayscale(1) brightness(0.28); }
+.descenso-vistas { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 2px; margin-bottom: 4px; }
+.informe-tramo .vista-tramo { height: 72px; background-size: 400px 240px; }
+.informe-tramo .vista-tramo .llegada-nombre { bottom: 6px; color: #f1e4c3; font-size: 1.6rem; }
+.informe-tramo p { display: flex; align-items: center; gap: 10px; min-height: 48px; margin-top: 8px; line-height: 1.1; }
+.informe-tramo img { flex: 0 0 auto; image-rendering: pixelated; }
+.llegada { container-type: size; position: absolute; inset: 0; z-index: 13; opacity: 0; animation: llegada 0.1s steps(2, end) 0.4s forwards; pointer-events: none; }
+.llegada .vista-tramo { height: 100%; background-size: 400px 240px; background-position: center; background-color: #06090a; }
+.llegada-nombre { position: absolute; inset: auto 0 calc(50% - 108px); font: 2rem/1 var(--letra-titulo); text-align: center; color: #f1e4c3; text-shadow: 0 3px 0 #06090a; }
+@container (min-width: 620px) {
+  .llegada .vista-tramo { background-size: 600px 360px; }
+  .llegada .llegada-nombre { bottom: calc(50% - 164px); font-size: 3rem; }
+}
+@keyframes llegada { to { opacity: 1; } }
+
+/* ---- Linajes ------------------------------------------------------------------------ */
+.puntos-linaje { display: inline-flex; align-items: center; gap: 5px; vertical-align: middle; }
+.puntos-linaje-fila { display: inline-flex; gap: 2px; }
+.puntos-linaje-fila i { width: 6px; height: 10px; background: #334044; }
+.puntos-linaje-fila .lleno { background: var(--tono); }
+.puntos-linaje--dorado { --tono: #d99a2b; }
+.puntos-linaje--viento { --tono: #4f97a3; }
+.puntos-linaje--piedra { --tono: #8a9a95; }
+.puntos-linaje--mercader { --tono: #ab763f; }
+.carta .puntos-linaje-fila i { background: #cdb78a; }
+.carta .puntos-linaje-fila .lleno { background: var(--tono); }
+.carta--maldita .puntos-linaje-fila i:not(.lleno) { background: #5a2a1f; }
+
+.carta-linaje { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 1.1rem; line-height: 1; }
+.carta-linaje--despierta { padding: 3px 7px 3px 4px; background: #2b1a10; color: #ffcb62; }
+.hud-linaje--vivo svg { outline: 2px solid var(--brasa); outline-offset: 2px; }
+
+/* ---- Partida en compacto: franjas de alto fijo ------------------------------------------ */
+.hud-marcas { display: inline-flex; align-items: center; gap: 3px; }
+.hud-marcas i { width: 7px; height: 11px; background: #334044; }
+.hud-marcas .lleno { background: var(--ink); }
+
+.play-shell[data-compacto='true'] { gap: 8px; }
+.hud-arriba, .hud-abajo { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.hud-arriba .hud-lugar { white-space: nowrap; }
+.hud-arriba .hud-defensas { font-size: 1.1rem; }
+.hud-arriba .hud-cuerpo { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 26px; }
+.hud-cuerpo-cuenta { font: 1.6rem/1 var(--letra-titulo); }
+.hud-cuerpo--abierta .hud-cuerpo-cuenta { color: var(--trampilla); }
+.hud-arriba .derrumbe:not(.derrumbe--calma) { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.hud-arriba .derrumbe-cabecera { display: contents; }
+.hud-arriba .derrumbe-cabecera > span:first-child { font-size: 1.15rem; }
+.hud-arriba .derrumbe-tiempo { order: 3; min-width: 1.9em; margin: 0; text-align: right; }
+.hud-arriba .derrumbe-filas { order: 2; height: 12px; }
+.derrumbe--urgente > .derrumbe-cabecera > span { color: var(--peligro); }
+
+.hud-jefe { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; }
+.hud-jefe-cargas { display: inline-flex; gap: 6px; }
+
+.hud-abajo .hud-combo { padding-bottom: 6px; }
+.hud-abajo .hud-aviso { min-height: 1.25em; overflow: hidden; font-size: 1.15rem; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+.hud-abajo .hud-cartas { flex: 1 1 auto; flex-wrap: nowrap; gap: 4px; min-width: 0; min-height: 34px; overflow: hidden; }
+.hud-abajo .hud-carta { flex: 0 1 34px; min-width: 0; }
+.hud-abajo .hud-linaje { flex: 0 0 auto; }
+.hud-abajo .hud-fila--cartas { min-height: 34px; gap: 10px; }
+.hud-abajo .habilidad { min-height: 48px; padding: 2px 6px 6px; }
+.hud-abajo .habilidad-nombre { font-size: 1.1rem; line-height: 1.1; }
+.hud-abajo .habilidad-estado { line-height: 1.05; }
+/* La fila de habilidades tiene sitio reservado: al conseguir una, el tablero no encoge. */
+@media (orientation: portrait) {
+  .hud-abajo { min-height: 146px; }
+}
+/* En horizontal la franja es una columna estrecha: todo se apila. */
+@media (orientation: landscape) {
+  .hud-abajo .hud-fila--combo, .hud-abajo .hud-fila--cartas { flex-direction: column; align-items: stretch; }
+  .hud-abajo .hud-cartas { flex: 0 0 auto; flex-wrap: wrap; }
+  .hud-abajo .habilidades { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---- Cartas en el teléfono: todas a la vista, sean tres, cuatro o cinco ----------------------- */
+@media (max-width: 720px) and (orientation: portrait) {
+  .eleccion { gap: 8px; height: 100%; grid-template-rows: auto auto minmax(0, 1fr) auto; }
+  .eleccion .titulo { font-size: 2rem; }
+  .eleccion-peligro { margin: 0; font-size: 1.2rem; line-height: 1; }
+  .eleccion-cartas { min-height: 0; gap: 10px; padding: 0 0 6px; justify-content: center; }
+  .carta { flex: 0 1 172px; grid-template-columns: 80px minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; min-height: 0; column-gap: 12px; border-width: 12px; border-image-width: 12px; overflow: hidden; }
+  .carta-familia { display: none; } /* el marco y el linaje ya dicen la familia */
+  .carta-nombre { font-size: 1.7rem; }
+  .carta-efecto { margin-top: 4px; font-size: 1.15rem; line-height: 1.1; }
+  .carta-linaje { grid-column: 2; justify-self: start; margin-top: 6px; }
+  .carta-rareza { grid-column: 2; margin-top: 4px; align-self: end; font-size: 1.05rem; line-height: 1; }
+  .eleccion:is([data-cartas='4'], [data-cartas='5']) .carta { grid-template-columns: 48px minmax(0, 1fr); border-width: 10px; border-image-width: 10px; }
+  .eleccion:is([data-cartas='4'], [data-cartas='5']) .carta-dibujo svg { width: 48px; height: 48px; }
+  .eleccion:is([data-cartas='4'], [data-cartas='5']) .carta-nombre { font-size: 1.4rem; }
+  .eleccion:is([data-cartas='4'], [data-cartas='5']) .carta-efecto { margin-top: 2px; font-size: 1.05rem; line-height: 1.02; }
+  /* Con cuatro o cinco, el linaje va en la línea del nombre: nunca queda cortado. */
+  .eleccion:is([data-cartas='4'], [data-cartas='5']) .carta-linaje { grid-row: 1; justify-self: end; align-self: start; margin-top: 0; }
+  .eleccion:is([data-cartas='4'], [data-cartas='5']) .carta-linaje-cual { display: none; }
+  .eleccion:is([data-cartas='4'], [data-cartas='5']) .carta-nombre { grid-row: 1; grid-column: 2; }
+  .eleccion:is([data-cartas='4'], [data-cartas='5']) .carta-rareza { display: none; }
+  .eleccion:has(> .btn-ghost) .carta-rareza { display: none; } /* con «Cambiar las cartas» manda el efecto */
+  .eleccion[data-cartas='5'] .eleccion-cartas { gap: 6px; }
+}
+
+/* ---- Informe ------------------------------------------------------------------------------------ */
+.informe-cerca { margin-top: 4px; color: #7c3a0a; }
+.informe-linaje { display: flex; align-items: center; gap: 10px; }
+.informe-detalle summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--tinta-2); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.informe-detalle > * + * { margin-top: 10px; }
+.informe-metas { display: grid; gap: 12px; padding: 10px 12px 12px; }
+.informe-metas .meta + .meta { padding-top: 12px; border-top: 3px solid #0f1618; }
+.informe-metas .meta-barra i { background: #a3661c; }
+.informe-metas .meta-barra .nuevo { background: var(--oro); }
+@media (max-width: 760px) {
+  .informe { gap: 12px; }
+  .informe-hoja { gap: 8px; padding: 6px 10px 4px; }
+  .informe-hoja .titulo { font-size: 2.1rem; }
+  .informe-causa { font-size: 1.25rem; line-height: 1.1; }
+}
+
+/* La criatura más cercana, en silueta: se adivina la forma, no el color. */
+.informe-criatura { display: flex; align-items: center; gap: 12px; }
+.informe-criatura canvas { filter: brightness(0) invert(0.62); }
+.informe-criatura .meta-barra i { background: var(--oro); }
+.informe-metas .meta + .informe-criatura { padding-top: 12px; border-top: 3px solid #0f1618; }
+
+/* ---- Medallas y hitos ------------------------------------------------------------------------------ */
+.medalla { display: inline-grid; place-items: center; background-repeat: no-repeat; image-rendering: pixelated; }
+.medalla--pendiente svg { filter: grayscale(0.85) brightness(0.72); }
+.medalla--lista { animation: latido 1.4s steps(2, end) infinite; }
+
+.hitos { flex: 1 1 auto; display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 16px; min-height: 0; }
+.hitos-lista { display: grid; align-content: start; gap: 18px; min-height: 0; overflow-y: auto; }
+.hitos-medallas { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 10px 4px; margin-top: 8px; }
+.hito-boton { position: relative; display: grid; justify-items: center; gap: 5px; padding: 5px 0; cursor: pointer; }
+.hito-boton[aria-pressed='true'] { background: rgba(241, 228, 195, 0.13); box-shadow: inset 0 -4px 0 var(--ink); }
+.hito-barra { width: 48px; height: 6px; background: #06090a; }
+.hito-barra i { display: block; height: 100%; background: var(--oro); }
+.hito-fijado { position: absolute; top: 0; right: 4px; line-height: 0; }
+.hitos-nota { grid-area: auto; align-self: start; }
+.hitos-cuenta { margin-left: auto; font: 1.7rem/1 var(--letra-titulo); color: #8a4b0c; white-space: nowrap; }
+.hitos-premio { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+
+.descenso-linea { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); align-items: end; }
+.descenso-nivel { display: grid; justify-items: center; gap: 4px; font-size: 1.05rem; line-height: 1; color: var(--ink-dim); }
+.descenso-nivel .num { width: 100%; padding-top: 5px; border-top: 6px solid #06090a; text-align: center; }
+.descenso-nivel svg { width: 32px; height: 32px; }
+.descenso-nivel--hecho { color: var(--ink); }
+.descenso-nivel--hecho .num { border-top-color: var(--oro); }
+.descenso-pie { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; line-height: 1.1; }
+
+@media (max-width: 760px) {
+  .pc-hoja-cuerpo:has(> .hitos) { overflow: hidden; }
+  .hitos { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); gap: 8px; }
+  .hitos-lista { gap: 12px; }
+  .hitos-medallas { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-top: 4px; }
+  .hitos-nota { align-self: stretch; gap: 8px; padding: 4px 8px 6px; line-height: 1.1; }
+  .hitos-nota .section-title { font-size: 1.6rem; }
+}
+
+/* ---- Brasas --------------------------------------------------------------------------------------------- */
+.brasas { display: grid; align-content: start; gap: 8px; }
+.brasas-fila { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.brasa { position: relative; display: grid; justify-items: center; min-height: 64px; padding: 4px 0 2px; line-height: 1; cursor: pointer; }
+.brasa:disabled { cursor: not-allowed; }
+.brasa:disabled svg { filter: grayscale(1) brightness(0.7); }
+.brasa-superada { position: absolute; inset: auto 4px 2px; height: 4px; background: var(--oro); }
+.brasas-reglas { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; font-size: 1.12rem; line-height: 1.15; }
+
+/* ---- Vestidor --------------------------------------------------------------------------------------------- */
+.vestidor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: start; gap: 16px 32px; }
+.vestidor-escena { display: grid; justify-items: center; gap: 10px; text-align: center; }
+.vestidor-pose { position: relative; display: grid; justify-items: center; }
+.vestidor-pose > canvas { position: relative; z-index: 1; margin: -12px 0 -26px; }
+.vestidor-pose img { width: 192px; height: 68px; image-rendering: pixelated; }
+.vestidor-ficha { display: grid; gap: 4px; line-height: 1.15; }
+.vestidor-como { display: grid; gap: 5px; margin-top: 4px; font-size: 1.12rem; color: var(--ink-dim); }
+.vestidor-como svg { display: inline-block; vertical-align: -1px; }
+.vestidor-como .meta-barra i { background: var(--oro); }
+.vestidor-escena > button { width: min(100%, 300px); min-height: 48px; }
+.vestidor-puesto { display: grid; align-items: center; min-height: 48px; color: #ffcb62; }
+.vestidor-nichos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.nicho { position: relative; display: grid; grid-template-rows: 1fr auto; place-items: center; min-height: 88px; padding: 4px 0 0; border: 16px solid transparent; border-width: 16px 8px 8px; border-image: url('../assets/interfaz/nicho.png') 8 fill / 16px stretch; image-rendering: pixelated; line-height: 1; cursor: pointer; }
+.nicho--puesto { border-image-source: url('../assets/interfaz/nicho-puesto.png'); }
+.nicho[aria-pressed='true'] { outline: 4px solid var(--ink); outline-offset: -2px; }
+.nicho--cerrado > canvas { filter: brightness(0.5); }
+.nicho-candado { position: absolute; top: -8px; right: 0; line-height: 0; }
+.nicho-nombre { font-size: 1.1rem; }
+@media (max-width: 760px) {
+  /* La serpiente se queda arriba y solo corren los nichos: siempre se ve lo que se toca. */
+  .pc-hoja-cuerpo:has(> .vestidor) { overflow: hidden; }
+  .vestidor { flex: 1 1 auto; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); gap: 10px; min-height: 0; }
+  .vestidor-escena { gap: 6px; }
+  .vestidor > section:last-child { align-self: stretch; min-height: 0; overflow-y: auto; padding: 3px; }
+}
+
+/* ---- Árbol en el teléfono: más muro, menos marco ------------------------------------------------------------- */
+.arbol-ramas .opcion { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+@media (max-width: 760px) {
+  .arbol-ramas { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+  .arbol-ramas .opcion { min-height: 48px; }
+  .arbol-ramas .opcion svg { width: 32px; height: 32px; }
+  .arbol-ramas .opcion span, .nota-desc { display: none; }
+}
+
+/* ---- Campamento en vertical y bajo: la segunda repisa queda entera ---------------------------------------------- */
+@media (max-aspect-ratio: 1/1) and (max-height: 700px) {
+  .pc-progreso { row-gap: 4px; }
+  .pc-meta .meta-desc { display: none; }
+}

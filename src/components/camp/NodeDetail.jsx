@@ -34,7 +34,7 @@ export default function NodeDetail({ save, node, onBuy }) {
         </div>
       </div>
 
-      <p>{hidden ? 'Compra el nodo anterior de esta rama para descubrirlo.' : node.desc}</p>
+      <p className={node.kind === 'stat' && !hidden ? 'nota-desc' : ''}>{hidden ? 'Compra el nodo anterior de esta rama para descubrirlo.' : node.desc}</p>
 
       {!hidden && (
         <>
