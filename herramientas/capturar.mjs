@@ -171,6 +171,7 @@ const ESCENAS = {
   'carta-5': jugar({ nivel: 7, largo: 20, hacer: "['escamas', 'banquete', 'freno'].forEach((c) => motor.applyCard(c)); motor.offerSize = () => 5; motor.openOffer()", espera: 1100 }),
   'llegada': jugar({ nivel: 2, largo: 14, hacer: 'const L = motor.levelState; L.exitUnlocked = true; L.exit = { ...L.snake[0] }; motor.completeLevel()', hasta: '.llegada', espera: 850 }),
   'pausa': jugar({ nivel: 3, largo: 12, hacer: 'motor.pause()' }),
+  'pausa-cartas': jugar({ nivel: 3, largo: 12, hacer: "['escudo', 'paso', 'banquete', 'escamas', 'codicia'].forEach((c) => motor.applyCard(c)); motor.applyCard('escudo'); motor.pause()" }),
   'descanso': jugar({ nivel: 5, hacer: 'motor.run.coins = 260; motor.loadRestRoom()' }),
   'hondon-aviso': jugar({ nivel: 5, hacer: hondon("Object.assign(j, { x: 5, y: 9, estado: 'escuchar', t: 6, dura: 36, vida: 3 }); L.snake = Array.from({ length: 14 }, (_, i) => ({ x: 13 + Math.min(i, 4), y: 9 + Math.max(0, i - 4) })); L.dir = { x: -1, y: 0 }; pasar(1); while (j.t < 10) j.t += 1") }),
   'hondon-mareado': jugar({ nivel: 5, hacer: hondon("Object.assign(j, { x: 16, y: 10, mira: { x: 1, y: 0 }, estado: 'aturdido', t: 12, dura: 38, vida: 2, tipo: 'hondo' }); L.snake = [[18, 7], [17, 7], [16, 7], [15, 7], [14, 7], [13, 7], [13, 8], [13, 9], [13, 10], [13, 11], [13, 12], [13, 13], [14, 13], [15, 13], [16, 13], [17, 13]].map(([x, y]) => ({ x, y }))") }),

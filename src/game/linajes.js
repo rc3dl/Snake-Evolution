@@ -9,14 +9,16 @@
 
 import { CARD_DEFS } from './cards';
 
-// `rangos`: puntos para despertar y para la plenitud. Valor pide dos más porque
-// tiene más cartas que las demás y, si no, saldría casi siempre.
+// `rangos`: puntos para despertar y para la plenitud. Al empezar, Valor solo tiene
+// dos cartas de tres niveles: con 6 ya hay que completarlas, y con 7 su linaje casi
+// no existiría. Defensa y Economía piden uno menos porque suelen elegirse después.
 // `valores[rango - 1]` es lo que lee el motor.
 export const LINAJES = {
   Valor: {
     id: 'dorado',
     rangos: [6, 10],
     nombre: 'Linaje dorado',
+    aviso: ['Primera manzana: +2', 'Primera manzana: +4'],
     desc: ['La primera manzana de cada nivel da 2 segmentos más', 'La primera manzana de cada nivel da 4 segmentos más'],
     valores: [2, 4],
   },
@@ -24,25 +26,29 @@ export const LINAJES = {
     id: 'viento',
     rangos: [4, 8],
     nombre: 'Linaje del viento',
+    aviso: ['Giro justo: 2 s de calma', 'Giro justo: 4 s de calma'],
     desc: ['Girar a tiempo ante un choque detiene el derrumbe 2 s', 'Girar a tiempo ante un choque detiene el derrumbe 4 s'],
     valores: [14, 28],
   },
   Defensa: {
     id: 'piedra',
-    rangos: [4, 8],
+    rangos: [3, 7],
     nombre: 'Linaje de piedra',
+    aviso: ['Derrumbe: 3 s más tarde', 'Derrumbe: 6 s más tarde'],
     desc: ['El derrumbe tarda 3 s más en empezar', 'El derrumbe tarda 6 s más en empezar'],
     valores: [21, 42],
   },
   Economía: {
     id: 'mercader',
-    rangos: [4, 8],
+    rangos: [3, 7],
     nombre: 'Linaje del mercader',
+    aviso: ['Bonificación por tiempo +50 %', 'Bonificación por tiempo ×2'],
     desc: ['La bonificación por tiempo vale un 50 % más', 'La bonificación por tiempo vale el doble'],
     valores: [1.5, 2],
   },
 };
 
+// `desc` se lee con calma (carta, pausa, informe); `aviso` cabe en la línea de la partida.
 export const RANGO_MAXIMO = 2;
 export const FAMILIA_DE = Object.fromEntries(Object.entries(LINAJES).map(([familia, l]) => [l.id, familia]));
 

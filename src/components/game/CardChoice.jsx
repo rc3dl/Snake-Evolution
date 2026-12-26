@@ -13,13 +13,14 @@ const MARCOS = { Valor: 'valor', Movilidad: 'movilidad', Defensa: 'defensa', Eco
 // Qué hace esta carta por el linaje. Si lo despierta, lo dice con palabras.
 function Aporte({ aporte }) {
   if (!aporte) return null;
-  const { nombre } = LINAJES[aporte.familia];
+  const { nombre, aviso } = LINAJES[aporte.familia];
   return (
     <span className={`carta-linaje ${aporte.despierta ? 'carta-linaje--despierta' : ''}`}>
       {aporte.despierta === 0 && <PuntosLinaje familia={aporte.familia} puntos={aporte.puntos} />}
       {aporte.despierta > 0 && <IconoPixel nombre={`linaje-${aporte.id}`} px={1} />}
       {aporte.despierta > 0 && (aporte.despierta === 1 ? 'Despierta' : 'Culmina')}
-      {aporte.despierta > 0 && <span className="carta-linaje-cual">el {nombre.replace(/^Linaje( del?)? /, '')}</span>}
+      {aporte.despierta > 0 && <span className="carta-linaje-cual">el {nombre.replace('Linaje ', '')}</span>}
+      {aporte.despierta > 0 && <span className="carta-linaje-efecto">{aviso[aporte.despierta - 1]}</span>}
     </span>
   );
 }

@@ -9,6 +9,7 @@ import '@/estilos/campamento.css'
 import '@/estilos/paneles.css'
 import '@/estilos/partida.css'
 import '@/estilos/progresion.css'
+import '@/estilos/explicaciones.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <App />

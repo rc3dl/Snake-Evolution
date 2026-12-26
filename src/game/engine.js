@@ -1597,8 +1597,8 @@ export default class SnakeEngine {
     const antes = this.run.linaje;
     this.run.linaje = linajeActual(this.run.cards, antes);
     if (this.run.linaje && this.run.linaje.rango > (antes?.rango || 0)) {
-      const nombre = LINAJES[this.run.linaje.familia].nombre.toLowerCase();
-      this.notify(antes ? `¡El ${nombre}, en su plenitud!` : `¡Despierta el ${nombre}!`);
+      const { nombre, aviso } = LINAJES[this.run.linaje.familia];
+      this.notify(`¡${nombre}! ${aviso[this.run.linaje.rango - 1]}`);
       this.avisar('linaje-despierta', { ...this.levelState?.snake?.[0], id: this.run.linaje.id, rango: this.run.linaje.rango });
     }
     if (def.kind === 'active' && !this.run.activeOrder.includes(id)) {

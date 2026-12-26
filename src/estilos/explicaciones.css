@@ -1,0 +1,45 @@
+/* Qué hace cada cosa que llevas, y pantallas en un teléfono tumbado. Va la última. */
+/* ---- Qué hace lo que llevas: pausa, carta e informe ------------------------------------------------ */
+.llevas { min-height: 0; max-height: min(24rem, 46dvh); padding: 2px 8px 6px; overflow-y: auto; background: rgba(6, 10, 11, 0.6); text-align: left; }
+.llevas > ul { display: grid; margin: 0; padding: 0; list-style: none; }
+.llevas > ul > li { display: flex; align-items: center; gap: 12px; padding: 8px 0; line-height: 1.1; }
+.llevas > ul > li + li { border-top: 3px solid #0f1618; }
+.llevas > ul svg { flex: 0 0 auto; }
+.llevas-efecto { display: block; margin-top: 2px; font-size: 1.12rem; color: var(--ink-dim); }
+.llevas summary { display: flex; align-items: center; min-height: 44px; border-top: 3px solid #0f1618; color: var(--ink-dim); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.carta-linaje--despierta { flex-wrap: wrap; justify-content: center; gap: 2px 5px; }
+.carta-linaje-efecto { flex: 1 1 100%; color: #f1e4c3; font-size: 1.05rem; line-height: 1.05; }
+@media (max-width: 720px) and (orientation: portrait) {
+  .carta-linaje--despierta { justify-content: flex-start; }
+  /* Con cuatro o cinco cartas no cabe: el efecto se lee al despertar y en la pausa. */
+  .eleccion:is([data-cartas='4'], [data-cartas='5']) .carta-linaje-efecto { display: none; }
+}
+.informe-cartas { display: grid; gap: 10px; }
+.informe-cartas > span > span { display: block; line-height: 1.1; }
+.informe-cartas svg { flex: 0 0 auto; }
+.informe-linaje-efecto, .informe-cartas .informe-carta-efecto { display: block; font-size: 1.05rem; line-height: 1.1; color: var(--tinta-2); }
+
+@media (max-height: 520px) and (orientation: landscape) {
+  /* Pausa: la lista ocupa la columna de los gestos. */
+  .pausa .llevas { grid-column: 1; grid-row: 1 / span 5; align-self: stretch; max-height: calc(100dvh - 64px); }
+  /* Informe: jugar de nuevo siempre a la vista, sin bajar. */
+  .informe { align-content: start; gap: 14px; }
+  .informe-botones { position: sticky; bottom: 0; z-index: 2; grid-template-columns: 1.5fr 1fr; padding: 10px 0 max(10px, var(--sa-bottom)); background: linear-gradient(transparent, var(--noche) 22%); }
+  .informe-botones .btn-primary { min-height: 56px; font-size: 1.6rem; white-space: nowrap; }
+  /* Árbol: seis ramas por su dibujo y la nota sin nada tapado. */
+  .arbol { grid-template: 'ramas nota' auto 'muro nota' minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 300px); gap: 6px 12px; }
+  .arbol-ramas { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+  .arbol-ramas .opcion { display: grid; place-items: center; min-height: 44px; padding: 0; }
+  .arbol-ramas .opcion > span { display: none; }
+  .nota-desc { display: block; }
+  .nota { gap: 6px; padding: 2px 8px 6px; line-height: 1.05; }
+  .nota .section-title { font-size: 1.5rem; }
+  .nota-cabecera svg { width: 32px; height: 32px; }
+  .nota-cambio { grid-template-columns: 1fr 1fr; padding: 5px 0; line-height: 1.05; }
+  .nota .btn-primary { min-height: 44px; font-size: 1.25rem; }
+}
+
+/* ---- Ayuda ------------------------------------------------------------------------------------------ */
+.manual-lista { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+.manual-lista li { display: flex; align-items: center; gap: 10px; line-height: 1.15; }
+.manual-lista svg { flex: 0 0 auto; }

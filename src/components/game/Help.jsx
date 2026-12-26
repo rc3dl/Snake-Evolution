@@ -1,13 +1,21 @@
 import React from 'react';
+import IconoPixel from '@/components/ui/IconoPixel';
+import { LINAJES } from '@/game/linajes';
+import { TRAMOS } from '@/game/tramos';
+import { MONEDAS_POR_BRASA } from '@/game/brasas';
+
+// Los nombres y números que pueden cambiar se leen de los datos del juego: así
+// esta página no se queda atrás.
+const NOMBRES_TRAMOS = TRAMOS.map((t) => t.nombre);
 
 const BLOCKS = [
   {
     title: 'Objetivo',
-    text: 'Desciende por 10 niveles. En cada uno debes alcanzar el valor de tamaño T para abrir la trampilla y atravesarla. La partida termina si chocas con un borde, un obstáculo o tu propio cuerpo.',
+    text: 'Desciende por 10 niveles. En cada uno, crece hasta el tamaño que pide la trampilla y crúzala. La partida termina si chocas con un borde, un obstáculo o tu propio cuerpo sin nada que te proteja.',
   },
   {
-    title: 'Longitud y valor',
-    text: 'Tu valor es la longitud multiplicada por lo que vale cada segmento. Cada nivel sube lo que vale un segmento, y las cartas de valor lo multiplican: con buenas cartas necesitas menos cuerpo para abrir la trampilla. Aun así, cada nivel pide un cuerpo mínimo que crece poco a poco.',
+    title: 'Cuánto crecer',
+    text: 'Arriba ves los segmentos que tienes y los que pide la trampilla. Las cartas de valor hacen que cada segmento valga más, así que con ellas te hace falta menos cuerpo. Aun así, cada nivel pide un mínimo que crece poco a poco.',
   },
   {
     title: 'Controles en teléfono',
@@ -26,16 +34,42 @@ const BLOCKS = [
     text: 'Come manzanas seguidas sin dejar pasar la ventana de combos: 5 seguidas ya dan ×2, y desde 35 el multiplicador es ×10. El combo no se pierde al elegir carta.',
   },
   {
-    title: 'Peligro ambiental',
-    text: 'Un frente avanza desde un borde del tablero con su propio reloj: en la Pradera es un derrumbe y en las Cuevas, lava. La fila que va a cubrirse se marca con un aviso. Tocar una casilla cubierta mata al instante y el peligro no se ralentiza con el Freno táctico. Reúne el valor necesario y cruza la trampilla antes de que te alcance; cuanto antes escapes, mayor bonificación por tiempo.',
+    title: 'Derrumbe y lava',
+    text: 'Un frente avanza desde un borde del tablero con su propio reloj: primero es un derrumbe y, desde la Cisterna, lava. La fila que va a cubrirse avisa antes. Tocar una casilla cubierta termina la partida, y el Freno táctico no lo ralentiza. Cuanto antes cruces la trampilla, mayor es la bonificación por tiempo.',
   },
   {
     title: 'Cartas',
-    text: 'Cada 5 manzanas eliges una de tres cartas. Se conservan toda la partida y suben de nivel hasta III. Solo puedes llevar dos cartas activas.',
+    text: 'Cada 5 manzanas eliges una carta. Dura toda la partida y sube de nivel hasta III. Solo puedes llevar dos que se activan a mano. En la pausa puedes leer qué hace cada una de las que llevas.',
+  },
+  {
+    title: 'Linajes',
+    text: 'Cada carta que eliges suma un punto a su familia; una maldita suma uno a todas. La primera familia que llega a su marca despierta un linaje, y solo puedes tener uno por partida:',
+    lista: Object.entries(LINAJES).map(([familia, l]) => ({ icono: `linaje-${l.id}`, nombre: l.nombre, texto: `${l.rangos[0]} puntos de ${familia}. ${l.desc[0]}.` })),
+  },
+  // Topillos y Hondón: textos por revisar con el cambio de jefes.
+  {
+    title: 'Topillos',
+    text: 'En los niveles 4 y 5 puede asomar un topillo. No hace daño y puedes ignorarlo. Si lo encierras con tu cuerpo, suelta una manzana dorada. Los muros también ayudan a cerrarle el paso.',
+  },
+  {
+    title: 'Hondón',
+    text: 'El topo gigante guarda el paso entre el nivel 5 y el 6. Avisa antes de embestir: apártate y deja que choque. Mientras está mareado, ciérrale el paso con el cuerpo y el muro hasta que no pueda salir. Tres veces y la trampilla se abre. Su golpe te quita segmentos.',
+  },
+  {
+    title: 'Lugares',
+    text: `El descenso cruza cinco: ${NOMBRES_TRAMOS.slice(0, -1).join(', ')} y ${NOMBRES_TRAMOS.at(-1)}. Llegar a uno por primera vez deja un recuerdo en tu campamento. Tras Hondón hay una sala de descanso donde gastar monedas.`,
   },
   {
     title: 'Economía',
-    text: 'Las monedas se conservan al morir, y también si la app se cierra a mitad de partida (cuenta lo ganado hasta el último nivel superado). Inviértelas en el árbol, en amuletos, consumibles y aspectos. Mejorar una rama no encarece las demás.',
+    text: 'Las monedas se conservan al morir, y también si la app se cierra a mitad de partida (cuenta lo ganado hasta el último nivel superado). Gástalas en el árbol, en amuletos, en consumibles, en aspectos o en obras para el campamento, que solo se ven y no dan ventaja. Mejorar una rama no encarece las demás.',
+  },
+  {
+    title: 'Hitos y metas',
+    text: 'Los hitos premian lo que consigues jugando y se cobran en Hitos. Algunos abren aspectos o reliquias. El campamento te enseña siempre la meta más cercana. Nada caduca ni hay que entrar cada día.',
+  },
+  {
+    title: 'Brasas',
+    text: `Tras tu primera victoria puedes encender brasas en Retos. Cada una añade una regla más difícil a las anteriores y un ${Math.round(MONEDAS_POR_BRASA * 100)} % de monedas. Son opcionales.`,
   },
   {
     title: 'Caminos y semillas',
@@ -61,6 +95,13 @@ export default function Help({ onBack }) {
           <section key={b.title}>
             <h2 className="section-title">{b.title}</h2>
             <p>{b.text}</p>
+            {b.lista && (
+              <ul className="manual-lista">
+                {b.lista.map((l) => (
+                  <li key={l.nombre}><IconoPixel nombre={l.icono} px={2} /><span><b>{l.nombre}.</b> {l.texto}</span></li>
+                ))}
+              </ul>
+            )}
           </section>
         ))}
       </div>

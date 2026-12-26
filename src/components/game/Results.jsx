@@ -142,7 +142,10 @@ export default function Results({ result, save, onBuyNode, onClaim, onRetry, onR
         {result.linaje && (
           <p className="informe-linaje">
             <IconoPixel nombre={`linaje-${result.linaje.id}`} px={2} />
-            <span>{LINAJES[result.linaje.familia].nombre}{result.linaje.rango > 1 ? ', en su plenitud' : ''}</span>
+            <span>
+              {LINAJES[result.linaje.familia].nombre}{result.linaje.rango > 1 ? ', en su plenitud' : ''}
+              <span className="informe-linaje-efecto">{LINAJES[result.linaje.familia].desc[result.linaje.rango - 1]}</span>
+            </span>
           </p>
         )}
 
@@ -167,7 +170,10 @@ export default function Results({ result, save, onBuyNode, onClaim, onRetry, onR
               {cartas.map(([id, nivel]) => (
                 <span key={id}>
                   <IconoPixel nombre={`carta-${id}`} px={2} />
-                  {CARD_DEFS[id]?.name || id} {ROMAN[nivel - 1]}
+                  <span>
+                    {CARD_DEFS[id]?.name || id} {ROMAN[nivel - 1]}
+                    <span className="informe-carta-efecto">{CARD_DEFS[id]?.levels[nivel - 1]?.desc}</span>
+                  </span>
                 </span>
               ))}
             </div>

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import GuiaGestos from '@/components/game/GuiaGestos';
+import LoQueLlevas from '@/components/game/LoQueLlevas';
 import { usePuertaToques } from '@/lib/toques';
 import { formatNumber } from '@/game/format';
 
@@ -24,7 +24,7 @@ export default function Pausa({ snap, tactil, reto, alContinuar, alAbandonar }) 
           <>
             <p>Todo está detenido, también el derrumbe.</p>
             {snap.seed && <p className="texto-tenue">Semilla <span className="semilla">{snap.seed}</span></p>}
-            {tactil && <GuiaGestos compacta />}
+            <LoQueLlevas snap={snap} gestos={tactil} />
           </>
         )}
         {segura ? (
