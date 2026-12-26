@@ -172,7 +172,7 @@ export default function PantallaCampamento({
 
   return (
     <div className="pc" data-fase={fase}>
-      <EscenarioCampamento fase={fase} rafaga={rafaga} reducirMovimiento={reducirMovimiento} />
+      <EscenarioCampamento fase={fase} rafaga={rafaga} reducirMovimiento={reducirMovimiento} nivelMaximo={save.maxLevel} victorias={save.estadisticas.victorias} />
 
       <BarraEstado save={save} />
 

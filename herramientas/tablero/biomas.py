@@ -319,8 +319,8 @@ def emblema(id_):
                 if d <= 4: col = s[4] if d > 1.6 else s[0]
             if id_ == "raigambre" and d < 21 + 2 * sin(t * 5) + sin(t * 11):  # tocón: anillos
                 k = d + 1.2 * sin(t * 3 + 1)
-                col = s[3] if int(k / 2) % 2 else s[2]
-                if d > 18 + 2 * sin(t * 5): col = s[4] if dx + dy < 0 else s[3]
+                col = "#4a362b" if int(k / 2) % 2 else s[2]
+                if d > 19 + 2 * sin(t * 5): col = s[3] if dx + dy < 0 else s[0]
                 if abs(sin(t * 2.5 + .6)) < .07 and d > 5: col = s[0]
             if id_ == "fragua":
                 diente = 20 + (3 if int((t + pi) / (2 * pi) * 24) % 2 else 0)

@@ -15,8 +15,8 @@ import { biomaDe } from './biomas';
 import { ICONOS_JUEGO, PALETA_JUEGO } from '@/components/ui/iconosJuego';
 import { calentarEscenario, dibujarCaido, dibujarEscena, dibujarGrieta, dibujarObjeto, duracion } from './dibujo/escenario';
 import { T, deTexto, halo, nuevoLienzo } from './dibujo/lienzo';
-import { patrulla } from './dibujo/criaturas';
 import { criaturaDe } from './serpiente/criaturas';
+import { dibujarEnemigo } from './serpiente/enemigos';
 import { pintarSerpiente } from './serpiente/serpienteEnTablero';
 import { precalentar } from './serpiente/serpientePixel';
 
@@ -136,13 +136,12 @@ function drawTemps(b, L, time) {
   });
 }
 
-function drawMovers(b, L, time) {
-  const mover = patrulla();
+function drawMovers(b, L, bioma, time, quieto) {
   L.movers.forEach((m) => {
     const c = m.path[m.idx];
     const pulse = 0.5 + 0.2 * Math.sin(time / 180);
-    halo(b, c.x * T + 8, c.y * T + 8, 14, PELIGRO, pulse);
-    b.drawImage(mover, c.x * T, c.y * T);
+    halo(b, c.x * T + 8, c.y * T + 8, 14, PELIGRO, quieto ? 0.5 : pulse);
+    dibujarEnemigo(b, m, bioma, time, quieto);
   });
 }
 
@@ -396,7 +395,7 @@ export function draw(engine) {
   drawHazard(b, engine, bioma);
   drawForecast(b, engine, bioma);
   fx.dibujarPuntales(b, L);
-  drawMovers(b, L, engine.time);
+  drawMovers(b, L, bioma, engine.time, Boolean(engine.options.reducirMovimiento));
   drawRadar(b, engine, adorno);
   fx.dibujar(b, 'debajo');
   drawApples(b, engine, adorno);

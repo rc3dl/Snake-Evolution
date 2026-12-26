@@ -16,7 +16,7 @@
 export const BIOMAS = {
   pradera: {
     nombre: 'Pradera', desde: 1, caido: 'escombro', calor: '#54361a',
-    suelo: ['#14251b', '#1e3427', '#23402d', '#34603f', '#4c8052'],
+    suelo: ['#122118', '#1a2e22', '#1f3729', '#34603f', '#4c8052'],
     muro: ['#0c1312', '#26322f', '#3a4a45', '#5c6f66', '#8fa294', '#b9c6ae'],
     acento: ['#1f4a32', '#3a7a4d', '#79b563'],
   },
@@ -28,7 +28,7 @@ export const BIOMAS = {
   },
   cisterna: {
     nombre: 'Cisterna', desde: 6, caido: 'lava', calor: '#4a2320',
-    suelo: ['#0f2029', '#183040', '#1d3a4c', '#2a5866', '#3e7c84'],
+    suelo: ['#0d1d26', '#152b3a', '#1a3445', '#2a5866', '#3e7c84'],
     muro: ['#0a1218', '#24384a', '#38546a', '#5b7f94', '#93b4bd', '#c9dbd3'],
     acento: ['#1d5560', '#2f8286', '#6bb8ae'],
   },

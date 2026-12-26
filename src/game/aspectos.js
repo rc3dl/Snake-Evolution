@@ -40,7 +40,7 @@ export const ASPECTOS = {
     precio: null,
     requisito: 'Gana una partida',
     logro: (e) => e.victorias > 0,
-    colores: { contorno: '#d9982f', cabeza: '#5a56a0', cuerpo: '#3e3a78', cola: '#2b2756', brillo: '#ffe9a0', rombo: '#efb440' },
+    colores: { contorno: '#d9982f', cabeza: '#8882e0', cuerpo: '#5c55b8', cola: '#3c368a', brillo: '#ffe9a0', rombo: '#efb440' },
   },
   brote: {
     nombre: 'Enredadera',

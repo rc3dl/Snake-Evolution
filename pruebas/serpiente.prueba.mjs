@@ -9,6 +9,7 @@ const M = await cargar(`
   export * as P from './src/game/serpiente/serpientePixel.js';
   export { CRIATURAS } from './src/game/serpiente/criaturas/index.js';
   export { gestoDe } from './src/game/serpiente/serpienteEnTablero.js';
+  export * as E from './src/game/serpiente/enemigos.js';
   export * as A from './src/game/aspectos.js';
   export * as G from './src/game/save.js';
 `);
@@ -16,7 +17,7 @@ const { P, CRIATURAS, A, G } = M;
 const R = { x: 1, y: 0 };
 const DIRS = [R, { x: 0, y: 1 }, { x: -1, y: 0 }, { x: 0, y: -1 }];
 // Losa clara (la peor) de cada bioma, de REGLAS-VISUALES 1.0.
-const SUELOS = { pradera: '#23402d', raigambre: '#3a2a24', cisterna: '#1d3a4c', osario: '#32313a', fragua: '#262b31' };
+const SUELOS = { pradera: '#1f3729', raigambre: '#3a2a24', cisterna: '#1a3445', osario: '#32313a', fragua: '#262b31' };
 
 const luz = (c) => c.map((v) => { const k = v / 255; return k <= 0.03928 ? k / 12.92 : ((k + 0.055) / 1.055) ** 2.4; }).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
 const contraste = (a, b) => { const [x, y] = [luz(a), luz(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
@@ -99,4 +100,14 @@ test('los guardados antiguos conservan su aspecto y los logros se respetan', () 
   assert.equal(pon('quetzal', { escapes: 10 }), 'quetzal');
   assert.equal(pon('abismo', { victorias: 1 }), 'abismo');
   assert.equal(pon('noexiste', {}), 'esmeralda');
+});
+
+test('enemigos: uno por bioma, con rojo de peligro y sin salirse del lienzo', () => {
+  assert.deepEqual(Object.keys(M.E.ENEMIGOS), Object.keys(SUELOS));
+  Object.keys(SUELOS).forEach((b) => DIRS.forEach((d) => [0, 1, 2, 3, 4].forEach((i) => {
+    const px = opacos(M.E.pixelesEnemigo(b, d, i));
+    assert.equal(M.E.pixelesEnemigo(b, d, i).length, 24 * 24 * 4);
+    assert.ok(px.filter((p) => p.join() === '228,81,58').length >= 20, `${b} ${i}: poco rojo`);
+    assert.ok(px.filter((p) => contraste(p, hex(SUELOS[b])) >= 3).length / px.length > 0.35, `${b}: contraste`);
+  })));
 });

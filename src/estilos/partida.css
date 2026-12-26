@@ -13,6 +13,11 @@
   height: 100dvh;
   padding: 12px 20px;
   overflow: hidden;
+  /* El muro del bioma, con la misma penumbra que .game-glow. */
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(8, 12, 13, 0.5) 25%, rgba(5, 8, 9, 0.88) 100%),
+    var(--muro-dibujo) 0 0 / calc(48px * 3) auto;
+  image-rendering: pixelated;
 }
 
 .hud-lado { min-width: 0; min-height: 0; width: 100%; max-width: 18rem; padding: 12px 0; display: flex; flex-direction: column; gap: 22px; overflow-y: auto; scrollbar-width: none; }
@@ -35,7 +40,7 @@
   max-height: 100%;
   overflow: hidden;
   border: calc(6 * var(--p)) solid var(--canto);
-  border-image: url('../assets/interfaz/marco-piedra.png') 6 / calc(6 * var(--p)) stretch;
+  border-image: var(--marco, url('../assets/interfaz/marco-piedra.png')) 6 / calc(6 * var(--p)) stretch;
   image-rendering: pixelated;
 }
 /* El lienzo ya viene ampliado por un número entero: aquí solo se ajusta al hueco. */

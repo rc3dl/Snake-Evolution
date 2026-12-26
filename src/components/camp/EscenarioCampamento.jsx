@@ -1,8 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import IconoPixel from '@/components/ui/IconoPixel';
 import { esTactil, useConsulta } from '@/lib/movil';
-import fondoAncho from '@/assets/interfaz/campamento-ancho.png';
-import fondoAlto from '@/assets/interfaz/campamento-alto.png';
+import datos from '@/assets/campamento/campamento.json';
 import plataforma from '@/assets/interfaz/plataforma.png';
 
 // ---------------------------------------------------------------------------
@@ -19,9 +17,29 @@ export function PlataformaPiedra() {
   return <img className="pc-plataforma" src={plataforma} alt="" />;
 }
 
+const DIBUJOS = import.meta.glob('@/assets/campamento/*.png', { eager: true, import: 'default' });
+const dibujo = (n) => DIBUJOS[`/src/assets/campamento/${n}.png`];
+
 // Pie de cada brasero, en fracciones del dibujo de fondo.
-const BRASEROS_ANCHO = [{ x: 0.05, y: 0.84 }, { x: 0.97, y: 0.84 }];
-const BRASEROS_ALTO = [{ x: 0.14, y: 0.615 }, { x: 0.86, y: 0.615 }];
+const enFraccion = ({ braseros, tamano }) => braseros.map(([x, y]) => ({ x: x / tamano[0], y: y / tamano[1] }));
+const BRASEROS_ANCHO = enFraccion(datos.ancho);
+const BRASEROS_ALTO = enFraccion(datos.alto);
+
+// Recuerdos del viaje: solo aparecen si el jugador llegó de verdad a ese nivel.
+const RECUERDOS = [['enredadera', 3], ['setas', 6], ['fuente', 8], ['craneo', 10]];
+
+/** Pieza suelta colocada en píxeles del dibujo. */
+function Pieza({ nombre, pos, tamano, forma, anchoOjos }) {
+  const ancho = { enredadera: 22, setas: 28, fuente: 30, craneo: 32, estandarte: 20, ojos: anchoOjos }[nombre];
+  return (
+    <img
+      className="pc-pieza"
+      src={dibujo(nombre === 'ojos' ? `portal-ojos-${forma}` : `recuerdo-${nombre}`)}
+      alt=""
+      style={{ left: `${(pos[0] / tamano[0]) * 100}%`, top: `${(pos[1] / tamano[1]) * 100}%`, width: `${(ancho / tamano[0]) * 100}%` }}
+    />
+  );
+}
 // En teléfono hay menos partículas: mismo aspecto, menos trabajo para la GPU.
 const MAX_PARTICULAS = 160;
 const MAX_PARTICULAS_TELEFONO = 70;
@@ -90,7 +108,7 @@ function Ascuas({ fase, rafaga, reducirMovimiento, braseros }) {
         if (Math.random() < prob) {
           nueva(
             b.x * w + (Math.random() - 0.5) * 14,
-            b.y * h - h * 0.11,
+            b.y * h - h * 0.07,
             (Math.random() - 0.5) * 14,
             -(40 + Math.random() * (intensa ? 110 : 60)),
             0.7 + Math.random() * 0.8,
@@ -145,17 +163,26 @@ function Ascuas({ fase, rafaga, reducirMovimiento, braseros }) {
   return <canvas ref={lienzo} className="pc-ascuas" aria-hidden="true" />;
 }
 
-export default function EscenarioCampamento({ fase, rafaga, reducirMovimiento }) {
+export default function EscenarioCampamento({ fase, rafaga, reducirMovimiento, nivelMaximo = 1, victorias = 0 }) {
   const vertical = useConsulta('(max-aspect-ratio: 1/1)');
   const braseros = vertical ? BRASEROS_ALTO : BRASEROS_ANCHO;
+  const forma = vertical ? 'alto' : 'ancho';
+  const mapa = datos[forma];
   return (
     <div className="pc-escenario" aria-hidden="true">
       <div className={`pc-lamina ${vertical ? 'pc-lamina--alta' : ''}`}>
-        <img className="pc-fondo" src={vertical ? fondoAlto : fondoAncho} alt="" />
+        <img className="pc-fondo" src={dibujo(`campamento-${forma}-lejos`)} alt="" />
+        <img className="pc-fondo pc-capa" src={dibujo(`campamento-${forma}-medio`)} alt="" />
+        {victorias > 0 && <Pieza nombre="ojos" forma={forma} anchoOjos={mapa.ancho_ojos} pos={mapa.ojos} tamano={mapa.tamano} />}
+        <img className="pc-fondo pc-capa" src={dibujo(`campamento-${forma}-cerca`)} alt="" />
+        {RECUERDOS.filter(([, n]) => nivelMaximo >= n).map(([n]) => mapa.recuerdos[n].map((q) => <Pieza key={n} nombre={n} pos={q} tamano={mapa.tamano} />))}
+        {victorias > 0 && mapa.recuerdos.estandarte.map((q) => <Pieza key={q[0]} nombre="estandarte" pos={q} tamano={mapa.tamano} />)}
         {braseros.map((b) => (
-          <div key={b.x} className="pc-brasero" style={{ left: `${b.x * 100}%`, top: `${b.y * 100}%` }}>
-            <IconoPixel nombre="brasero" px={6} />
-          </div>
+          <div
+            key={b.x}
+            className="pc-brasero"
+            style={{ left: `${b.x * 100}%`, top: `${b.y * 100}%`, '--fuego': `url(${dibujo('brasero')})`, width: `${3200 / mapa.tamano[0]}%` }}
+          />
         ))}
         <Ascuas fase={fase} rafaga={rafaga} reducirMovimiento={reducirMovimiento} braseros={braseros} />
       </div>

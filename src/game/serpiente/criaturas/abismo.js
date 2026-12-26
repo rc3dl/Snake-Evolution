@@ -25,7 +25,7 @@ export default {
   msCuadro: 180,
   parpado: 'A',
   rampas: {
-    a: ['#1d1a3c', '#2b2756', '#3e3a78', '#5a56a0', '#8783cc'],
+    a: ['#262260', '#3c368a', '#5c55b8', '#8882e0', '#bdb8ff'],
     b: ['#7a4a14', '#b87a22', '#efb440', '#ffdb78', '#fff4c4'],
   },
   planos: { E: '#ffe9a0', F: '#ffffff', G: '#ffc857' },

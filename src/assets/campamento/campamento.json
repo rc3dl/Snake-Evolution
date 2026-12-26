@@ -1,0 +1,134 @@
+{
+ "nota": "Posiciones en píxeles del dibujo; esquina superior izquierda. Braseros: centro del pie.",
+ "brasero": {
+  "ancho": 32,
+  "alto": 48,
+  "fotogramas": 6,
+  "ms": 110,
+  "ancla": [
+   16,
+   46
+  ]
+ },
+ "aparece_al": {
+  "enredadera": "alcanzar el nivel 3",
+  "setas": "alcanzar el nivel 6",
+  "fuente": "alcanzar el nivel 8",
+  "craneo": "alcanzar el nivel 10",
+  "estandarte y ojos": "ganar una partida"
+ },
+ "alto": {
+  "tamano": [
+   200,
+   400
+  ],
+  "ojos": [
+   64,
+   157
+  ],
+  "ancho_ojos": 72,
+  "braseros": [
+   [
+    28,
+    250
+   ],
+   [
+    172,
+    250
+   ]
+  ],
+  "recuerdos": {
+   "enredadera": [
+    [
+     0,
+     88
+    ]
+   ],
+   "setas": [
+    [
+     42,
+     206
+    ]
+   ],
+   "fuente": [
+    [
+     134,
+     199
+    ]
+   ],
+   "craneo": [
+    [
+     166,
+     97
+    ]
+   ],
+   "estandarte": [
+    [
+     34,
+     146
+    ],
+    [
+     146,
+     146
+    ]
+   ]
+  }
+ },
+ "ancho": {
+  "tamano": [
+   480,
+   270
+  ],
+  "ojos": [
+   282,
+   29
+  ],
+  "ancho_ojos": 173,
+  "braseros": [
+   [
+    232,
+    234
+   ],
+   [
+    466,
+    234
+   ]
+  ],
+  "recuerdos": {
+   "enredadera": [
+    [
+     8,
+     58
+    ]
+   ],
+   "setas": [
+    [
+     196,
+     200
+    ]
+   ],
+   "fuente": [
+    [
+     22,
+     192
+    ]
+   ],
+   "craneo": [
+    [
+     205,
+     94
+    ]
+   ],
+   "estandarte": [
+    [
+     236,
+     92
+    ],
+    [
+     450,
+     92
+    ]
+   ]
+  }
+ }
+}

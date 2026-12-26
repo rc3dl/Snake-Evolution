@@ -8,6 +8,16 @@ import { mantenerPantalla, useBotonAtras, useConsulta, useEsTactil, vibrar } fro
 import { crearVibrador } from '@/lib/vibraciones';
 import { ponerAmbiente, ponerPeligro, ponerRacha, presentarSonido } from '@/audio/sonido';
 
+const MARCOS = import.meta.glob('@/assets/marcos/*.png', { eager: true, import: 'default' });
+/** Marco del tablero y muro de alrededor, los del bioma. El refugio usa el marco común. */
+function marcoDe(bioma) {
+  const url = (pieza) => MARCOS[`/src/assets/marcos/${pieza}-${bioma}.png`];
+  return {
+    ...(url('marco') && { '--marco': `url(${url('marco')})` }),
+    ...(url('muro') && { '--muro-dibujo': `url(${url('muro')})` }),
+  };
+}
+
 // Clave donde se recuerda que el jugador ya vio la guía de gestos.
 const CLAVE_GUIA = 'snake_evolution_guia_gestos_v1';
 
@@ -272,6 +282,7 @@ export default function GameScreen({ runOptions, onFinish, onCheckpoint }) {
   return (
     <div
       className="play-shell"
+      style={marcoDe(snap?.bioma)}
       data-tactil={tactil ? 'true' : 'false'}
       data-compacto={compacto ? 'true' : 'false'}
       onPointerDown={alBajar}
