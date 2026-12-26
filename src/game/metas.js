@@ -21,7 +21,7 @@ export function premioHito(hito) {
 }
 
 /** La criatura que falta y está más cerca, con lo que queda; o null si las tiene todas. */
-export function criaturaCercana(save) {
+export function criaturaCercana(save, yaVistos = []) {
   return Object.entries(ASPECTOS)
     .filter(([id, a]) => !tieneAspecto(save, id) && (a.precio || a.hito || a.requisito))
     .map(([id, a]) => {
@@ -31,6 +31,8 @@ export function criaturaCercana(save) {
         : a.precio ? [Math.min(a.precio, Math.floor(save.coins)), a.precio, save.coins >= a.precio ? 'Ya puedes comprarla' : 'Se compra con monedas'] : [Math.min(10, save.maxLevel), 10, a.requisito];
       return { id, hay, meta, como, monedas: Boolean(a.precio) };
     })
+    // Si el hito que la abre ya está en la lista, no se repite la misma barra.
+    .filter((c) => !yaVistos.includes(ASPECTOS[c.id].hito))
     // Una brasa no se propone antes de la primera victoria: aún no se puede encender.
     .filter((c) => ASPECTOS[c.id].hito !== 'brasa1' || save.estadisticas?.victorias > 0)
     .sort((a, b) => b.hay / b.meta - a.hay / a.meta)[0] || null;

@@ -128,14 +128,14 @@ export default function Home() {
     if (opciones) abrirPartida(opciones);
   };
 
-  const terminarPartida = (res) => {
+  // Al acabar se anota en el acto; los resultados se enseñan tras la animación.
+  const anotarFinal = (res) => {
     const registrar = res.reto ? registrarReto : registrarResultado;
     const { guardado: nuevo, ganancia } = registrar(guardadoRef.current, res);
     const previo = guardadoRef.current;
     const antes = previo.adaptacion.paso;
     confirmar(nuevo);
     setResultado({ ...res, previo, gain: ganancia, cambioDificultad: res.reto ? 0 : nuevo.adaptacion.paso - antes });
-    setPantalla('resultados');
   };
 
   const repetir = () => {
@@ -200,7 +200,7 @@ export default function Home() {
           <GameScreen
             key={opcionesPartida.clave}
             runOptions={opcionesPartida}
-            onFinish={terminarPartida}
+            onFinal={anotarFinal} onFinish={() => setPantalla('resultados')}
             onCheckpoint={(avance) => !opcionesPartida.reto && aplicar(anotarAvance, avance)}
           />
         )}

@@ -27,8 +27,8 @@ function Jefe({ snap }) {
   );
 }
 
-function Lugar({ snap }) {
-  if (snap.jefe) return <h2 className="hud-lugar">{snap.jefe.nombre} <span>El topo de las ruinas</span></h2>;
+function Lugar({ snap, breve = false }) {
+  if (snap.jefe) return <h2 className="hud-lugar">{snap.jefe.nombre} {!breve && <span>El topo de las ruinas</span>}</h2>;
   return (
     <h2 className="hud-lugar">
       Nivel {snap.level} <span>{BIOMAS[snap.bioma].nombre}</span>
@@ -45,9 +45,20 @@ function Monedas({ snap }) {
   );
 }
 
-// Lo que protege a la serpiente ahora mismo.
-function Defensas({ snap }) {
+// Lo que protege a la serpiente ahora mismo. En el teléfono, solo dibujo y número:
+// con palabras la fila se partía en dos y el tablero saltaba.
+function Defensas({ snap, breve = false }) {
   if (!snap.shieldUses && !snap.invuln) return null;
+  if (breve) {
+    const intocable = snap.invuln > 0;
+    const cuantos = intocable ? snap.invuln : snap.shieldUses;
+    return (
+      <span className={`hud-defensas ${intocable ? 'hud-defensas--intocable' : ''}`} role="img" aria-label={intocable ? `Intocable, ${cuantos} pasos` : `Escudos: ${cuantos}`}>
+        <IconoPixel nombre="carta-escudo" px={1} />
+        <span className="num">{cuantos}</span>
+      </span>
+    );
+  }
   return (
     <p className="hud-defensas">
       <IconoPixel nombre="carta-escudo" px={1} />
@@ -98,7 +109,7 @@ function Linaje({ snap }) {
 // Marcas que se llenan: la próxima carta se ve venir sin leer. Ante un jefe no hay.
 function MarcasCarta({ snap }) {
   const { offerCounter: hechas, applesForOffer: total } = snap;
-  if (snap.jefe) return <span className="hud-cuerpo-cuenta">Cuerpo <span className="num">{snap.length}</span></span>;
+  if (snap.jefe) return <span className="hud-cuerpo-cuenta">Tu cuerpo mide <span className="num">{snap.length}</span></span>;
   return (
     <span className="hud-marcas" role="img" aria-label={`Próxima carta en ${Math.max(0, total - hechas)} manzanas`}>
       <IconoPixel nombre="descanso-carta" px={1} />
@@ -187,8 +198,8 @@ export function HudArriba({ snap, aspecto }) {
   return (
     <div className="hud-arriba">
       <div className="hud-fila">
-        <Lugar snap={snap} />
-        <Defensas snap={snap} />
+        <Lugar snap={snap} breve />
+        <Defensas snap={snap} breve />
         <Monedas snap={snap} />
       </div>
       {snap.jefe && <Jefe snap={snap} />}
@@ -210,7 +221,7 @@ export function HudAbajo({ snap, tactil, alActivar }) {
   return (
     <div className="hud-abajo">
       <div className="hud-fila hud-fila--combo">
-        <Combo snap={snap} />
+        {!snap.jefe && <Combo snap={snap} />}
         <MarcasCarta snap={snap} />
       </div>
       <p className="hud-aviso" role="status">{aviso}</p>

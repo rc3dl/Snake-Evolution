@@ -63,7 +63,10 @@
 .play-shell[data-compacto='true'] { gap: 8px; }
 .hud-arriba, .hud-abajo { grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .hud-arriba .hud-lugar { white-space: nowrap; }
-.hud-arriba .hud-defensas { font-size: 1.1rem; }
+.hud-arriba .hud-fila { min-height: 32px; }
+.hud-arriba .hud-defensas { gap: 5px; margin-left: auto; font: 1.6rem/1 var(--letra-titulo); white-space: nowrap; }
+.hud-defensas--intocable { padding: 1px 5px; color: var(--noche); background: var(--hielo); }
+.hud-abajo .hud-fila--combo { min-height: 34px; }
 .hud-arriba .hud-cuerpo { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 26px; }
 .hud-cuerpo-cuenta { font: 1.6rem/1 var(--letra-titulo); }
 .hud-cuerpo--abierta .hud-cuerpo-cuenta { color: var(--trampilla); }

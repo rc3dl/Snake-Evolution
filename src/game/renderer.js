@@ -336,7 +336,7 @@ function hardText(ctx, text, x, y, color) {
 
 function drawRestLabels(ctx, engine, cell) {
   const L = engine.levelState;
-  if (!L.rest) return;
+  if (!L.rest || engine.visuales.cortina) return; // se escriben cuando ya se ve la sala
   const coins = engine.run.coins;
 
   L.items.forEach((it) => {

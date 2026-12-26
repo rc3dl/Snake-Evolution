@@ -40,7 +40,7 @@ const KEY_DIRS = {
 const PAUSABLE = ['playing', 'countdown', 'choosing', 'rest', 'transition'];
 
 export default class SnakeEngine {
-  constructor({ canvas, options, save, onSnapshot, onOffer, onEnd, onCheckpoint, onEvento }) {
+  constructor({ canvas, options, save, onSnapshot, onOffer, onFinal, onEnd, onCheckpoint, onEvento }) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.options = { amulet: null, consumible: null, challenge: false, ...options };
@@ -55,6 +55,7 @@ export default class SnakeEngine {
     this.onEnd = onEnd || (() => {});
     // Aviso de «guarda esto»: tras cada nivel y cada compra en el descanso.
     this.onCheckpoint = onCheckpoint || (() => {});
+    this.onFinal = onFinal || (() => {}); // el resultado, antes de su animación
     // Avisos para imagen, sonido y vibración: (id, datos). El motor decide y ellos
     // presentan; nada de lo que hagan vuelve aquí. Lista: docs/evolucion/EVENTOS.md.
     this.onEvento = onEvento || (() => {});
@@ -400,6 +401,10 @@ export default class SnakeEngine {
     const raw = e.key;
     const key = raw.length === 1 ? raw.toLowerCase() : raw;
 
+    // Con un menú delante, las teclas son suyas: Espacio pulsa el botón enfocado.
+    const enMenu = this.state === 'paused' || this.state === 'choosing';
+    if (enMenu && raw !== 'Escape' && key !== 'p') return;
+
     if (KEY_DIRS[key]) {
       e.preventDefault();
       if (this.state === 'rest') this.restMove(KEY_DIRS[key]);
@@ -630,7 +635,8 @@ export default class SnakeEngine {
     if (h.covered >= Hazard.axis(L)) return false;
 
     const nextIndex = h.covered;
-    const hitsSnake = L.snake.some((s) => Hazard.index(L, s.x, s.y) === nextIndex);
+    const alcanzado = L.snake.find((s) => Hazard.index(L, s.x, s.y) === nextIndex); // el más cercano a la cabeza
+    const hitsSnake = Boolean(alcanzado);
 
     // Juego justo: el frente no arrastra al jugador mientras elige carta,
     // pero tampoco se detiene; simplemente espera y reinicia su intervalo.
@@ -652,7 +658,7 @@ export default class SnakeEngine {
     L.radar = this.computeRadar();
 
     if (hitsSnake) {
-      this.run.lastCollision = { nx: L.snake[0].x, ny: L.snake[0].y, kind: 'derrumbe' };
+      this.run.lastCollision = { nx: alcanzado.x, ny: alcanzado.y, kind: 'derrumbe' };
       this.finish(false, 'hazard', 'derrumbe');
       return false;
     }
@@ -728,8 +734,7 @@ export default class SnakeEngine {
 
     const appleIndex = L.apples.findIndex((a) => a.x === nx && a.y === ny);
     const apple = appleIndex >= 0 ? L.apples[appleIndex] : null;
-    let growth = apple ? this.growthFor(apple.type) : 0;
-    if (apple && !L.comidas && !L.jefe) growth += this.linaje('dorado');
+    const growth = apple ? this.crecimiento(apple) : 0;
 
     // colisión con el propio cuerpo (la cola que se libera este tick es válida)
     const limit = apple ? L.snake.length : L.snake.length - 1;
@@ -893,6 +898,12 @@ export default class SnakeEngine {
     return true;
   }
 
+  // Lo que alarga una manzana, con lo que añade el linaje dorado a la primera del nivel.
+  crecimiento(apple) {
+    const L = this.levelState;
+    return this.growthFor(apple.type) + (!L.comidas && !L.jefe ? this.linaje('dorado') : 0);
+  }
+
   // Salto: cruza dos casillas por encima de un obstáculo.
   jump(dist) {
     const L = this.levelState;
@@ -908,7 +919,7 @@ export default class SnakeEngine {
     this.avisar('habilidad', { id: 'salto', nivel: this.cardLvl('salto'), x: head.x, y: head.y });
     const ai = L.apples.findIndex((a) => a.x === dest.x && a.y === dest.y);
     const apple = ai >= 0 ? L.apples[ai] : null;
-    this.advanceSnake(dest.x, dest.y, apple ? this.growthFor(apple.type) : 0);
+    this.advanceSnake(dest.x, dest.y, apple ? this.crecimiento(apple) : 0);
 
     if (apple) {
       L.apples.splice(ai, 1);
@@ -1504,6 +1515,8 @@ export default class SnakeEngine {
     };
 
     this.debugDeath(won, reason, kind);
+    // Se anota ya: cerrar la app durante la celebración no pierde la victoria.
+    this.onFinal(this.endPayload);
     if (reason === 'quit') {
       this.finishNow();
       return;
@@ -1514,8 +1527,6 @@ export default class SnakeEngine {
     const L = this.levelState;
     const donde = won || !crash ? L.snake[0] : { x: crash.nx, y: crash.ny };
     const { x, y } = donde;
-    // Lo ganado se guarda ya: cerrar la app durante la celebración no lo pierde.
-    if (won) this.checkpoint();
     if (won) this.avisar('victoria', { x, y, nivel: L.n });
     else this.avisar('muerte', { x, y, causa: this.endPayload.choque });
     const tiempos = won ? CONFIG.victory : CONFIG.death;
@@ -1637,6 +1648,7 @@ export default class SnakeEngine {
     const { x, y } = this.levelState.snake[0];
     this.avisar('carta-elegida', { x, y, id, familia, rareza, nivel: this.cardLvl(id) + 1 });
     this.applyCard(id); // después: puede despertar un linaje
+    if (!this.levelState.exitUnlocked) this.checkExitUnlock(); // una carta de valor puede bastar
     this.offer = null;
     this.notify(`Carta obtenida: ${CARD_DEFS[id] ? CARD_DEFS[id].name : id}`);
     this.acc = 0;
@@ -1854,7 +1866,6 @@ export default class SnakeEngine {
     this.lastTickAt = this.time;
     this.state = 'rest';
     this.avisar('nivel-inicio', { nivel: prev.n, zona: prev.zone, ...start });
-    this.notify('Sala de descanso: pisa un objeto para comprarlo');
     this.emit();
   }
 

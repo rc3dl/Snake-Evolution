@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { esTactil } from '@/lib/movil';
 import IconoPixel from '@/components/ui/IconoPixel';
 import { formatNumber } from '@/game/format';
+import { usePuertaToques } from '@/lib/toques';
 import { CARD_DEFS } from '@/game/cards';
 import { RETO_POR_ID } from '@/game/retos';
 import { BRASAS } from '@/game/brasas';
@@ -69,6 +70,7 @@ function porPoco(result) {
 // desglose, las cartas y la semilla quedan plegados para quien los busque.
 export default function Results({ result, save, onBuyNode, onClaim, onRetry, onReplaySeed, onMenu, onTree }) {
   const retryRef = useRef(null);
+  const puerta = usePuertaToques(400);
   // Los avances se fijan al llegar: cobrar uno no cambia la lista bajo el dedo.
   const [avances] = useState(() => (result?.previo && !result.reto ? avancesHitos(result.previo, save) : []));
 
@@ -90,7 +92,7 @@ export default function Results({ result, save, onBuyNode, onClaim, onRetry, onR
   const record = !reto && result.maxLevel > (result.previo?.maxLevel ?? Infinity);
   const nuevaBrasa = save.brasas.superada > (result.previo?.brasas?.superada ?? Infinity) && save.brasas.superada < BRASAS.length;
 
-  const criatura = reto ? null : criaturaCercana(save);
+  const criatura = reto ? null : criaturaCercana(save, metas.map((m) => m.id));
   const tramo = !reto && result.previo ? tramoNuevo(result.previo, save) : null;
 
   const titulo = won ? (reto ? 'Reto superado' : 'Victoria') : 'Fin de la partida';
@@ -113,7 +115,7 @@ export default function Results({ result, save, onBuyNode, onClaim, onRetry, onR
   const cerca = porPoco(result);
 
   return (
-    <main className="informe animate-pop">
+    <main className="informe animate-pop" {...puerta}>
       <section className="pergamino informe-hoja">
         {tramo && (
           <div className="informe-tramo">

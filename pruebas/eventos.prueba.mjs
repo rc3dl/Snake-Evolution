@@ -64,7 +64,7 @@ test('la victoria guarda antes de celebrar y se puede saltar, pero no sin querer
   const orden = [];
   const { motor, registro, jugar, avanzar } = crearPartida(Motor, {
     save: guardado.guardadoPorDefecto(),
-    onCheckpoint: () => orden.push('guardar'),
+    onFinal: (r) => orden.push(r.won ? 'guardar' : 'mal'),
     onEvento: (id) => orden.push(id),
   });
   jugar();

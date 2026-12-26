@@ -3,6 +3,7 @@ import SnakeEngine from '@/game/engine';
 import { HudAbajo, HudArriba, HudDerecho, HudIzquierdo } from '@/components/game/Hud';
 import GuiaGestos from '@/components/game/GuiaGestos';
 import CardChoice from '@/components/game/CardChoice';
+import Pausa from '@/components/game/Pausa';
 import VistaTramo from '@/components/ui/VistaTramo';
 import { tramoDe } from '@/game/tramos';
 import { PAUSA_MS, ReconocedorGestos } from '@/lib/gestos';
@@ -41,12 +42,14 @@ function guiaYaVista() {
 //    de gestos (ver lib/gestos.js): deslizar gira, tocar usa la primera
 //    habilidad, tocar con dos dedos la segunda y mantener pulsado pausa.
 //    El botón Atrás de Android y salir de la app también pausan.
-export default function GameScreen({ runOptions, onFinish, onCheckpoint }) {
+export default function GameScreen({ runOptions, onFinal, onFinish, onCheckpoint }) {
   const canvasRef = useRef(null);
   const boardRef = useRef(null);
   const engineRef = useRef(null);
   const finishRef = useRef(onFinish);
   finishRef.current = onFinish;
+  const finalRef = useRef(onFinal);
+  finalRef.current = onFinal;
   const avanceRef = useRef(onCheckpoint);
   avanceRef.current = onCheckpoint;
 
@@ -88,6 +91,7 @@ export default function GameScreen({ runOptions, onFinish, onCheckpoint }) {
       save: runOptions.save,
       onSnapshot: setSnap,
       onOffer: (cards, meta) => setOffer({ cards, meta }),
+      onFinal: (res) => finalRef.current?.(res),
       onEnd: (res) => finishRef.current(res),
       onCheckpoint: (avance) => avanceRef.current?.(avance),
       onEvento: (id, datos) => {
@@ -270,10 +274,13 @@ export default function GameScreen({ runOptions, onFinish, onCheckpoint }) {
 
   const countdown = snap?.countdown || 0;
   const showCount = snap?.state === 'countdown' && countdown > 0;
+  const enMarcha = engineRef.current?.levelState?.tick > 0; // cuenta corta tras una carta o una pausa
 
   useEffect(() => {
     if (prevCount.current > 0 && countdown === 0) {
       prevCount.current = 0;
+      // Solo al empezar el nivel: tras una carta la serpiente ya va en marcha.
+      if (engineRef.current?.levelState.tick > 0) return undefined;
       setYa(true);
       const id = setTimeout(() => setYa(false), 300);
       return () => clearTimeout(id);
@@ -290,10 +297,6 @@ export default function GameScreen({ runOptions, onFinish, onCheckpoint }) {
   }, [mostrarGuia, snap?.state]);
 
   const paused = snap?.state === 'paused';
-  const continuarRef = useRef(null);
-  useEffect(() => {
-    if (paused) continuarRef.current?.focus({ preventScroll: true });
-  }, [paused]);
   const activar = (ranura) => engineRef.current?.activate(ranura);
 
   return (
@@ -316,11 +319,11 @@ export default function GameScreen({ runOptions, onFinish, onCheckpoint }) {
           <canvas ref={canvasRef} />
 
           {(showCount || ya) && (
-            <div className="count-overlay">
+            <div className={`count-overlay ${enMarcha ? 'count-overlay--breve' : ''}`}>
               <span
                 key={showCount ? countdown : 'ya'}
                 className={`count-num ${ya ? 'count-num-ya' : ''}`}
-                style={{ fontSize: showCount ? boardSize * 0.3 : boardSize * 0.22 }}
+                style={{ fontSize: boardSize * (enMarcha ? 0.14 : showCount ? 0.3 : 0.22) }}
               >
                 {showCount ? countdown : '¡YA!'}
               </span>
@@ -348,22 +351,13 @@ export default function GameScreen({ runOptions, onFinish, onCheckpoint }) {
       )}
 
       {paused && (
-        <div className="overlay">
-          <div className="losa pausa animate-pop" role="dialog" aria-label="Pausa">
-            <h2 className="titulo">Pausa</h2>
-            <p>Todo está detenido, también el derrumbe.</p>
-            {snap.seed && <p className="texto-tenue">Semilla <span className="semilla">{snap.seed}</span></p>}
-            {tactil && <GuiaGestos compacta />}
-            <div className="pausa-botones">
-              <button ref={continuarRef} type="button" className="btn-primary" onClick={() => engineRef.current?.resume()}>
-                Continuar
-              </button>
-              <button type="button" className="btn-ghost" onClick={() => engineRef.current?.quit()}>
-                Abandonar partida
-              </button>
-            </div>
-          </div>
-        </div>
+        <Pausa
+          snap={snap}
+          tactil={tactil}
+          reto={Boolean(runOptions.reto)}
+          alContinuar={() => engineRef.current?.resume()}
+          alAbandonar={() => engineRef.current?.quit()}
+        />
       )}
     </div>
   );

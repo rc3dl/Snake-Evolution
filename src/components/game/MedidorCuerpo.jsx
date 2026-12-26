@@ -5,10 +5,10 @@ const C = 8; // unidades por casilla
 
 // El tamaño que pide el nivel, dibujado como la propia serpiente: cada casilla
 // es un segmento y al final espera la trampilla. En el margen baja en zigzag;
-// en el teléfono (`enLinea`) es una sola tira.
+// en el teléfono (`enLinea`) es una tira, o dos cuando el nivel pide mucho cuerpo.
 function MedidorCuerpo({ largo, meta, abierta, aspecto, enLinea = false, columnas = 10 }) {
   const casillas = Math.max(1, meta);
-  const cols = enLinea ? casillas + 1 : columnas;
+  const cols = enLinea ? Math.ceil((casillas + 1) / (casillas > 34 ? 2 : 1)) : columnas;
   const filas = Math.ceil((casillas + 1) / cols);
   const llenas = Math.min(largo, casillas);
   const color = coloresDe(aspecto);
