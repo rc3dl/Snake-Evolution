@@ -239,6 +239,5 @@ export const RELICS = {
   brujula: { id: 'brujula', name: 'Brújula rota', offerBonus: 1, desc: 'Una carta más para elegir en cada oferta' },
 };
 
-export const ZONE_LABEL = { meadow: 'Pradera', cave: 'Cuevas' };
 
 export const HAZARD_LABEL = { meadow: 'Derrumbe', cave: 'Lava' };

@@ -1,0 +1,55 @@
+{
+ "ancho": 16,
+ "alto": 16,
+ "ancla": [
+  0,
+  0
+ ],
+ "animaciones": {
+  "manzana": {
+   "y": 0,
+   "fotogramas": 1,
+   "ms": 0
+  },
+  "manzana_dorada": {
+   "y": 16,
+   "fotogramas": 6,
+   "ms": 110
+  },
+  "cristal": {
+   "y": 32,
+   "fotogramas": 6,
+   "ms": 110
+  },
+  "trampilla_cerrada": {
+   "y": 48,
+   "fotogramas": 1,
+   "ms": 0
+  },
+  "trampilla_abriendo": {
+   "y": 64,
+   "fotogramas": 5,
+   "ms": 70
+  },
+  "trampilla_abierta": {
+   "y": 80,
+   "fotogramas": 6,
+   "ms": 100
+  },
+  "caja": {
+   "y": 96,
+   "fotogramas": 1,
+   "ms": 0
+  },
+  "caja_aviso": {
+   "y": 112,
+   "fotogramas": 4,
+   "ms": 120
+  },
+  "rodillo": {
+   "y": 128,
+   "fotogramas": 4,
+   "ms": 90
+  }
+ }
+}

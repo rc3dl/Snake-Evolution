@@ -45,7 +45,7 @@ export default [
     languageOptions: {
       ecmaVersion: 2024,
       sourceType: "module",
-      globals: { ...globals.node, window: "readonly", localStorage: "readonly" },
+      globals: { ...globals.node, window: "readonly", localStorage: "readonly", document: "readonly", requestAnimationFrame: "readonly" },
     },
     plugins: { "unused-imports": pluginUnusedImports },
     rules: { ...pluginJs.configs.recommended.rules, ...sinUso },

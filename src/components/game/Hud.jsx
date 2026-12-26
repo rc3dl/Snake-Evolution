@@ -4,7 +4,7 @@ import MedidorCuerpo from '@/components/game/MedidorCuerpo';
 import Derrumbe from '@/components/game/Derrumbe';
 import Habilidades from '@/components/game/Habilidades';
 import { formatDecimal, formatNumber } from '@/game/format';
-import { ZONE_LABEL } from '@/game/config';
+import { BIOMAS } from '@/game/biomas';
 
 // Datos de la partida. Van escritos sobre el muro, sin cajas: el tablero es lo
 // único enmarcado. En el ordenador se reparten a los lados (HudIzquierdo y
@@ -15,7 +15,7 @@ const ROMANOS = ['I', 'II', 'III'];
 function Lugar({ snap }) {
   return (
     <h2 className="hud-lugar">
-      Nivel {snap.level} <span>{ZONE_LABEL[snap.zone]}</span>
+      Nivel {snap.level} <span>{BIOMAS[snap.bioma].nombre}</span>
     </h2>
   );
 }

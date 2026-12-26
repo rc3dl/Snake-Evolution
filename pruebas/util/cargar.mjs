@@ -21,6 +21,7 @@ export async function cargar(contenido) {
     outfile: salida,
     alias: { '@': path.join(raiz, 'src') },
     define: { 'import.meta.env': '{}' },
+    loader: { '.png': 'dataurl' },
     logLevel: 'error',
   });
   return import(pathToFileURL(salida));

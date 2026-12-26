@@ -3,6 +3,7 @@
 // Movimiento por ticks, colisiones, valor, economía y cartas.
 // ============================================================
 
+import { biomaDe } from './biomas';
 import { CONFIG, HAZARD_LABEL, RELICS } from './config';
 import { buildLevel } from './maps';
 import { crearAzar, nuevaSemilla } from './azar';
@@ -250,6 +251,7 @@ export default class SnakeEngine {
     this.acc = 0;
     this.lastTickAt = this.time;
     this.levelState.radar = this.computeRadar();
+    this.resize(); // la arena tiene menos casillas
     this.startCountdown();
     this.emit();
   }
@@ -271,8 +273,12 @@ export default class SnakeEngine {
     const rect = this.canvas.getBoundingClientRect();
     const cssSize = Math.max(160, Math.floor(rect.width || 400));
     this.isMobile = window.matchMedia?.('(max-width: 760px), (pointer: coarse)').matches || false;
-    const dpr = Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.5 : 2);
-    const pixelSize = Math.floor(cssSize * dpr);
+    // El lienzo mide un múltiplo entero del búfer (16 px por casilla), así todos los
+    // píxeles del arte son iguales. El navegador lo ajusta al hueco, ya suavizado.
+    const arte = (this.levelState?.cols || 20) * 16;
+    const real = cssSize * (window.devicePixelRatio || 1);
+    const pixelSize = arte * Math.max(1, Math.min(this.isMobile ? 3 : 4, Math.ceil(real / arte - 0.15)));
+    const dpr = pixelSize / cssSize;
     const cambia = this.canvas.width !== pixelSize || this.canvas.height !== pixelSize;
     if (cambia) {
       this.canvas.width = pixelSize;
@@ -1737,6 +1743,7 @@ export default class SnakeEngine {
       seed: this.seed,
       level: L.n,
       zone: L.zone,
+      bioma: biomaDe(L.n, L.rest),
       tps: this.tps(),
       length: L.snake.length,
       value: V,
