@@ -3,6 +3,7 @@ import IconoPixel from '@/components/ui/IconoPixel';
 import { LINAJES } from '@/game/linajes';
 import { TRAMOS } from '@/game/tramos';
 import { MONEDAS_POR_BRASA } from '@/game/brasas';
+import { HONDON } from '@/game/encuentros/hondon';
 
 // Los nombres y números que pueden cambiar se leen de los datos del juego: así
 // esta página no se queda atrás.
@@ -46,14 +47,13 @@ const BLOCKS = [
     text: 'Cada carta que eliges suma un punto a su familia; una maldita suma uno a todas. La primera familia que llega a su marca despierta un linaje, y solo puedes tener uno por partida:',
     lista: Object.entries(LINAJES).map(([familia, l]) => ({ icono: `linaje-${l.id}`, nombre: l.nombre, texto: `${l.rangos[0]} puntos de ${familia}. ${l.desc[0]}.` })),
   },
-  // Topillos y Hondón: textos por revisar con el cambio de jefes.
   {
     title: 'Topillos',
-    text: 'En los niveles 4 y 5 puede asomar un topillo. No hace daño y puedes ignorarlo. Si lo encierras con tu cuerpo, suelta una manzana dorada. Los muros también ayudan a cerrarle el paso.',
+    text: 'En los niveles 4 y 5 puede asomar un topillo. No hace daño y puedes ignorarlo. Cuando se queda quieto, unos huecos verdes marcan dónde falta cuerpo: tápalos todos y suelta una manzana dorada. Es el mismo truco que pide Hondón.',
   },
   {
     title: 'Hondón',
-    text: 'El topo gigante guarda el paso entre el nivel 5 y el 6. Avisa antes de embestir: apártate y deja que choque. Mientras está mareado, ciérrale el paso con el cuerpo y el muro hasta que no pueda salir. Tres veces y la trampilla se abre. Su golpe te quita segmentos.',
+    text: `El topo gigante guarda el paso entre el nivel 5 y el 6. Avisa antes de embestir: apártate y deja que choque. Mientras está mareado, da la vuelta a su alrededor y tapa con el cuerpo los huecos verdes; los muros y los bordes ya cuentan como cerrados. Con pocos huecos, una flecha dice por dónde se escaparía. Tres veces y la trampilla se abre. Aquí su golpe, y también chocar con tu cuerpo o con un muro, cuesta ${HONDON.golpe} segmentos; con menos de ${HONDON.golpe + HONDON.minimo}, acaba la partida.`,
   },
   {
     title: 'Lugares',

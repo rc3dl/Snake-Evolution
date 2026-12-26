@@ -98,3 +98,18 @@ test('rodearlo suelta una manzana dorada una sola vez; pisarlo solo lo espanta',
   assert.equal(pisado.motor.run.shieldUses, shieldUses);
   assert.equal(pisado.motor.state, 'playing');
 });
+
+test('dicen qué hacer con ellos, una vez por nivel y solo a quien no ha vencido a Hondón', () => {
+  const avisos = (guardado) => {
+    const dichos = [];
+    const { motor } = crearPartida(Motor, { save: guardado, opciones: { semilla: 'TOPO' } });
+    motor.notify = (t) => dichos.push(t);
+    motor.loadLevel(4);
+    const L = motor.levelState;
+    while (L.snake.length < 12) L.snake.push({ ...L.snake.at(-1) });
+    for (let i = 0; i < 400; i += 1) pasoTopillo(motor);
+    return dichos.filter((t) => t.startsWith('Está dormido'));
+  };
+  assert.equal(avisos(save).length, 1);
+  assert.equal(avisos({ ...save, jefes: { hondon: { veces: 1 } } }).length, 0);
+});

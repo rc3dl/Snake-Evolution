@@ -882,6 +882,7 @@ export default class SnakeEngine {
       Shield.absorb(this, g.nx, g.ny);
       return;
     }
+    if (L.jefe && Encuentro.tropezar(this)) return;
     this.finish(false, 'wall', g.kind);
   }
 

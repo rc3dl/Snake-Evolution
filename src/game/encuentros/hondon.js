@@ -14,7 +14,7 @@
 
 export const HONDON = {
   vidas: 3,
-  largoInicial: 12, // segmentos con los que empieza la serpiente
+  largoInicial: 16, // la vuelta completa en campo abierto pide 15: la primera ocasión siempre alcanza
   golpe: 5, // segmentos que cuesta un golpe
   minimo: 3, // si quedarían menos, el golpe es mortal
   manzanas: 2, // en el tablero mientras el cuerpo no llegue al tope
@@ -39,6 +39,7 @@ export const HONDON = {
   paso: 2, // casillas por tick al embestir
   carrera: 4, // casillas libres que necesita por delante para embestir
   arrastre: 2, // un paso cada N ticks al escuchar, para alinearse
+  leccion: 22, // mareo de más hasta que se le rodea por primera vez
   cansancio: { suma: 4, tope: 16 }, // aturdido más largo tras cada ocasión perdida
   // Qué cambia en cada fase: qué lo detiene, no lo deprisa que va.
   fases: {
@@ -296,7 +297,7 @@ function chocar(m, j, contra, eventos) {
       return;
     }
   }
-  pasar(j, 'aturdido', j.aturdido + j.cansancio);
+  pasar(j, 'aturdido', j.aturdido + j.cansancio + (j.medidas.cercos ? 0 : HONDON.leccion));
   eventos.push({ tipo: 'expuesto', ticks: j.dura });
 }
 

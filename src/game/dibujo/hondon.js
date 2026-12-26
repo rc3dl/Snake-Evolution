@@ -1,8 +1,9 @@
 // Dibujo de Hondón y de sus crías. Elige clip y fotograma a partir de los pasos del encuentro
 // (nunca al revés) y pinta en el suelo exactamente las casillas que hacen daño.
 
-import { huecoTopillo, zona } from '../encuentros/encuentro';
+import { guia, zona } from '../encuentros/encuentro';
 import { casillas } from '../encuentros/hondon';
+import * as cerco from './cerco';
 import { T } from './lienzo';
 import meta from '@/assets/jefes/hondon.json';
 import suelo from '@/assets/jefes/suelo.json';
@@ -21,7 +22,8 @@ import topilloArriba from '@/assets/jefes/topillo-arriba.png';
 import tierraUrl from '@/assets/jefes/suelo-topillo.png';
 
 const LADO = 64;
-const PUNTOS = 12;
+const MS_FUGA = 1100;
+const FANTASMA = '#7be08c'; // fijo: con un aspecto rojo se confundiría con el carril
 const MS_LIBRE = 75;
 const nombreDe = (d) => (d.x > 0 ? 'derecha' : d.x < 0 ? 'izquierda' : d.y > 0 ? 'abajo' : 'arriba');
 
@@ -87,7 +89,7 @@ export function dibujarSuelo(b, L, tiempo, quieto) {
     const f = Math.min(2, Math.floor((j.t / j.dura) * 3));
     casillas(j.x, j.y).forEach((c) => pieza(c, f * T, suelo.salida_tierra.y));
   }
-  if (j.estado === 'aturdido' || j.estado === 'apretado') {
+  if (j.estado === 'apretado') { // mientras está mareado enseña `dibujarGuia`
     const cerrada = zona(L);
     const f = quieto ? 0 : Math.floor(tiempo / suelo.cerco.ms) % suelo.cerco.fotogramas;
     if (cerrada.length <= 60) cerrada.forEach((c) => pieza(c, f * T, suelo.cerco.y));
@@ -126,22 +128,32 @@ export function dibujarHondon(b, L, tiempo, parte, quieto) {
   }
   // Mientras está mareado, los puntos se apagan uno a uno: lo que queda de ocasión.
   if (j.estado === 'aturdido') {
-    const queda = 1 - (j.t + parte) / j.dura;
-    reloj(b, cx, cy, 28, PUNTOS, 3, queda);
+    cerco.dibujarTiempo(b, cx, cy - 22, 1 - (j.t + parte) / j.dura);
   }
 }
 
-// Puntos en círculo que se apagan uno a uno.
-function reloj(b, cx, cy, radio, puntos, lado, queda) {
-  for (let i = 0; i < puntos; i += 1) {
-    const an = -Math.PI / 2 + (i / puntos) * Math.PI * 2;
-    const px = Math.round(cx + Math.cos(an) * radio - lado / 2);
-    const py = Math.round(cy + Math.sin(an) * radio - lado / 2);
-    b.fillStyle = '#140b09';
-    b.fillRect(px - 1, py - 1, lado + 2, lado + 2);
-    b.fillStyle = i / puntos < queda ? '#fff6da' : '#5a3a28';
-    b.fillRect(px, py, lado, lado);
+// ---------------------------------------------------------------- guía del cerco
+/** Qué falta por tapar: sobre el suelo, debajo de las manzanas y de la serpiente. */
+export function dibujarGuia(b, L, tiempo, quieto) {
+  const g = guia(L);
+  const quien = L.jefe || L.topillo;
+  if (g) {
+    cerco.dibujarFantasmas(b, g, quien, {
+      tiempo, quieto, color: FANTASMA,
+      luz: !L.jefe || !L.jefe.medidas.cercos, // la vuelta se enseña hasta que sale una vez
+      mano: cerco.manoDe(L.snake[0], L.dir, quien),
+      pocos: L.jefe ? cerco.POCOS : 1,
+    });
+    if (g.corto) cerco.dibujarPideComida(b, L.apples, tiempo, quieto);
+  } else if (L.fuga && tiempo - L.fuga.desde < MS_FUGA) {
+    cerco.dibujarFuga(b, L.fuga.lados, quieto ? 0 : (tiempo - L.fuga.desde) / MS_FUGA);
   }
+}
+
+/** Lo que ya está cerrado y lo que no: encima de todos. */
+export function dibujarBordeCerco(b, L) {
+  const g = guia(L);
+  if (g) cerco.dibujarBorde(b, g);
 }
 
 // ---------------------------------------------------------------- topillo
@@ -152,13 +164,6 @@ export function poseTopillo(p, ms) {
   if (p.estado === 'mareado') return ms < golpe ? ['chocar', ms] : ['mareado', ms - golpe];
   if (p.estado === 'huir') return [p.feliz ? 'contento' : 'huir', ms];
   return [p.estado, ms];
-}
-
-/** Por dónde se escaparía aún: va debajo de las manzanas. */
-export function dibujarHuecoTopillo(b, L, tiempo, quieto) {
-  const img = L.topillo && lista('suelo');
-  const f = quieto ? 0 : Math.floor(tiempo / suelo.cerco.ms) % suelo.cerco.fotogramas;
-  if (img) huecoTopillo(L)?.forEach((c) => b.drawImage(img, f * T, suelo.cerco.y, T, T, c.x * T, c.y * T, T, T));
 }
 
 export function dibujarTopillo(b, L, parte, tps, quieto) {
@@ -189,5 +194,5 @@ export function dibujarTopillo(b, L, parte, tps, quieto) {
   const f = a.bucle ? (quieto ? 0 : i % a.fotogramas) : Math.min(a.fotogramas - 1, i);
   const { ancho, alto, ancla } = metaTopillo;
   b.drawImage(hoja, f * ancho, a.y, ancho, alto, Math.round(x * T + T / 2 - ancla[0]), Math.round(y * T + T / 2 - ancla[1]), ancho, alto);
-  if (p.estado === 'dormir' || p.estado === 'mareado') reloj(b, p.x * T + T / 2, p.y * T + T / 2, 14, 8, 2, 1 - (p.t + parte) / p.dura);
+  if (p.estado === 'dormir' || p.estado === 'mareado') cerco.dibujarTiempo(b, p.x * T + T / 2, p.y * T - 3, 1 - (p.t + parte) / p.dura, 5);
 }

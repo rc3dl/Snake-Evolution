@@ -129,7 +129,8 @@ test('siempre hay comida por debajo del tope: nadie queda demasiado corto', () =
       const L = m.levelState;
       if (m.state !== 'playing' || L.exitUnlocked) return;
       assert.ok(L.snake.length <= H.HONDON.largoTope);
-      if (L.snake.length < H.HONDON.largoTope - 1) assert.ok(L.apples.length >= 1);
+      // Encerrada en su propio cuerpo no hay dónde ponerla: sale en cuanto se abre paso.
+      if (L.snake.length < H.HONDON.largoTope - 1) assert.ok(L.apples.length >= 1 || !m.pickFreeCell());
     } });
   }
 });
@@ -192,18 +193,76 @@ test('un golpe quita primero el escudo, después cola, y solo sin cola se pierde
   m.run.shieldUses = 1;
   m.resolveCollision(choque);
   assert.equal(m.run.shieldUses, 0);
-  assert.equal(L.snake.length, 12);
+  assert.equal(L.snake.length, H.HONDON.largoInicial);
   m.resolveCollision(choque); // recién golpeada es intocable
-  assert.equal(L.snake.length, 12);
+  assert.equal(L.snake.length, H.HONDON.largoInicial);
   L.invuln = 0;
   m.resolveCollision(choque);
-  assert.equal(L.snake.length, 7);
+  assert.equal(L.snake.length, H.HONDON.largoInicial - H.HONDON.golpe);
   assert.equal(registro.eventos.filter((e) => e.id === 'cola-perdida')[0].piel.length, 5);
   L.invuln = 0;
   L.snake.length = 7;
   m.resolveCollision(choque);
   assert.equal(m.state, 'dying');
   assert.equal(m.endPayload.choque, 'jefe');
+});
+
+test('la primera ocasión dura más y, si se pierde, enseña por dónde se escapó', () => {
+  const { motor: m } = encuentro(6);
+  const L = m.levelState;
+  const mareos = [];
+  jugarlo(6, { bot: { rodea: false }, ver: (id, d, motor) => { if (id === 'jefe-expuesto') mareos.push(motor.levelState.jefe.dura); } });
+  assert.ok(mareos[0] >= H.HONDON.ticks.aturdido + H.HONDON.leccion);
+  Object.assign(L.jefe, { estado: 'aturdido', x: 10, y: 6, t: 5, dura: 6, carril: [], camino: [] });
+  L.snake = L.snake.map((c, i) => ({ x: 2, y: 2 + i }));
+  L.dir = { x: 0, y: -1 };
+  m.tick();
+  assert.equal(L.jefe.estado, 'hundirse');
+  assert.ok(L.fuga.lados.length > 3);
+});
+
+test('chocar con el cuerpo o el borde cuesta cola, no la partida; corta, sí se pierde', () => {
+  for (const kind of ['cuerpo', 'borde', 'muro']) {
+    const { motor: m, registro } = encuentro(4);
+    const L = m.levelState;
+    const choque = { nx: 0, ny: 0, kind };
+    m.run.shieldUses = 0;
+    m.resolveCollision(choque);
+    assert.equal(L.snake.length, H.HONDON.largoInicial - H.HONDON.golpe);
+    assert.equal(L.invuln, CONFIG.shield.invulnTicks);
+    assert.equal(L.jefe.medidas.golpes, 1); // sin la marca «sin golpes»
+    L.snake.length = H.HONDON.golpe + H.HONDON.minimo - 1;
+    m.resolveCollision(choque);
+    assert.equal(m.state, 'dying');
+    assert.equal(m.endPayload.choque, kind);
+    assert.equal(registro.eventos.filter((e) => e.id === 'cola-perdida').length, 1);
+  }
+  const normal = crearPartida(Motor, { save: guardadoPorDefecto(), opciones: { semilla: 'NORMAL' } }).motor;
+  normal.loadLevel(3);
+  normal.state = 'playing';
+  normal.run.shieldUses = 0;
+  normal.resolveCollision({ nx: 0, ny: 0, kind: 'cuerpo' });
+  assert.equal(normal.state, 'dying', 'fuera del jefe, chocar sigue matando');
+});
+
+test('nadie se queda atascado: quieta contra el borde o encerrada, acaba saliendo o perdiendo', () => {
+  for (const cuerpo of [
+    Array.from({ length: 24 }, (_, i) => ({ x: 19 - (i % 12), y: i < 12 ? 10 : 11 })).map((c, i) => (i < 12 ? c : { x: 8 + (i - 12), y: 11 })),
+    // Caracol: la cabeza está dentro y no tiene por dónde salir.
+    [[5, 5], [5, 4], [6, 4], [6, 5], [6, 6], [5, 6], [4, 6], [4, 5], [4, 4], [4, 3], [5, 3], [6, 3], [7, 3], [7, 4], [7, 5], [7, 6]].map(([x, y]) => ({ x, y })),
+  ]) {
+    const { motor: m } = encuentro(9);
+    const L = m.levelState;
+    m.run.shieldUses = 0;
+    L.snake = cuerpo;
+    L.prevSnake = cuerpo.map((c) => ({ ...c }));
+    L.dir = { x: 1, y: 0 };
+    let reloj = 9000;
+    m.loop(reloj);
+    let i = 0;
+    for (; i < 1200 && m.state === 'playing'; i += 1) m.loop(reloj += 50);
+    assert.notEqual(m.state, 'playing', 'sin tocar nada, la partida acaba');
+  }
 });
 
 test('va tras el nivel 5, da su premio una sola vez y lleva al refugio', () => {

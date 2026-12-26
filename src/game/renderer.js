@@ -14,7 +14,7 @@
 import { biomaDe } from './biomas';
 import { ICONOS_JUEGO, PALETA_JUEGO } from '@/components/ui/iconosJuego';
 import { calentarEscenario, dibujarCaido, dibujarEscena, dibujarGrieta, dibujarObjeto, duracion } from './dibujo/escenario';
-import { dibujarHondon, dibujarHuecoTopillo, dibujarSuelo, dibujarTopillo, pedirHondon, vaDebajo } from './dibujo/hondon';
+import { dibujarBordeCerco, dibujarGuia, dibujarHondon, dibujarSuelo, dibujarTopillo, pedirHondon, vaDebajo } from './dibujo/hondon';
 import { dibujarCuentaCarril } from './dibujo/efectosHondon';
 import './dibujo/efectosTopillo'; // suma sus avisos
 import { T, deTexto, halo, nuevoLienzo } from './dibujo/lienzo';
@@ -396,9 +396,9 @@ export function draw(engine) {
     dibujarSuelo(b, L, engine.time, Boolean(engine.options.reducirMovimiento));
     dibujarCuentaCarril(b, L.jefe, avanceDelPaso(engine));
   } else {
-    dibujarHuecoTopillo(b, L, engine.time, Boolean(engine.options.reducirMovimiento));
     fx.dibujarPuntales(b, L);
   }
+  dibujarGuia(b, L, engine.time, Boolean(engine.options.reducirMovimiento));
   drawMovers(b, L, bioma, engine.time, Boolean(engine.options.reducirMovimiento));
   drawRadar(b, engine, adorno);
   fx.dibujar(b, 'debajo');
@@ -410,6 +410,7 @@ export function draw(engine) {
   drawSnake(b, engine);
   if (L.jefe && !vaDebajo(L.jefe)) jefe();
   dibujarTopillo(b, L, avanceDelPaso(engine), engine.tps(), Boolean(engine.options.reducirMovimiento));
+  dibujarBordeCerco(b, L);
   drawDeath(b, engine);
   fx.dibujar(b, 'encima');
   dibujarLinaje(b, engine, avanceDelPaso(engine), spriteIcono);
