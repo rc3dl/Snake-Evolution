@@ -223,6 +223,8 @@ export default class SnakeEngine {
       },
     };
 
+    this.levelState.topillo = Encuentro.crearTopillo(this, n);
+
     // Reto «Cuerpo largo»: los segmentos de más salen desplegándose de la cola.
     const extra = (this.reglas.largoInicial || 0) - this.levelState.snake.length;
     for (let i = 0; i < extra; i += 1) {
@@ -664,6 +666,7 @@ export default class SnakeEngine {
     this.stepEffects();
     this.stepObstacles();
     if (L.jefe) Encuentro.paso(this);
+    if (L.topillo) Encuentro.pasoTopillo(this);
     if (this.state !== 'playing') return;
     this.stepCombo();
     this.stepApples();

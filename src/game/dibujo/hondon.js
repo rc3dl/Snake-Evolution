@@ -1,7 +1,7 @@
-// Dibujo de Hondón. Elige clip y fotograma a partir de los pasos del encuentro
+// Dibujo de Hondón y de sus crías. Elige clip y fotograma a partir de los pasos del encuentro
 // (nunca al revés) y pinta en el suelo exactamente las casillas que hacen daño.
 
-import { zona } from '../encuentros/encuentro';
+import { huecoTopillo, zona } from '../encuentros/encuentro';
 import { casillas } from '../encuentros/hondon';
 import { T } from './lienzo';
 import meta from '@/assets/jefes/hondon.json';
@@ -12,13 +12,21 @@ import izquierda from '@/assets/jefes/hondon-izquierda.png';
 import arriba from '@/assets/jefes/hondon-arriba.png';
 import losasUrl from '@/assets/jefes/hondon-losas.png';
 import sueloUrl from '@/assets/jefes/suelo.png';
+import metaTopillo from '@/assets/jefes/topillo.json';
+import metaTierra from '@/assets/jefes/suelo-topillo.json';
+import topilloDerecha from '@/assets/jefes/topillo-derecha.png';
+import topilloAbajo from '@/assets/jefes/topillo-abajo.png';
+import topilloIzquierda from '@/assets/jefes/topillo-izquierda.png';
+import topilloArriba from '@/assets/jefes/topillo-arriba.png';
+import tierraUrl from '@/assets/jefes/suelo-topillo.png';
 
 const LADO = 64;
 const PUNTOS = 12;
 const MS_LIBRE = 75;
 const nombreDe = (d) => (d.x > 0 ? 'derecha' : d.x < 0 ? 'izquierda' : d.y > 0 ? 'abajo' : 'arriba');
 
-const URLS = { derecha, abajo, izquierda, arriba, losas: losasUrl, suelo: sueloUrl };
+const URLS = { derecha, abajo, izquierda, arriba, losas: losasUrl, suelo: sueloUrl,
+  't-derecha': topilloDerecha, 't-abajo': topilloAbajo, 't-izquierda': topilloIzquierda, 't-arriba': topilloArriba, tierra: tierraUrl };
 const imagenes = {};
 
 /** Pide las hojas. Se llama al empezar la partida, para no cargarlas en el campamento. */
@@ -112,14 +120,67 @@ export function dibujarHondon(b, L, tiempo, parte, quieto) {
   // Mientras está mareado, los puntos se apagan uno a uno: lo que queda de ocasión.
   if (j.estado === 'aturdido') {
     const queda = 1 - (j.t + parte) / j.dura;
-    for (let i = 0; i < PUNTOS; i += 1) {
-      const an = -Math.PI / 2 + (i / PUNTOS) * Math.PI * 2;
-      const px = Math.round(cx + Math.cos(an) * 28);
-      const py = Math.round(cy + Math.sin(an) * 28);
-      b.fillStyle = '#140b09';
-      b.fillRect(px - 2, py - 2, 5, 5);
-      b.fillStyle = i / PUNTOS < queda ? '#fff6da' : '#5a3a28';
-      b.fillRect(px - 1, py - 1, 3, 3);
-    }
+    reloj(b, cx, cy, 28, PUNTOS, 3, queda);
   }
+}
+
+// Puntos en círculo que se apagan uno a uno.
+function reloj(b, cx, cy, radio, puntos, lado, queda) {
+  for (let i = 0; i < puntos; i += 1) {
+    const an = -Math.PI / 2 + (i / puntos) * Math.PI * 2;
+    const px = Math.round(cx + Math.cos(an) * radio - lado / 2);
+    const py = Math.round(cy + Math.sin(an) * radio - lado / 2);
+    b.fillStyle = '#140b09';
+    b.fillRect(px - 1, py - 1, lado + 2, lado + 2);
+    b.fillStyle = i / puntos < queda ? '#fff6da' : '#5a3a28';
+    b.fillRect(px, py, lado, lado);
+  }
+}
+
+// ---------------------------------------------------------------- topillo
+/** Clip y milisegundos que lleva. */
+export function poseTopillo(p, ms) {
+  const { chocar } = metaTopillo.animaciones;
+  const golpe = chocar.fotogramas * chocar.ms;
+  if (p.estado === 'mareado') return ms < golpe ? ['chocar', ms] : ['mareado', ms - golpe];
+  if (p.estado === 'huir') return [p.feliz ? 'contento' : 'huir', ms];
+  return [p.estado, ms];
+}
+
+/** Por dónde se escaparía aún: va debajo de las manzanas. */
+export function dibujarHuecoTopillo(b, L, tiempo, quieto) {
+  const img = L.topillo && lista('suelo');
+  const f = quieto ? 0 : Math.floor(tiempo / suelo.cerco.ms) % suelo.cerco.fotogramas;
+  if (img) huecoTopillo(L)?.forEach((c) => b.drawImage(img, f * T, suelo.cerco.y, T, T, c.x * T, c.y * T, T, T));
+}
+
+export function dibujarTopillo(b, L, parte, tps, quieto) {
+  const p = L.topillo;
+  if (!p || p.estado === 'lejos' || p.estado === 'fuera') return;
+  let [clip, ms] = poseTopillo(p, ((p.t + parte) * 1000) / tps);
+  let { x, y } = p;
+  if (p.estado === 'asomar') { // primero solo se abomba la tierra
+    const a = metaTopillo.animaciones.asomar;
+    const tierra = (p.dura * 1000) / tps - a.fotogramas * a.ms;
+    if (ms < tierra) {
+      const n = metaTierra.salida.fotogramas;
+      const f = Math.max(0, Math.min(n - 1, Math.floor((ms / tierra) * n)));
+      if (lista('tierra')) b.drawImage(lista('tierra'), f * T, metaTierra.salida.y, T, T, x * T, y * T, T, T);
+      return;
+    }
+    ms -= tierra;
+  }
+  if (p.estado === 'correr' && p.t > 1 && !quieto) { // una casilla cada dos pasos
+    const falta = 1 - ((p.t % 2) + parte) / 2;
+    x -= p.mira.x * falta;
+    y -= p.mira.y * falta;
+  }
+  const hoja = lista(`t-${nombreDe(p.mira)}`);
+  const a = metaTopillo.animaciones[clip];
+  if (!hoja) return;
+  const i = Math.max(0, Math.floor(ms / a.ms));
+  const f = a.bucle ? (quieto ? 0 : i % a.fotogramas) : Math.min(a.fotogramas - 1, i);
+  const { ancho, alto, ancla } = metaTopillo;
+  b.drawImage(hoja, f * ancho, a.y, ancho, alto, Math.round(x * T + T / 2 - ancla[0]), Math.round(y * T + T / 2 - ancla[1]), ancho, alto);
+  if (p.estado === 'dormir' || p.estado === 'mareado') reloj(b, p.x * T + T / 2, p.y * T + T / 2, 14, 8, 2, 1 - (p.t + parte) / p.dura);
 }

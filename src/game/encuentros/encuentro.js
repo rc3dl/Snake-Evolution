@@ -13,6 +13,7 @@
 import { CONFIG } from '../config';
 import { crearAzar, elegir } from '../azar';
 import * as Hondon from './hondon';
+import * as Topillo from './topillo';
 
 const VERSION = 1; // súbela si cambian las reglas: las semillas darán otro encuentro
 
@@ -171,6 +172,45 @@ export function premiar(motor) {
   motor.run.jefes = { ...motor.run.jefes, [L.jefe.id]: { ms: Math.round(ms), sinGolpes: golpes === 0, seguidos: perdidas === 0 } };
   motor.run.coins += PREMIO;
   motor.run.breakdown.levels += PREMIO;
+}
+
+// ---- Topillos: crías que enseñan a rodear en los niveles 4 y 5. No dañan ni estorban,
+// e ignorarlos deja la partida exactamente igual que sin ellos.
+export function crearTopillo(motor, n) {
+  if (motor.options.topillos === false || motor.options.reto || !Topillo.TOPILLO.niveles[n]) return null;
+  return Topillo.crear({ nivel: n, azar: crearAzar(motor.seed, 'topillo', 1, n) });
+}
+
+export function pasoTopillo(motor) {
+  const L = motor.levelState;
+  const base = mundoDe(L);
+  // Un bloque que va y viene cuenta siempre como piedra: nunca asoma donde va a cerrarse.
+  const vaiven = (x, y) => L.temps.some((t) => t.cells.some((c) => c.x === x && c.y === y));
+  const eventos = Topillo.paso(L.topillo, {
+    ...base,
+    muro: (x, y) => base.muro(x, y) || vaiven(x, y),
+    tapado: (x, y) => motor.isSolid(x, y),
+    manzanas: L.apples,
+    salida: L.exit,
+    abierta: L.exitUnlocked,
+    // Pasos que quedan hasta que el derrumbe tape esa casilla.
+    margen: (x, y) => (motor.hazardTicksTo(x, y) * motor.tps()) / CONFIG.hazard.refTps,
+  });
+  eventos.forEach((e) => {
+    if (e.tipo === 'rodeado') {
+      const ttl = CONFIG.apples.goldTtl;
+      L.apples.push({ x: e.x, y: e.y, type: 'gold', ttl, maxTtl: ttl });
+    }
+    Topillo.presentar(e, motor.tps()).forEach(([id, datos]) => motor.avisar(id, datos));
+  });
+}
+
+/** Casillas por las que aún se escaparía, o null si queda lejos de estar rodeado. */
+export function huecoTopillo(L) {
+  const p = L.topillo;
+  if (p?.estado !== 'dormir' && p?.estado !== 'mareado') return null;
+  const zona = Hondon.zonaDesde(mundoDe(L), [p], 30);
+  return zona.length <= 30 ? zona : null;
 }
 
 /** Azar de la carta de premio: las ofertas siguientes de esa semilla no cambian. */

@@ -102,3 +102,9 @@ Los produce `src/game/encuentros/hondon.js` (`presentar`). Todos llevan `x y` (e
 | `cola-perdida` | El golpe cuesta cola | `piel` (segmentos) |
 
 En el encuentro, `manzana` llega sin `monedas`.
+
+## Topillos y bajada
+
+Los topillos (`src/game/encuentros/topillo.js`) avisan con `topillo-asoma`, `topillo-corre`, `topillo-choca` (`contra`), `topillo-mareado` (`ms`), `topillo-rodeado` y `topillo-huye` (`asustado`). Todos llevan `x y`.
+
+`descenso` sale cuando la serpiente empieza a bajar por la trampilla; `nivel-superado`, al pisarla, y conserva `bono`.

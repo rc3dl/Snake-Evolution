@@ -130,10 +130,10 @@ export function haySalida(m, j, carril, aviso, dura, esfuerzo = 800) {
   return seguir(m.snake[0].x, m.snake[0].y, m.dir, 1);
 }
 
-/** Casillas a las que llegaría desde donde está, sin cruzar cuerpo ni piedra. */
-export function zonaDe(m, j, tope) {
+/** Casillas a las que se llega desde `origen` sin cruzar cuerpo ni piedra (corta al pasar de `tope`). */
+export function zonaDesde(m, origen, tope) {
   const cuerpo = new Set(m.snake.map((s) => clave(s.x, s.y)));
-  const cola = casillas(j.x, j.y);
+  const cola = [...origen];
   const vistas = new Set(cola.map((c) => clave(c.x, c.y)));
   for (let i = 0; i < cola.length && cola.length <= tope; i += 1) {
     LADOS.forEach((d) => {
@@ -147,6 +147,8 @@ export function zonaDe(m, j, tope) {
   }
   return cola;
 }
+
+export const zonaDe = (m, j, tope) => zonaDesde(m, casillas(j.x, j.y), tope);
 
 // ---------------------------------------------------------------- encuentro
 /**

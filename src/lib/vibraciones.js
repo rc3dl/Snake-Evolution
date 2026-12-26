@@ -20,6 +20,7 @@ const VIBRACIONES = {
   compra: 16,
   'compra-negada': [10, 40, 10],
   'cola-perdida': [40, 40, 24],
+  'topillo-rodeado': 20,
   'jefe-entra': [20, 60, 40],
   'jefe-aviso': 26,
   'jefe-choca': 34,

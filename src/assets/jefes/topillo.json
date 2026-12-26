@@ -1,0 +1,65 @@
+{
+ "ancho": 24,
+ "alto": 24,
+ "ancla": [
+  12,
+  12
+ ],
+ "hojas": {
+  "derecha": "topillo-derecha.png",
+  "abajo": "topillo-abajo.png",
+  "izquierda": "topillo-izquierda.png",
+  "arriba": "topillo-arriba.png"
+ },
+ "animaciones": {
+  "asomar": {
+   "y": 0,
+   "fotogramas": 4,
+   "ms": 90,
+   "bucle": false
+  },
+  "dormir": {
+   "y": 24,
+   "fotogramas": 4,
+   "ms": 260,
+   "bucle": true
+  },
+  "mirar": {
+   "y": 48,
+   "fotogramas": 2,
+   "ms": 220,
+   "bucle": true
+  },
+  "correr": {
+   "y": 72,
+   "fotogramas": 4,
+   "ms": 70,
+   "bucle": true
+  },
+  "chocar": {
+   "y": 96,
+   "fotogramas": 2,
+   "ms": 80,
+   "bucle": false
+  },
+  "mareado": {
+   "y": 120,
+   "fotogramas": 4,
+   "ms": 150,
+   "bucle": true
+  },
+  "contento": {
+   "y": 144,
+   "fotogramas": 4,
+   "ms": 110,
+   "bucle": false,
+   "marca": 2
+  },
+  "huir": {
+   "y": 168,
+   "fotogramas": 3,
+   "ms": 80,
+   "bucle": false
+  }
+ }
+}
