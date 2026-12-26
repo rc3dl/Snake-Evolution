@@ -652,7 +652,8 @@ def suavizar(a, L):
     return suma / peso
 
 
-def resolver(L):
+def resolver(L, extra=()):
+    """extra: rampas de color adicionales (índices 3, 4…) que usan las otras guardianas."""
     lleno = L.pieza > 0
     luz = (L.n * LUZ).sum(-1)
     # sombra arrojada: algo claramente más cercano hacia la luz
@@ -678,6 +679,8 @@ def resolver(L):
     lo = np.clip(np.floor(nivel + 0.25), 0, 5).astype(int)
     lb = np.clip(np.floor(nivel * 0.6), 0, 3).astype(int)
     img = np.where(L.rampa == 0, VERDE[lv], np.where(L.rampa == 1, ORO[lo], ROJO[lb]))
+    for k, tonos in enumerate(extra):
+        img = np.where(L.rampa == 3 + k, tonos[lo], img)
     # reflejo cálido de brasero en el borde derecho
     calido = cuerpo & (L.n[..., 0] > 0.92) & (L.n[..., 1] > -0.35) & (L.n[..., 1] < 0.55) & (L.rampa == 0) & ~sombra
     img = np.where(calido, ID['r2'], img)

@@ -1,3 +1,10 @@
+# Próxima versión (sin publicar)
+
+**Nuevo**
+- Cada criatura tiene su propia guardiana en el campamento: cambia al ponértela en el Vestidor.
+
+---
+
 # Versión 1.2.0 — Hondón (26-12-2026)
 
 **Nuevo**

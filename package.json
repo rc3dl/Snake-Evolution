@@ -16,6 +16,7 @@
     "capturar": "node herramientas/capturar.mjs",
     "release:preparar": "node scripts/preparar-release.cjs",
     "sprites": "python3 herramientas/generar_serpiente.py",
+    "guardianas": "python3 herramientas/generar_guardianas.py",
     "interfaz": "python3 herramientas/generar_interfaz.py",
     "android:iconos": "python3 herramientas/generar_iconos_android.py"
   },

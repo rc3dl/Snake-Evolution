@@ -73,3 +73,7 @@ prepara tras crearla. El botón Atrás llama a `window.snakeAtras()`; si devuelv
 
 `herramientas/generar_serpiente.py` crea la hoja de 37 fotogramas de 160×160 y su
 `.json`. Después de cambiarla: `python herramientas/comprobar_serpiente.py src/assets/sprites`.
+
+Cada aspecto tiene la suya: `herramientas/generar_guardianas.py` crea `guardiana-<id>.png` con los
+mismos 37 fotogramas, así que comparten `.json`, controlador y secuencia de JUGAR. Un aspecto sin
+hoja propia (`esmeralda`) usa la original. Aspecto nuevo: una clase más en `GUARDIANAS`.

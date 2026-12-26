@@ -207,7 +207,7 @@ export default function PantallaCampamento({
       )}
 
       <main className="pc-escena">
-        <SerpienteGuardian controlador={controlador} alCuadro={(dt) => secuencia.actualizar(dt)}>
+        <SerpienteGuardian aspecto={save.aspectos.puesto} controlador={controlador} alCuadro={(dt) => secuencia.actualizar(dt)}>
           <PlataformaPiedra tesoro={obras.tesoro} />
         </SerpienteGuardian>
       </main>

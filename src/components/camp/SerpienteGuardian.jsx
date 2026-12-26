@@ -1,10 +1,17 @@
 import React, { useEffect, useRef } from 'react';
-import hojaUrl from '@/assets/sprites/serpiente-guardian.png';
+import { ASPECTO_INICIAL, ASPECTOS } from '@/game/aspectos';
+import hojaOriginal from '@/assets/sprites/serpiente-guardian.png';
+
+// Una guardiana por aspecto. Todas comparten fotogramas y .json con la original.
+// Aquí solo hay direcciones: se descarga únicamente la que se ve.
+const HOJAS = import.meta.glob('@/assets/sprites/guardiana-*.png', { eager: true, query: '?url', import: 'default' });
+const hojaDe = (aspecto) => HOJAS[`/src/assets/sprites/guardiana-${aspecto}.png`] || hojaOriginal;
 
 // Dibuja a la serpiente guardián en un <canvas> a partir del spritesheet.
 // Solo dibuja: qué fotograma toca lo decide el ControladorAnimacion.
 //
 // Props:
+//  - aspecto: id de aspectos.js; decide qué guardiana se ve.
 //  - controlador: instancia de ControladorAnimacion (ver /animacion).
 //  - alCuadro(dtMs): se llama en cada cuadro del bucle (lo usa la pantalla
 //    para avanzar la secuencia de JUGAR con el mismo reloj).
@@ -16,12 +23,32 @@ import hojaUrl from '@/assets/sprites/serpiente-guardian.png';
 // Desborde máximo permitido al elegir la escala (1,1 = 10 %).
 const TOLERANCIA = 1.1;
 
-export default function SerpienteGuardian({ controlador, alCuadro, children }) {
+export default function SerpienteGuardian({ aspecto = ASPECTO_INICIAL, controlador, alCuadro, children }) {
   const contenedor = useRef(null);
   const caja = useRef(null);
   const lienzo = useRef(null);
+  const hojaRef = useRef(null);
+  const redibujar = useRef(true);
   const alCuadroRef = useRef(alCuadro);
   alCuadroRef.current = alCuadro;
+
+  // Al cambiar de aspecto se queda la anterior hasta que la nueva está lista.
+  useEffect(() => {
+    const imagen = new Image();
+    imagen.onload = () => {
+      hojaRef.current = imagen;
+      redibujar.current = true;
+    };
+    imagen.onerror = () => {
+      // Sin la hoja el campamento sigue funcionando (solo falta el dibujo).
+      console.warn('No se pudo cargar la hoja de sprites de la guardiana.');
+    };
+    imagen.src = hojaDe(aspecto);
+    return () => {
+      imagen.onload = null;
+      imagen.onerror = null;
+    };
+  }, [aspecto]);
 
   useEffect(() => {
     const zona = contenedor.current;
@@ -31,9 +58,8 @@ export default function SerpienteGuardian({ controlador, alCuadro, children }) {
     const { ancho, alto } = controlador.definicion;
 
     let escala = 0;
-    let hoja = null;
     let ultimoFotograma = -1;
-    let hayQueDibujar = true;
+    redibujar.current = true;
     let ultimaMarca = performance.now();
     let cuadro = 0;
 
@@ -48,15 +74,16 @@ export default function SerpienteGuardian({ controlador, alCuadro, children }) {
       canvas.height = alto * escala;
       cajaEl.style.width = `${canvas.width}px`;
       cajaEl.style.height = `${canvas.height}px`;
-      hayQueDibujar = true;
+      redibujar.current = true;
     };
 
     const dibujar = () => {
+      const hoja = hojaRef.current;
       if (!hoja) return;
       const fotograma = controlador.fotograma;
-      if (fotograma === ultimoFotograma && !hayQueDibujar) return;
+      if (fotograma === ultimoFotograma && !redibujar.current) return;
       ultimoFotograma = fotograma;
-      hayQueDibujar = false;
+      redibujar.current = false;
       const o = controlador.origen();
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -72,17 +99,6 @@ export default function SerpienteGuardian({ controlador, alCuadro, children }) {
       cuadro = requestAnimationFrame(bucle);
     };
 
-    const imagen = new Image();
-    imagen.onload = () => {
-      hoja = imagen;
-      hayQueDibujar = true;
-    };
-    imagen.onerror = () => {
-      // Sin la hoja el campamento sigue funcionando (solo falta el dibujo).
-      console.warn('No se pudo cargar la hoja de sprites de la serpiente guardián.');
-    };
-    imagen.src = hojaUrl;
-
     medir();
     const observador = new ResizeObserver(medir);
     observador.observe(zona);
@@ -91,8 +107,6 @@ export default function SerpienteGuardian({ controlador, alCuadro, children }) {
     return () => {
       cancelAnimationFrame(cuadro);
       observador.disconnect();
-      imagen.onload = null;
-      imagen.onerror = null;
     };
   }, [controlador]);
 
@@ -100,7 +114,7 @@ export default function SerpienteGuardian({ controlador, alCuadro, children }) {
     <div className="pc-serpiente" ref={contenedor}>
       <div className="pc-lienzo" ref={caja}>
         {children}
-        <canvas ref={lienzo} role="img" aria-label="Serpiente guardián" />
+        <canvas ref={lienzo} role="img" aria-label={`Guardiana: ${(ASPECTOS[aspecto] || ASPECTOS[ASPECTO_INICIAL]).nombre}`} />
       </div>
     </div>
   );
