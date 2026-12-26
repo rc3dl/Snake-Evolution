@@ -64,7 +64,7 @@ export const lienzoFalso = () => ({
 
 /** Partida lista para probar: `avanzar(ms)` mueve el reloj real del motor. */
 export function crearPartida(Motor, { save, opciones = {}, ...eventos } = {}) {
-  const registro = { ofertas: [], fin: null, transiciones: 0, foto: null };
+  const registro = { ofertas: [], fin: null, eventos: [], foto: null };
   const motor = new Motor({
     canvas: lienzoFalso(),
     options: { amulets: [], consumibles: [], ...opciones },
@@ -72,7 +72,7 @@ export function crearPartida(Motor, { save, opciones = {}, ...eventos } = {}) {
     onSnapshot: (s) => { registro.foto = s; },
     onOffer: (cartas, meta) => registro.ofertas.push({ cartas, meta }),
     onEnd: (r) => { registro.fin = r; },
-    onTransition: () => { registro.transiciones += 1; },
+    onEvento: (id, datos) => registro.eventos.push({ id, ...datos }),
     ...eventos,
   });
   let reloj = 1000;

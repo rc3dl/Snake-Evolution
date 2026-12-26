@@ -20,10 +20,11 @@ export function absorb(engine, nx, ny) {
   }
   engine.run.shieldUses -= 1;
   L.prevSnake = L.snake.map((p) => ({ ...p }));
-  L.shieldFlash = 10;
   L.invuln = CONFIG.shield.invulnTicks;
   L.pending = [];
   const broke = breakObstacleAt(engine, nx, ny);
+  engine.avisar('escudo', { x: nx, y: ny, roto: broke });
+  if (broke) engine.avisar('muro-roto', { x: nx, y: ny });
   if (!broke) turnToFreeDir(engine);
   engine.notify(broke ? 'Escudo: obstáculo roto' : 'Escudo: giro de emergencia');
   engine.emit();

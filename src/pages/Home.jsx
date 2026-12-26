@@ -74,7 +74,11 @@ export default function Home() {
     return true;
   };
   const conSonido = (nombre, accion) => (...args) => {
-    if (aplicar(accion, ...args)) sonar(nombre);
+    sonar(aplicar(accion, ...args) ? nombre : 'negado');
+  };
+  // Todos los botones de los menús suenan igual; en la partida suena lo que pasa.
+  const alTocar = (e) => {
+    if (pantalla !== 'partida' && e.target.closest('button, a, [role="tab"]')) sonar('toque');
   };
 
   useEffect(() => conectarSonido(), []);
@@ -142,7 +146,7 @@ export default function Home() {
   useBotonAtras(['registro', 'ayuda', 'resultados'].includes(pantalla), irAlCampamento);
 
   return (
-    <div className="game-shell">
+    <div className="game-shell" onClick={alTocar}>
       <div className="game-glow" />
       <div className="relative z-10">
         {pantalla === 'campamento' && (
@@ -166,7 +170,7 @@ export default function Home() {
             alAlternarReliquia={(id) => aplicar(alternarReliquia, id)}
             alAlternarDesafio={() => aplicar(alternarDesafio)}
             alReclamarCofre={conSonido('cofre', reclamarCofre)}
-            alReclamarHito={conSonido('cofre', reclamarHito)}
+            alReclamarHito={conSonido('logro', reclamarHito)}
             alCambiarAjustes={(cambios) => aplicar(cambiarAjustes, cambios)}
             alImportar={importar}
           />

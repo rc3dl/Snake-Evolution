@@ -112,7 +112,7 @@ test('retos: semillas legibles, mapas válidos y reglas aplicadas', () => {
   for (const reto of R.RETOS) {
     assert.equal(Z.leerSemilla(reto.semilla), reto.semilla, reto.id);
     const o = prepararReto(guardadoPorDefecto(), reto.id);
-    const { motor, registro, jugar } = crearPartida(Motor, { save: o.save, opciones: o });
+    const { motor, registro, jugar, avanzar } = crearPartida(Motor, { save: o.save, opciones: o });
     jugar();
     if (reto.reglas.largoInicial) assert.equal(motor.levelState.snake.length, reto.reglas.largoInicial);
     if (reto.reglas.sinCartas) {
@@ -122,6 +122,7 @@ test('retos: semillas legibles, mapas válidos y reglas aplicadas', () => {
     }
     motor.levelState.n = reto.meta;
     motor.completeLevel();
+    avanzar(2000); // la victoria se celebra antes de los resultados
     assert.equal(registro.fin.won, true);
     assert.equal(registro.fin.reto, reto.id);
   }

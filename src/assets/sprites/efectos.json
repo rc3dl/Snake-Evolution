@@ -1,0 +1,22 @@
+{
+  "mordisco-manzana": {"y": 0, "w": 40, "h": 40, "n": 6, "ms": 42, "ancla": [20, 20]},
+  "mordisco-oro": {"y": 40, "w": 40, "h": 40, "n": 6, "ms": 42, "ancla": [20, 20]},
+  "mordisco-cristal": {"y": 80, "w": 40, "h": 40, "n": 6, "ms": 42, "ancla": [20, 20]},
+  "anillo-oro": {"y": 120, "w": 56, "h": 56, "n": 6, "ms": 60, "ancla": [28, 28]},
+  "anillo-marfil": {"y": 176, "w": 56, "h": 56, "n": 6, "ms": 60, "ancla": [28, 28]},
+  "anillo-trampilla": {"y": 232, "w": 56, "h": 56, "n": 6, "ms": 60, "ancla": [28, 28]},
+  "esquirlas-escudo": {"y": 288, "w": 64, "h": 64, "n": 7, "ms": 60, "ancla": [32, 32]},
+  "esquirlas-piedra": {"y": 352, "w": 64, "h": 64, "n": 7, "ms": 60, "ancla": [32, 32]},
+  "polvo-meadow": {"y": 416, "w": 32, "h": 24, "n": 5, "ms": 60, "ancla": [16, 12]},
+  "polvo-cave": {"y": 440, "w": 32, "h": 24, "n": 5, "ms": 60, "ancla": [16, 12]},
+  "choque": {"y": 464, "w": 48, "h": 48, "n": 5, "ms": 46, "ancla": [24, 24]},
+  "brote-oro": {"y": 512, "w": 32, "h": 32, "n": 6, "ms": 45, "ancla": [16, 16]},
+  "brote-cristal": {"y": 544, "w": 32, "h": 32, "n": 6, "ms": 45, "ancla": [16, 16]},
+  "brote-manzana": {"y": 576, "w": 32, "h": 32, "n": 6, "ms": 45, "ancla": [16, 16]},
+  "haz-trampilla": {"y": 608, "w": 32, "h": 64, "n": 6, "ms": 80, "ancla": [16, 32]},
+  "roca-0": {"y": 672, "w": 16, "h": 40, "n": 6, "ms": 42, "ancla": [8, 20]},
+  "roca-1": {"y": 712, "w": 16, "h": 40, "n": 6, "ms": 42, "ancla": [8, 20]},
+  "roca-2": {"y": 752, "w": 16, "h": 40, "n": 6, "ms": 42, "ancla": [8, 20]},
+  "ola-lava": {"y": 792, "w": 16, "h": 28, "n": 6, "ms": 44, "ancla": [8, 14]},
+  "viga": {"y": 820, "w": 16, "h": 24, "n": 5, "ms": 45, "ancla": [8, 12]}
+}

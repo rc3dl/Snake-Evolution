@@ -8,7 +8,7 @@
 //
 // Recorrido del sonido
 //   efectos y retumbar ─────────────────────────────→ bus de efectos ─┐
-//   capas (base, tensión, peligro) + eco → filtro del modo → fundido  │
+//   capas (base, tensión, peligro, racha) + eco → filtro del modo → fundido  │
 //     → atenuación (baja un momento en los efectos grandes)           │
 //     → bus de música ────────────────────────────────────────────────┤
 //   maestro (silencio) → paso bajo → compresor → salida → altavoz  ←──┘
@@ -18,9 +18,12 @@
 //  - PIEZA: la música en curso y por qué paso va. Las notas se programan con
 //           el reloj de audio, un poco antes de que suenen (ver planificar).
 //  - NIVEL: el peligro, 0..1. Abre las capas de tensión y el retumbar.
+//  - RACHA: el combo, 0..1. Abre una capa aguda de adorno.
+//  - FASE:  la del jefe, 0..3. Fija un mínimo de tensión, sin retumbar.
 // ============================================================================
 
-import { MODOS, PASOS_POR_COMPAS, PELIGRO, PIEZA, TENSION, frecuenciaDe } from './partituras.js';
+import { FASES, MODOS, PASOS_POR_COMPAS, PELIGRO, PIEZAS, TENSION } from './partituras.js';
+import { RECETAS } from './recetas.js';
 
 // Planificador: cada cuánto mira y con cuánta antelación programa.
 const INTERVALO_MS = 50;
@@ -29,7 +32,7 @@ const VENTANA_S = 0.2;
 // Voces simultáneas, contando las ya programadas que aún no suenan. Las
 // "apagándose" son las que ceden su sitio a otra nueva; la mitad de ese cupo
 // se reserva a los efectos importantes (prioridad 3 o más).
-export const TOPE_VOCES = { musica: 28, efectos: 16, apagandose: 12 };
+export const TOPE_VOCES = { musica: 36, efectos: 16, apagandose: 12 };
 const PRIORIDAD_ALTA = 3;
 
 // Dos efectos iguales más juntos que esto suenan como uno solo.
@@ -41,18 +44,11 @@ const ESPERA_ARRANQUE_MS = 300;
 // Los efectos van por delante de la música (medido con OfflineAudioContext).
 const REALCE_EFECTOS = 1.5;
 
+// Ganancia final: compensa la que añade el compresor del navegador.
+const SALIDA = 1;
+
 const FUNDIDO_S = 0.4;
 const CASI_CERO = 0.0001;
-
-// Escala pentatónica menor de re, la misma tonalidad que la música.
-const PENTATONICA = [0, 3, 5, 7, 10];
-const PASO_MAXIMO = 8;
-
-/** Frecuencia de un grado de la pentatónica, desde Re5. */
-const gradoPentatonico = (grado) => {
-  const semitonos = 12 * Math.floor(grado / PENTATONICA.length) + PENTATONICA[grado % PENTATONICA.length];
-  return frecuenciaDe('D5') * 2 ** (semitonos / 12);
-};
 
 const limitar = (valor, minimo, maximo) => Math.min(maximo, Math.max(minimo, valor));
 
@@ -60,141 +56,6 @@ const limitar = (valor, minimo, maximo) => Math.min(maximo, Math.max(minimo, val
 const entrada = (nivel, desde, hasta) => {
   const t = limitar((nivel - desde) / (hasta - desde), 0, 1);
   return t * t * (3 - 2 * t);
-};
-
-/** Notas seguidas, separadas `cada` segundos. */
-const arpegio = (s, notas, cada, comun, desde = 0) => {
-  notas.split(' ').forEach((nota, i) => s.nota({ frecuencia: frecuenciaDe(nota), en: desde + i * cada, ...comun }));
-};
-
-/**
- * Efectos. Cada receta recibe `s` (con s.nota y s.ruido) y el paso del combo.
- *  - prioridad: quién cede su voz cuando no caben más (gana la más alta).
- *  - atenua:    segundos que la música baja para dejar sitio.
- */
-const RECETAS = {
-  manzana: {
-    prioridad: 1,
-    tocar(s, paso) {
-      const grado = limitar(Math.floor(paso) || 0, 0, PASO_MAXIMO);
-      s.ruido({ duracion: 0.035, volumen: 0.16, tipo: 'bandpass', corte: 1700 });
-      s.nota({ frecuencia: gradoPentatonico(grado), duracion: 0.09, volumen: 0.17, onda: 'pulso25' });
-      s.nota({ frecuencia: gradoPentatonico(grado + 2), en: 0.055, duracion: 0.15, volumen: 0.2 });
-    },
-  },
-  oro: {
-    prioridad: 1,
-    tocar(s) {
-      s.nota({ frecuencia: frecuenciaDe('A5'), duracion: 0.07, volumen: 0.13, onda: 'pulso25' });
-      s.nota({ frecuencia: frecuenciaDe('D6'), en: 0.06, duracion: 0.26, volumen: 0.14, onda: 'pulso25' });
-      s.nota({ frecuencia: frecuenciaDe('D6') * 2, en: 0.06, duracion: 0.16, volumen: 0.04, onda: 'sine' });
-    },
-  },
-  cristal: {
-    prioridad: 1,
-    tocar(s) {
-      // Parciales no armónicos: suena a vidrio y no a flauta.
-      const base = frecuenciaDe('A5');
-      s.nota({ frecuencia: base, duracion: 0.55, volumen: 0.14, onda: 'sine' });
-      s.nota({ frecuencia: base * 2.76, duracion: 0.3, volumen: 0.05, onda: 'sine' });
-      s.nota({ frecuencia: frecuenciaDe('E6'), en: 0.08, duracion: 0.5, volumen: 0.1, onda: 'sine' });
-    },
-  },
-  carta: {
-    prioridad: 1,
-    tocar(s) {
-      s.ruido({ duracion: 0.13, volumen: 0.14, tipo: 'bandpass', corte: 900, hasta: 3200, ataque: 0.03 });
-      s.nota({ frecuencia: frecuenciaDe('A4'), en: 0.08, duracion: 0.16, volumen: 0.16 });
-      s.nota({ frecuencia: frecuenciaDe('E5'), en: 0.13, duracion: 0.24, volumen: 0.16 });
-    },
-  },
-  salida: {
-    prioridad: 2,
-    tocar(s) {
-      s.nota({ frecuencia: frecuenciaDe('D3'), hasta: frecuenciaDe('A3'), duracion: 0.5, volumen: 0.16, onda: 'bajo', ataque: 0.05 });
-      arpegio(s, 'D5 F5 A5 C6', 0.085, { duracion: 0.28, volumen: 0.14, onda: 'pulso25' }, 0.06);
-    },
-  },
-  escudo: {
-    prioridad: 2,
-    tocar(s) {
-      s.ruido({ duracion: 0.09, volumen: 0.2, tipo: 'bandpass', corte: 2400, hasta: 700 });
-      s.nota({ frecuencia: frecuenciaDe('A4'), hasta: frecuenciaDe('D4'), duracion: 0.28, volumen: 0.2, onda: 'pulso50' });
-      s.nota({ frecuencia: frecuenciaDe('A5') * 1.41, duracion: 0.22, volumen: 0.05, onda: 'sine' });
-    },
-  },
-  habilidad: {
-    prioridad: 2,
-    tocar(s) {
-      s.nota({ frecuencia: frecuenciaDe('D4'), hasta: frecuenciaDe('D5'), duracion: 0.24, volumen: 0.16, onda: 'pulso25', cuerpo: 0.6 });
-      s.ruido({ duracion: 0.26, volumen: 0.1, tipo: 'bandpass', corte: 600, hasta: 3000, ataque: 0.08 });
-      s.nota({ frecuencia: frecuenciaDe('A5'), en: 0.16, duracion: 0.22, volumen: 0.13 });
-    },
-  },
-  nivel: {
-    prioridad: 3,
-    atenua: 0.8,
-    tocar(s) {
-      arpegio(s, 'F4 A4 C5 F5', 0.08, { duracion: 0.2, volumen: 0.15, onda: 'pulso25' });
-      s.nota({ frecuencia: frecuenciaDe('A5'), en: 0.34, duracion: 0.55, volumen: 0.15, onda: 'pulso25', cuerpo: 0.4 });
-      s.nota({ frecuencia: frecuenciaDe('F3'), en: 0.34, duracion: 0.55, volumen: 0.18, onda: 'bajo', cuerpo: 0.4 });
-    },
-  },
-  muerte: {
-    prioridad: 4,
-    atenua: 1.3,
-    tocar(s) {
-      s.ruido({ duracion: 0.4, volumen: 0.3, tipo: 'lowpass', corte: 1400, hasta: 120 });
-      arpegio(s, 'A4 G#4 F4 D4', 0.13, { duracion: 0.2, volumen: 0.17, onda: 'pulso50' });
-      s.nota({ frecuencia: frecuenciaDe('D4'), hasta: frecuenciaDe('D2'), en: 0.5, duracion: 0.75, volumen: 0.24, onda: 'bajo', cuerpo: 0.3 });
-    },
-  },
-  victoria: {
-    prioridad: 4,
-    atenua: 1.9,
-    tocar(s) {
-      // El motivo de la serpiente, ahora en fa mayor.
-      arpegio(s, 'F4 G4 A4 C5', 0.12, { duracion: 0.2, volumen: 0.16, onda: 'pulso25' });
-      arpegio(s, 'F5 E5', 0.18, { duracion: 0.22, volumen: 0.16, onda: 'pulso25' }, 0.5);
-      s.nota({ frecuencia: frecuenciaDe('F5'), en: 0.88, duracion: 0.95, volumen: 0.17, onda: 'pulso25', cuerpo: 0.5, vibrato: true });
-      s.nota({ frecuencia: frecuenciaDe('A4'), en: 0.88, duracion: 0.95, volumen: 0.13, cuerpo: 0.5 });
-      s.nota({ frecuencia: frecuenciaDe('C3'), en: 0.5, duracion: 0.34, volumen: 0.18, onda: 'bajo' });
-      s.nota({ frecuencia: frecuenciaDe('F3'), en: 0.88, duracion: 0.95, volumen: 0.2, onda: 'bajo', cuerpo: 0.4 });
-    },
-  },
-  compra: {
-    prioridad: 2,
-    tocar(s) {
-      s.nota({ frecuencia: frecuenciaDe('D3'), hasta: frecuenciaDe('A2'), duracion: 0.1, volumen: 0.2 });
-      arpegio(s, 'F5 A5 D6', 0.065, { duracion: 0.16, volumen: 0.13, onda: 'pulso25' }, 0.03);
-    },
-  },
-  cofre: {
-    prioridad: 3,
-    atenua: 0.8,
-    tocar(s) {
-      // Tapa que cruje y luego la luz del oro.
-      s.nota({ frecuencia: 92, hasta: 150, duracion: 0.2, volumen: 0.17, onda: 'pulso12', ataque: 0.03 });
-      s.ruido({ duracion: 0.07, volumen: 0.2, tipo: 'lowpass', corte: 700, en: 0.2 });
-      arpegio(s, 'A4 D5 F5 A5 D6', 0.07, { duracion: 0.34, volumen: 0.12 }, 0.24);
-    },
-  },
-  rescate: {
-    prioridad: 3,
-    atenua: 0.9,
-    tocar(s) {
-      arpegio(s, 'C5 F5', 0.14, { duracion: 0.24, volumen: 0.2 });
-      s.nota({ frecuencia: frecuenciaDe('G5'), en: 0.28, duracion: 0.6, volumen: 0.2, cuerpo: 0.4, vibrato: true });
-      s.nota({ frecuencia: frecuenciaDe('C4'), en: 0.28, duracion: 0.6, volumen: 0.13, cuerpo: 0.4 });
-    },
-  },
-  pausa: {
-    prioridad: 2,
-    tocar(s) {
-      s.nota({ frecuencia: frecuenciaDe('A4'), duracion: 0.09, volumen: 0.16 });
-      s.nota({ frecuencia: frecuenciaDe('D4'), en: 0.07, duracion: 0.16, volumen: 0.18 });
-    },
-  },
 };
 
 /** Nombres válidos para `efecto()`. */
@@ -228,6 +89,8 @@ export class MotorAudio {
 
     this.nivel = 0;
     this.nivelAplicado = 0;
+    this.combo = 0;
+    this.faseJefe = 0;
     this.retumbar = null;
 
     this.voces = { musica: new Set(), efectos: new Set(), apagandose: new Set(), retumbar: new Set() };
@@ -284,13 +147,17 @@ export class MotorAudio {
    * @param {object} [opciones]
    * @param {number} [opciones.intensidad]  Volumen relativo, 0..1.5.
    * @param {number} [opciones.paso]        Combo: 'manzana' sube de tono.
+   * @param {number} [opciones.en]          Segundos de espera (el mordisco se ve
+   *        un poco después de que el motor lo decida).
+   * @param {number} [opciones.dura]        Segundos, en los que se estiran
+   *        ('jefeAviso' dura lo mismo que el aviso que se ve).
    */
-  efecto(nombre, { intensidad = 1, paso = 0 } = {}) {
+  efecto(nombre, { intensidad = 1, paso = 0, en: espera = 0, dura } = {}) {
     if (!Object.hasOwn(RECETAS, nombre) || !this.contexto || this.suspendido) return;
     if (!this.sonando()) {
       // Con el reloj parado las notas se amontonarían y saltarían todas
       // juntas: solo se recuerda la última, por si está a punto de arrancar.
-      this.pendiente = { nombre, opciones: { intensidad, paso }, hora: Date.now() };
+      this.pendiente = { nombre, opciones: { intensidad, paso, en: espera, dura }, hora: Date.now() };
       return;
     }
     if (!this.audible('efectos') || !(intensidad > 0)) return;
@@ -300,32 +167,56 @@ export class MotorAudio {
     this.ultimaVez[nombre] = ahora;
 
     const receta = RECETAS[nombre];
+    const inicio = ahora + limitar(Number(espera) || 0, 0, 2);
+    // Los finales callan lo cotidiano: nada debe pisarlos.
+    if (receta.calla) this.callar();
     // Ligera variación, para que no canse al repetirse cientos de veces.
     const fuerza = REALCE_EFECTOS * Math.min(intensidad, 1.5) * (1 + (this.azar() - 0.5) * 0.16);
     const desafinar = (this.azar() - 0.5) * 14;
-    const comun = { grupo: 'efectos', prioridad: receta.prioridad, destino: this.nodos.buses.efectos };
+    const comun = { grupo: 'efectos', nombre, prioridad: receta.prioridad, destino: this.nodos.buses.efectos };
     receta.tocar({
-      nota: ({ en = 0, volumen, ...datos }) => this.nota({ ...comun, desafinar, ...datos, tiempo: ahora + en, volumen: volumen * fuerza }),
-      ruido: ({ en = 0, volumen, ...datos }) => this.ruido({ ...comun, ...datos, tiempo: ahora + en, volumen: volumen * fuerza }),
-    }, paso);
+      azar: this.azar,
+      // Compás que suena: las sensibles del acorde afinan las manzanas.
+      armonia: this.pieza && this.audible('musica') ? this.compasActual() : null,
+      nota: ({ en = 0, volumen, ...datos }) => this.nota({ ...comun, desafinar, ...datos, tiempo: inicio + en, volumen: volumen * fuerza }),
+      ruido: ({ en = 0, volumen, ...datos }) => this.ruido({ ...comun, ...datos, tiempo: inicio + en, volumen: volumen * fuerza }),
+    }, paso, Number.isFinite(dura) ? limitar(dura, 0.2, 6) : undefined);
 
     if (receta.atenua) {
       const { gain } = this.nodos.atenuacion;
       gain.cancelScheduledValues(ahora);
-      gain.setTargetAtTime(0.3, ahora, 0.04);
-      gain.setTargetAtTime(1, ahora + receta.atenua, 0.3);
+      gain.setTargetAtTime(0.3, inicio, 0.04);
+      gain.setTargetAtTime(1, inicio + receta.atenua, 0.3);
     }
   }
 
   /**
-   * Cambia la música: 'silencio', 'campamento', 'pradera', 'cueva', 'descanso'.
+   * Corta un efecto que ya no viene a cuento (el mareo del jefe si lo aprietan
+   * antes de tiempo). Sin nombre, corta todos los que no sean de prioridad 4.
+   */
+  callar(nombre) {
+    if (!this.contexto) return;
+    const ahora = this.contexto.currentTime;
+    for (const voz of [...this.voces.efectos]) {
+      if (nombre ? voz.nombre !== nombre : voz.prioridad > PRIORIDAD_ALTA) continue;
+      if (voz.inicio > ahora) this.liberar(voz, true);
+      else this.apagarVoz(voz, ahora);
+    }
+  }
+
+  /**
+   * Cambia la música a uno de los MODOS de partituras.js.
    * Entrar y salir de 'descanso' ocurre al compás; lo demás, con un fundido.
-   * Fuera de 'pradera' y 'cueva' el peligro vuelve a 0.
+   * En los modos sin capas el peligro, la racha y la fase vuelven a 0.
    */
   ambiente(modo) {
     if (this.sinAudio || !Object.hasOwn(MODOS, modo) || modo === this.modo) return;
     this.modo = modo;
-    if (!MODOS[modo].capas) this.nivel = 0;
+    if (!MODOS[modo].capas) {
+      this.nivel = 0;
+      this.combo = 0;
+    }
+    if (!MODOS[modo].fases) this.faseJefe = 0;
     if (!this.sonando()) return; // se aplicará al arrancar
     this.aplicarPeligro(true);
     this.sincronizarMusica();
@@ -339,6 +230,23 @@ export class MotorAudio {
     if (!Number.isFinite(nivel)) return;
     this.nivel = MODOS[this.modo].capas ? limitar(nivel, 0, 1) : 0;
     if (this.sonando()) this.aplicarPeligro();
+  }
+
+  /** Racha de manzanas, 0..1: abre el adorno agudo. Repetirla no cuesta nada. */
+  racha(nivel) {
+    if (!Number.isFinite(nivel)) return;
+    const nuevo = MODOS[this.modo].capas ? limitar(nivel, 0, 1) : 0;
+    if (nuevo === this.combo) return;
+    this.combo = nuevo;
+    if (this.sonando()) this.aplicarPeligro(true);
+  }
+
+  /** Fase del jefe, 1..3 (0 = ninguna). Solo cuenta en los modos de jefe. */
+  fase(numero) {
+    const nueva = MODOS[this.modo].fases ? limitar(Math.floor(numero) || 0, 0, FASES.length - 1) : 0;
+    if (nueva === this.faseJefe) return;
+    this.faseJefe = nueva;
+    if (this.sonando()) this.aplicarPeligro(true);
   }
 
   /** La app pasa a segundo plano: se paran el reloj y el planificador. */
@@ -419,8 +327,7 @@ export class MotorAudio {
     compresor.ratio.value = 12;
     compresor.attack.value = 0.003;
     compresor.release.value = 0.16;
-    // El compresor del navegador sube el volumen por su cuenta: se compensa.
-    const salida = ganancia(0.7);
+    const salida = ganancia(SALIDA);
     maestro.connect(calidez);
     calidez.connect(compresor);
     compresor.connect(salida);
@@ -437,8 +344,17 @@ export class MotorAudio {
     fundido.connect(atenuacion);
     atenuacion.connect(buses.musica);
 
-    const capas = { base: ganancia(1), tension: ganancia(0), peligro: ganancia(0) };
+    const capas = { base: ganancia(1), tension: ganancia(0), peligro: ganancia(0), racha: ganancia(0) };
     for (const capa of Object.values(capas)) capa.connect(filtro);
+    // Un poco de anchura con auriculares; en mono no se pierde nada.
+    const aUnLado = (pan) => {
+      if (!c.createStereoPanner) return capas.base;
+      const nodo = guardar(c.createStereoPanner());
+      nodo.pan.value = pan;
+      nodo.connect(capas.base);
+      return nodo;
+    };
+    const lados = { izquierda: aUnLado(-0.35), derecha: aUnLado(0.35) };
 
     // Eco de la melodía: retardo con realimentación corta y apagada.
     const eco = ganancia(0);
@@ -452,13 +368,19 @@ export class MotorAudio {
     realimentacion.connect(retardo);
     colaEco.connect(filtro);
 
-    this.nodos = { todos, maestro, buses, atenuacion, fundido, filtro, capas, eco };
+    this.nodos = { todos, maestro, buses, atenuacion, fundido, filtro, capas, lados, eco, retardo, realimentacion };
     this.ondas = {
       pulso50: this.crearPulso(0.5),
       pulso25: this.crearPulso(0.25),
       pulso12: this.crearPulso(0.125),
       // Con armónicos, para que el bajo se oiga en el altavoz de un móvil.
-      bajo: this.crearOnda([1, 0.5, 0.32, 0.18, 0.1, 0.05]),
+      bajo: this.crearOnda([1, 0.62, 0.45, 0.3, 0.18, 0.1, 0.05]),
+      // Láminas: los parciales de una marimba (1-4-10) y un xilófono (1-3-6).
+      madera: this.crearOnda([1, 0, 0, 0.3, 0, 0, 0, 0, 0, 0.08]),
+      hueso: this.crearOnda([1, 0, 0.42, 0, 0, 0.2, 0, 0.06]),
+      vidrio: this.crearOnda([1, 0.08, 0.05, 0.2, 0, 0, 0.09]),
+      cana: this.crearOnda([1, 0.32, 0.2, 0.06, 0.05]),
+      trompa: this.crearOnda([0.8, 0.7, 0.5, 0.34, 0.22, 0.13, 0.08, 0.04]),
     };
     this.ruidos = { blanco: this.crearRuidoBlanco(), derrumbe: this.crearRuidoDerrumbe() };
   }
@@ -578,7 +500,7 @@ export class MotorAudio {
   }
 
   /** Pone la envolvente a una fuente, la conecta y la registra como voz. */
-  emitir(fuente, filtros, { tiempo, duracion, volumen, destino, eco, grupo, prioridad = 0, ataque = 0.005, cuerpo = 0 }) {
+  emitir(fuente, filtros, { tiempo, duracion, volumen, destino, eco, grupo, nombre, prioridad = 0, ataque = 0.005, cuerpo = 0 }) {
     const ganancia = this.contexto.createGain();
     const fin = tiempo + duracion;
     const subida = Math.min(ataque, duracion / 3);
@@ -591,7 +513,7 @@ export class MotorAudio {
     ganancia.connect(destino);
     if (eco) ganancia.connect(eco);
 
-    const voz = { fuente, ganancia, nodos: [fuente, ...filtros, ganancia], grupo, prioridad, inicio: tiempo, fin: fin + 0.02 };
+    const voz = { fuente, ganancia, nodos: [fuente, ...filtros, ganancia], grupo, nombre, prioridad, inicio: tiempo, fin: fin + 0.02 };
     fuente.onended = () => this.liberar(voz);
     fuente.stop(voz.fin);
     this.voces[grupo].add(voz);
@@ -626,7 +548,13 @@ export class MotorAudio {
     }
     const cupo = prioridad >= PRIORIDAD_ALTA ? TOPE_VOCES.apagandose : TOPE_VOCES.apagandose / 2;
     if (this.voces.apagandose.size >= cupo) return false;
-    const { gain } = elegida.ganancia;
+    this.apagarVoz(elegida, ahora);
+    return true;
+  }
+
+  /** Apaga una voz que ya suena en unos milisegundos, sin dar un clic. */
+  apagarVoz(voz, ahora) {
+    const { gain } = voz.ganancia;
     if (gain.cancelAndHoldAtTime) {
       gain.cancelAndHoldAtTime(ahora);
     } else {
@@ -635,12 +563,11 @@ export class MotorAudio {
       gain.setValueAtTime(valor, ahora);
     }
     gain.setTargetAtTime(0, ahora, 0.008);
-    vivas.delete(elegida);
-    elegida.grupo = 'apagandose';
-    elegida.fin = ahora + 0.05;
-    elegida.fuente.stop(elegida.fin);
-    this.voces.apagandose.add(elegida);
-    return true;
+    this.voces[voz.grupo].delete(voz);
+    voz.grupo = 'apagandose';
+    voz.fin = ahora + 0.05;
+    voz.fuente.stop(voz.fin);
+    this.voces.apagandose.add(voz);
   }
 
   // --------------------------------------------------------------------------
@@ -658,12 +585,21 @@ export class MotorAudio {
     const { capas } = this.nodos;
     capas.tension.gain.setTargetAtTime(this.fuerzaDe('tension'), ahora, 0.35);
     capas.peligro.gain.setTargetAtTime(this.fuerzaDe('peligro'), ahora, 0.35);
+    capas.racha.gain.setTargetAtTime(this.fuerzaDe('racha'), ahora, 0.35);
     this.aplicarRetumbar(ahora);
   }
 
-  /** Cuánto suena cada capa con el peligro actual, 0..1. */
+  /** Lo que aprieta la música: el derrumbe o la fase del jefe, lo que más. */
+  intensidad() {
+    return Math.max(this.nivel, FASES[this.faseJefe]);
+  }
+
+  /** Cuánto suena cada capa ahora mismo, 0..1. */
   fuerzaDe(capa) {
-    return capa === 'tension' ? entrada(this.nivel, 0.12, 0.5) : entrada(this.nivel, 0.5, 0.9);
+    // La última fase del jefe trae el adorno agudo aunque no haya combo.
+    if (capa === 'racha') return this.faseJefe === FASES.length - 1 ? 1 : this.combo;
+    const intensidad = this.intensidad();
+    return capa === 'tension' ? entrada(intensidad, 0.12, 0.5) : entrada(intensidad, 0.5, 0.9);
   }
 
   /** El derrumbe: ruido grave que crece y se aclara. Solo existe si se oye. */
@@ -696,9 +632,9 @@ export class MotorAudio {
       fuente.stop(ahora + 1.2);
       return;
     }
-    ganancia.gain.setTargetAtTime(0.2 * nivel ** 1.3, ahora, 0.2);
+    ganancia.gain.setTargetAtTime(0.15 * nivel ** 1.3, ahora, 0.2);
     // Al subir asoman los medios: un móvil no reproduce lo más grave.
-    filtro.frequency.setTargetAtTime(100 + 340 * nivel, ahora, 0.2);
+    filtro.frequency.setTargetAtTime(100 + 650 * nivel, ahora, 0.2);
   }
 
   // --------------------------------------------------------------------------
@@ -736,7 +672,7 @@ export class MotorAudio {
   empezarPieza(tiempo) {
     const { modo } = this;
     const arreglo = MODOS[modo].hereda ? MODOS.pradera : MODOS[modo];
-    this.pieza = { modo, arreglo, pendiente: null, compas: 0, paso: 0, siguiente: tiempo, duracionPaso: 0 };
+    this.pieza = { modo, arreglo, compases: PIEZAS[arreglo.pieza], vuelta: 0, pendiente: null, compas: 0, paso: 0, siguiente: tiempo, duracionPaso: 0 };
     this.medirPaso();
     this.nodos.fundido.gain.setTargetAtTime(1, tiempo, 0.06);
     this.aplicarFiltro(modo, tiempo);
@@ -759,19 +695,27 @@ export class MotorAudio {
     }
   }
 
+  compasActual() {
+    return this.pieza.compases[this.pieza.compas];
+  }
+
   aplicarFiltro(modo, tiempo) {
-    const { filtro, eco } = this.nodos;
+    const { filtro, eco, retardo, realimentacion } = this.nodos;
     const { arreglo } = this.pieza;
     filtro.frequency.cancelScheduledValues(this.contexto.currentTime);
     filtro.frequency.setTargetAtTime(MODOS[modo].corte, tiempo, 0.15);
     eco.gain.cancelScheduledValues(this.contexto.currentTime);
     eco.gain.setTargetAtTime(arreglo.melodia.eco, tiempo, 0.1);
+    // El eco propio de un bioma cae a tiempo con la música.
+    const [pasos, vuelta] = arreglo.eco || [];
+    retardo.delayTime.setValueAtTime(pasos ? (pasos * 15) / arreglo.tempo : 0.36, tiempo);
+    realimentacion.gain.setValueAtTime(vuelta || 0.35, tiempo);
   }
 
   /** Duración del paso. Con peligro la pieza se acelera hasta un 8 %. */
   medirPaso() {
     const { arreglo } = this.pieza;
-    this.pieza.duracionPaso = 60 / arreglo.tempo / 4 / (1 + 0.08 * this.nivel);
+    this.pieza.duracionPaso = 60 / arreglo.tempo / 4 / (1 + 0.08 * this.intensidad());
   }
 
   arrancarPlanificador() {
@@ -796,7 +740,7 @@ export class MotorAudio {
     if (pieza.siguiente < ahora) {
       const perdidos = Math.ceil((ahora - pieza.siguiente) / pieza.duracionPaso);
       const posicion = pieza.compas * PASOS_POR_COMPAS + pieza.paso + perdidos;
-      pieza.compas = Math.floor(posicion / PASOS_POR_COMPAS) % PIEZA.length;
+      pieza.compas = Math.floor(posicion / PASOS_POR_COMPAS) % pieza.compases.length;
       pieza.paso = posicion % PASOS_POR_COMPAS;
       pieza.siguiente += perdidos * pieza.duracionPaso;
     }
@@ -808,7 +752,8 @@ export class MotorAudio {
       pieza.paso += 1;
       if (pieza.paso === PASOS_POR_COMPAS) {
         pieza.paso = 0;
-        pieza.compas = (pieza.compas + 1) % PIEZA.length;
+        pieza.compas = (pieza.compas + 1) % pieza.compases.length;
+        if (pieza.compas === 0) pieza.vuelta += 1;
       }
     }
   }
@@ -828,25 +773,28 @@ export class MotorAudio {
   /** Toca todo lo que cae en el paso actual, capa por capa. */
   tocarPaso() {
     const { pieza } = this;
-    const { capas, eco } = this.nodos;
+    const { capas, lados, eco } = this.nodos;
     const { arreglo, paso, duracionPaso, siguiente: tiempo } = pieza;
-    const compas = PIEZA[pieza.compas];
+    const compas = this.compasActual();
     const comun = { grupo: 'musica', tiempo };
-    const { melodia, arpegio: acompanamiento, bajo, escobilla } = arreglo;
+    const { melodia, arpegio: acompanamiento, bajo, escobilla, golpes, racha } = arreglo;
 
     // --- Base ---
-    const nota = pieza.compas < melodia.compases && compas.melodia.find((n) => n.paso === paso);
+    const callada = pieza.vuelta % 2 === 1 && pieza.compas < (melodia.calla || 0);
+    const nota = !callada && pieza.compas < melodia.compases && compas.melodia.find((n) => n.paso === paso);
     if (nota) {
       const duracion = nota.pasos * duracionPaso * 0.95;
+      const { respuesta } = melodia;
+      const canta = respuesta && pieza.compas >= respuesta.desde ? respuesta : melodia;
       this.nota({
-        ...comun, destino: capas.base, eco, frecuencia: nota.frecuencia * melodia.octava, onda: melodia.onda,
-        duracion, volumen: melodia.volumen * (0.94 + this.azar() * 0.12), ataque: 0.012, cuerpo: 0.55, vibrato: duracion > 0.4,
+        ...comun, destino: capas.base, eco, frecuencia: nota.frecuencia * canta.octava, onda: canta.onda,
+        duracion, volumen: canta.volumen * (0.94 + this.azar() * 0.12), ataque: melodia.seca ? 0.003 : 0.012, cuerpo: melodia.seca ? 0 : 0.55, vibrato: !melodia.seca && duracion > 0.4,
       });
     }
     const grado = acompanamiento.patron[paso];
     if (grado !== '.') {
       this.nota({
-        ...comun, destino: capas.base, frecuencia: compas.acorde[grado], onda: acompanamiento.onda,
+        ...comun, destino: lados.izquierda, eco: acompanamiento.eco && eco, frecuencia: compas.acorde[grado], onda: acompanamiento.onda,
         duracion: acompanamiento.pasos * duracionPaso, volumen: acompanamiento.volumen * (0.88 + this.azar() * 0.24),
       });
     }
@@ -862,18 +810,34 @@ export class MotorAudio {
       this.ruido({ ...comun, destino: capas.base, tipo: 'highpass', corte: 4500, duracion: 0.05, volumen: 0.05 * golpe(escobilla) });
     }
 
+    if (golpes && pieza.modo !== 'descanso') {
+      for (const [instrumento, ritmo] of golpes) {
+        if (golpe(ritmo)) this.golpear(instrumento, comun, golpe(ritmo));
+      }
+    }
+
+    // --- Racha ---
+    if (racha && this.fuerzaDe('racha') > 0 && racha.patron[paso] !== '.') {
+      this.nota({
+        ...comun, destino: capas.racha, frecuencia: compas.acorde[racha.patron[paso]] * racha.octava, onda: racha.onda,
+        duracion: 2.5 * duracionPaso, volumen: racha.volumen * (0.88 + this.azar() * 0.24),
+      });
+    }
+
     // --- Tensión --- (una capa cerrada no gasta voces)
     if (this.fuerzaDe('tension') > 0) {
       const destino = capas.tension;
       const pulso = TENSION.pulso[paso];
       if (pulso !== '.') {
-        this.nota({ ...comun, destino, frecuencia: compas.bajo[pulso] * 2, onda: 'pulso25', duracion: 0.11, volumen: 0.1 });
+        this.nota({ ...comun, destino, frecuencia: compas.bajo[pulso] * 2, onda: 'pulso25', duracion: 0.11, volumen: 0.16 });
       }
       if (golpe(TENSION.bombo)) {
         this.nota({ ...comun, destino, frecuencia: 150, hasta: 48, duracion: 0.16, volumen: 0.34 * golpe(TENSION.bombo) });
+        // La maza: en un móvil el bombo solo se oye por su golpe.
+        this.ruido({ ...comun, destino, tipo: 'bandpass', corte: 950, duracion: 0.03, volumen: 0.42 * golpe(TENSION.bombo) });
       }
       if (golpe(TENSION.cascabel)) {
-        this.ruido({ ...comun, destino, tipo: 'bandpass', corte: 5200, duracion: 0.045, volumen: 0.12 * golpe(TENSION.cascabel) });
+        this.ruido({ ...comun, destino, tipo: 'bandpass', corte: 5200, duracion: 0.045, volumen: 0.15 * golpe(TENSION.cascabel) });
       }
     }
 
@@ -881,11 +845,31 @@ export class MotorAudio {
     if (this.fuerzaDe('peligro') > 0) {
       const destino = capas.peligro;
       const roce = PELIGRO.roce[paso] === '1' ? 2 ** (1 / 12) : 1;
-      this.nota({ ...comun, destino, frecuencia: compas.bajo[0] * 4 * roce, onda: 'pulso12', duracion: 0.085, volumen: 0.07 });
+      this.nota({ ...comun, destino, frecuencia: compas.bajo[0] * 4 * roce, onda: 'pulso12', duracion: 0.085, volumen: 0.13 });
       if (golpe(PELIGRO.tambor)) {
         this.nota({ ...comun, destino, frecuencia: 210, hasta: 85, duracion: 0.13, volumen: 0.26 * golpe(PELIGRO.tambor) });
-        this.ruido({ ...comun, destino, tipo: 'lowpass', corte: 1600, duracion: 0.07, volumen: 0.14 * golpe(PELIGRO.tambor) });
+        this.ruido({ ...comun, destino, tipo: 'lowpass', corte: 1600, duracion: 0.07, volumen: 0.24 * golpe(PELIGRO.tambor) });
       }
+    }
+  }
+
+  /** Percusión propia de cada bioma. Dos voces por golpe, como mucho. */
+  golpear(instrumento, comun, fuerza) {
+    const { capas, lados, eco } = this.nodos;
+    const v = fuerza * (0.9 + this.azar() * 0.2);
+    if (instrumento === 'tronco') {
+      this.nota({ ...comun, destino: capas.base, frecuencia: 240, hasta: 120, onda: 'madera', duracion: 0.09, volumen: 0.17 * v });
+    } else if (instrumento === 'hojas') {
+      this.ruido({ ...comun, destino: lados.derecha, tipo: 'highpass', corte: 3800, duracion: 0.07, ataque: 0.02, volumen: 0.05 * v });
+    } else if (instrumento === 'gota') {
+      const tono = 700 + 500 * this.azar();
+      this.nota({ ...comun, destino: lados.derecha, eco, frecuencia: tono, hasta: tono * 1.7, onda: 'sine', duracion: 0.07, volumen: 0.09 * v });
+    } else if (instrumento === 'hueso') {
+      this.nota({ ...comun, destino: lados.derecha, frecuencia: 880 + 160 * this.azar(), onda: 'hueso', duracion: 0.035, volumen: 0.13 * v });
+    } else if (instrumento === 'yunque') {
+      // Dos parciales que no casan: metal golpeado.
+      this.nota({ ...comun, destino: lados.derecha, frecuencia: 1174, onda: 'sine', duracion: 0.35, volumen: 0.06 * v });
+      this.nota({ ...comun, destino: lados.derecha, frecuencia: 1174 * 2.67, onda: 'sine', duracion: 0.16, volumen: 0.04 * v });
     }
   }
 }

@@ -67,14 +67,15 @@ test('K-09: se puede pausar y seguir en cualquier estado, y nada avanza en pausa
 });
 
 test('K-09: si la transición acaba en pausa, el nivel siguiente espera a «Continuar»', () => {
-  const { motor, jugar } = partida();
+  const { motor, jugar, avanzar } = partida();
   jugar();
   motor.completeLevel();
   assert.equal(motor.state, 'transition');
   motor.pause();
-  motor.continueTransition();
+  avanzar(3000);
   assert.equal(motor.levelState.n, 1);
   motor.resume();
+  avanzar(700);
   assert.equal(motor.levelState.n, 2);
   assert.equal(motor.state, 'countdown');
 });

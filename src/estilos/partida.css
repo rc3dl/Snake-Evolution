@@ -144,8 +144,6 @@
 @keyframes golpe { from { transform: scale(1.2); } }
 
 /* ---- Paso por la trampilla -------------------------------------------------------------- */
-.tunnel-layer { position: absolute; inset: 0; z-index: 12; pointer-events: none; }
-.tunnel-fade { position: fixed; inset: 0; z-index: 60; background: var(--noche); pointer-events: none; }
 
 /* ---- Pausa ------------------------------------------------------------------------------- */
 .pausa { display: grid; gap: 14px; width: min(25rem, 100%); max-height: 100%; padding: 18px 20px; overflow-y: auto; text-align: center; }
@@ -189,6 +187,11 @@
 .carta-rareza--legendaria { color: #7c4a08; }
 .carta--maldita :is(.carta-familia, .carta-rareza) { color: #e39a82; }
 .carta-tecla { position: absolute; bottom: -38px; left: 50%; transform: translateX(-50%); }
+
+/* Primero se ve el mordisco; después entran el fondo y las cartas, una tras otra. */
+.overlay--cartas { animation: carta-fondo 160ms 140ms steps(4, end) both; }
+.overlay--cartas .carta { animation: aparecer 180ms calc(140ms + var(--orden, 0) * 50ms) steps(4, end) backwards; }
+@keyframes carta-fondo { from { opacity: 0; } }
 
 @media (hover: hover) {
   .carta:hover { transform: translateY(-9px); }

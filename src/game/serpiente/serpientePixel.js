@@ -366,10 +366,14 @@ export const cod = (v) => (v.x + 1) * 3 + v.y + 1;
  *   tiempo     ms del motor; 0 con movimiento reducido
  *   modo       'normal' | 'destello' | 'encendido' | 'apagado', o una función
  *              (distancia a la cabeza en px) => modo, para apagarla por tramos
+ *   dentro     px de cuerpo que ya han entrado por la trampilla (sin cabeza)
  *   bultos     distancias a la cabeza (px) de los bocados que bajan por el cuerpo
  */
-export function dibujarSerpiente(b, { criatura, celdas, previas, t, dir, tiempo = 0, gesto = 'normal', modo = 'normal', bultos = [] }) {
-  const { piezas, cabeza, largo } = plan({ celdas, previas, t, dir });
+export function dibujarSerpiente(b, { criatura, celdas, previas, t, dir, tiempo = 0, gesto = 'normal', modo = 'normal', bultos = [], dentro = 0 }) {
+  const recorrido = plan({ celdas, previas, t: dentro ? 1 : t, dir });
+  const { cabeza, largo } = recorrido;
+  // Lo que ya entró no se pinta; el resto avanza por el mismo camino.
+  const piezas = dentro ? recorrido.piezas.map((p) => ({ ...p, s0: p.s0 + dentro })).filter((p) => p.s0 - 8 < largo + PUNTA) : recorrido.piezas;
   const modoEn = typeof modo === 'function' ? modo : () => modo;
   const cuadro = Math.floor(tiempo / (criatura.msCuadro || 140)) % cuadrosDe(criatura);
   const dibujos = piezas.map((p) => {
@@ -384,12 +388,13 @@ export function dibujarSerpiente(b, { criatura, celdas, previas, t, dir, tiempo 
   const hy = cabeza.y + 8 - L / 2;
 
   // Sombra: la misma silueta, 3 px más abajo.
-  b.globalAlpha = 0.35;
+  const opacidad = b.globalAlpha;
+  b.globalAlpha = 0.35 * opacidad;
   piezas.forEach((p, i) => { const d = dibujos[i]; b.drawImage(d.c.sombra, d.x, d.y, T, T, p.x, p.y + 3, T, T); });
-  b.drawImage(lc.sombra, hx, hy + 3);
-  b.globalAlpha = 1;
+  if (!dentro) b.drawImage(lc.sombra, hx, hy + 3);
+  b.globalAlpha = opacidad;
   piezas.forEach((p, i) => { const d = dibujos[i]; b.drawImage(d.c.dibujo, d.x, d.y, T, T, p.x, p.y, T, T); });
-  b.drawImage(lc.dibujo, hx, hy);
+  if (!dentro) b.drawImage(lc.dibujo, hx, hy);
   return cabeza;
 }
 

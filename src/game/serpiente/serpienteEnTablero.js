@@ -5,21 +5,6 @@
 import { criaturaDe } from './criaturas/index.js';
 import { T, dibujarSerpiente } from './serpientePixel.js';
 
-const MS_POR_CASILLA = 35; // velocidad del bocado, ver game-feel/EVENTOS.md
-const bocados = new WeakMap(); // levelState -> { tick, tiempos }
-
-function bultosDe(engine, L) {
-  let r = bocados.get(L);
-  if (!r) { r = { tick: -1, tiempos: [] }; bocados.set(L, r); }
-  if (r.tick !== engine.lastTickAt) {
-    r.tick = engine.lastTickAt;
-    if (L.prevSnake && L.snake.length > L.prevSnake.length) r.tiempos.push(engine.lastTickAt);
-  }
-  const fin = L.snake.length * T;
-  r.tiempos = r.tiempos.filter((t0) => ((engine.time - t0) / MS_POR_CASILLA) * T < fin && engine.time - t0 < 1200);
-  return r.tiempos.map((t0) => ((engine.time - t0) / MS_POR_CASILLA) * T);
-}
-
 /** Gesto de la cabeza. Función pura y comprobable. */
 export function gestoDe({ muerta, cabeza, dir, manzanas, pendiente, tiempo, quieta }) {
   if (muerta) return 'ko';
@@ -37,26 +22,49 @@ export function gestoDe({ muerta, cabeza, dir, manzanas, pendiente, tiempo, quie
   return 'normal';
 }
 
+/** Color de cada tramo (px desde la cabeza): muerte, golpe, y combo encendido. */
+function modoDe(engine, fx, largo) {
+  if (fx.apagado) {
+    const hasta = fx.parte(fx.apagado.desde, fx.apagado.dura) * largo;
+    return (s) => (s <= hasta ? 'apagado' : 'normal');
+  }
+  if (fx.destello) return 'destello';
+  if (engine.comboMult() > 1) return 'encendido';
+  if (fx.comboFin) { // se apaga de la cola a la cabeza
+    const queda = (1 - fx.parte(fx.comboFin.desde, fx.comboFin.dura)) * largo;
+    return (s) => (s < queda ? 'encendido' : 'normal');
+  }
+  return 'normal';
+}
+
 /**
- * Sustituye al dibujo de cuerpo y cabeza de `drawSnake`. Devuelve el centro de
+ * Dibuja la serpiente del jugador y lo que suelta la Muda. Devuelve el centro de
  * la cabeza en px del búfer, para el anillo del escudo y el halo de impulso.
  */
-export function pintarSerpiente(b, engine, t, modo) {
+export function pintarSerpiente(b, engine, t) {
   const L = engine.levelState;
+  const fx = engine.visuales;
   const quieta = Boolean(engine.options.reducirMovimiento);
-  const muerta = Boolean(engine.deathCell);
+  const largo = L.snake.length * T;
+  const comun = { criatura: criaturaDe(engine.options.aspecto), dir: L.dir, tiempo: quieta ? 0 : engine.time };
+  if (fx.piel) {
+    b.globalAlpha = 1 - fx.parte(fx.piel.desde, fx.piel.dura);
+    dibujarSerpiente(b, { ...comun, celdas: fx.piel.celdas, previas: null, t: 1, modo: 'destello', dentro: 1 });
+    b.globalAlpha = 1;
+  }
+  const gesto = fx.gracia || fx.fantasmas.length ? 'boca' : gestoDe({
+    muerta: Boolean(engine.deathCell), cabeza: L.snake[0], dir: L.dir, manzanas: L.apples, pendiente: L.pending && L.pending[0], tiempo: engine.time, quieta,
+  });
   const esquina = dibujarSerpiente(b, {
-    criatura: criaturaDe(engine.options.aspecto),
+    ...comun,
     celdas: L.snake,
     previas: L.prevSnake,
     t,
-    dir: L.dir,
-    tiempo: quieta ? 0 : engine.time,
-    gesto: gestoDe({
-      muerta, cabeza: L.snake[0], dir: L.dir, manzanas: L.apples, pendiente: L.pending && L.pending[0], tiempo: engine.time, quieta,
-    }),
-    modo: modo || (L.shieldFlash > 0 ? 'destello' : 'normal'),
-    bultos: quieta ? [] : bultosDe(engine, L),
+    gesto,
+    modo: modoDe(engine, fx, largo),
+    bultos: fx.posicionBultos().map((s) => s * T),
+    // Entra por la trampilla: el cuerpo avanza y desaparece al llegar a ella.
+    dentro: fx.entrada ? Math.max(1, Math.round((fx.parte(fx.entrada.desde, fx.entrada.tarda * 0.78) * (largo + T)) / 2) * 2) : 0,
   });
   return { x: esquina.x + 8, y: esquina.y + 8 };
 }

@@ -26,14 +26,6 @@ const VIOLETA = '#b48cff';
 // Halo de la manzana según su multiplicador por distancia al derrumbe.
 const HALO = { 0.5: 0.3, 1: 0.55, 2: 1, 3: 1.4 };
 
-const FLOAT_STYLE = {
-  coin: { color: '#f1e4c3', scale: 0.6 },
-  gold: { color: '#ffcb62', scale: 0.7 },
-  'coin-warm': { color: '#f09a34', scale: 0.76 },
-  'coin-hot': { color: '#ffedb0', scale: 0.9 },
-  shield: { color: '#7fc4cf', scale: 0.65 },
-};
-
 /** Icono pixel de la interfaz, para dibujarlo en el tablero. */
 const spriteIcono = (nombre) => deTexto(`icono:${nombre}`, ICONOS_JUEGO[nombre], PALETA_JUEGO, T / ICONOS_JUEGO[nombre].length);
 
@@ -256,6 +248,7 @@ function drawSnake(b, engine) {
   const time = engine.time;
   const quieto = engine.options.reducirMovimiento;
   const { x: cx, y: cy } = pintarSerpiente(b, engine, slideProgress(engine));
+  if (engine.visuales.entrada) return;
   if (L.effects.impulso > 0) halo(b, cx, cy, 22, '#ffcb62', 0.5);
   if (engine.run.shieldUses > 0) anillo(b, cx, cy, 14, '#7fc4cf', 0.55 + (quieto ? 0.2 : Math.abs(Math.sin(time / 260)) * 0.35));
   if (L.invuln > 0) anillo(b, cx, cy, 16 + (quieto ? 0 : Math.round(Math.sin(time / 90))), '#e6faff', 0.9);
@@ -345,21 +338,6 @@ function hardText(ctx, text, x, y, color) {
   ctx.fillText(text, x, y);
 }
 
-function drawFloats(ctx, L, cell) {
-  L.floats.forEach((f) => {
-    const style = FLOAT_STYLE[f.kind] || FLOAT_STYLE.coin;
-    const progress = 1 - f.ttl / f.max;
-    const cx = (f.x + 0.5) * cell;
-    const cy = Math.round((f.y + 0.2 - progress * 0.8) * cell);
-    ctx.save();
-    ctx.globalAlpha = Math.max(0, 1 - progress);
-    ctx.font = `${Math.max(15, Math.round(cell * style.scale))}px ${LETRA}`;
-    ctx.textAlign = 'center';
-    hardText(ctx, f.text, Math.round(cx), cy, style.color);
-    ctx.restore();
-  });
-}
-
 function drawRestLabels(ctx, engine, cell) {
   const L = engine.levelState;
   if (!L.rest) return;
@@ -393,6 +371,7 @@ export function draw(engine) {
   const ctx = engine.ctx;
   if (!L || !ctx) return;
 
+  const fx = engine.visuales;
   const bioma = biomaDe(L.n, L.rest);
   const buf = getBuffer(L.cols * T, L.rows * T);
   const b = buf.ctx;
@@ -416,18 +395,27 @@ export function draw(engine) {
   drawSweep(b, L, engine.time);
   drawHazard(b, engine, bioma);
   drawForecast(b, engine, bioma);
+  fx.dibujarPuntales(b, L);
   drawMovers(b, L, engine.time);
   drawRadar(b, engine, adorno);
+  fx.dibujar(b, 'debajo');
   drawApples(b, engine, adorno);
-  if (engine.state !== 'transition') drawSnake(b, engine);
+  // Ya comidas, pero la boca todavía no ha llegado.
+  fx.fantasmas.forEach((f) => dibujarObjeto(b, MANZANAS[f.tipo][0], f.x * T, f.y * T - 1));
+  drawSnake(b, engine);
   drawDeath(b, engine);
+  fx.dibujar(b, 'encima');
+  fx.dibujarCortina(b, L.cols, L.rows);
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(buf, 0, 0, engine.canvas.width, engine.canvas.height);
+  const { x: sx, y: sy } = fx.sacudida();
+  if (sx || sy) { ctx.fillStyle = '#0c1113'; ctx.fillRect(0, 0, engine.canvas.width, engine.canvas.height); }
+  const escala = engine.canvas.width / buf.width;
+  ctx.drawImage(buf, sx * escala, sy * escala, engine.canvas.width, engine.canvas.height);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
   const cell = size / L.cols;
   drawRestLabels(ctx, engine, cell);
-  drawFloats(ctx, L, cell);
+  fx.dibujarRotulos(ctx, cell, LETRA);
 }

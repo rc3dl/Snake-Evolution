@@ -3,10 +3,10 @@ import SnakeEngine from '@/game/engine';
 import { HudAbajo, HudArriba, HudDerecho, HudIzquierdo } from '@/components/game/Hud';
 import GuiaGestos from '@/components/game/GuiaGestos';
 import CardChoice from '@/components/game/CardChoice';
-import TunnelTransition from '@/components/game/TunnelTransition';
 import { PAUSA_MS, ReconocedorGestos } from '@/lib/gestos';
 import { mantenerPantalla, useBotonAtras, useConsulta, useEsTactil, vibrar } from '@/lib/movil';
-import { ponerAmbiente, ponerPeligro, sonar } from '@/audio/sonido';
+import { crearVibrador } from '@/lib/vibraciones';
+import { ponerAmbiente, ponerPeligro, ponerRacha, presentarSonido } from '@/audio/sonido';
 
 // Clave donde se recuerda que el jugador ya vio la guía de gestos.
 const CLAVE_GUIA = 'snake_evolution_guia_gestos_v1';
@@ -41,7 +41,6 @@ export default function GameScreen({ runOptions, onFinish, onCheckpoint }) {
   const [snap, setSnap] = useState(null);
   const [offer, setOffer] = useState(null);
   const [boardSize, setBoardSize] = useState(320);
-  const [tunnel, setTunnel] = useState(null);
   const [ya, setYa] = useState(false);
   const [mostrarGuia, setMostrarGuia] = useState(() => !guiaYaVista());
   const prevCount = useRef(0);
@@ -65,19 +64,19 @@ export default function GameScreen({ runOptions, onFinish, onCheckpoint }) {
 
   useEffect(() => {
     if (!canvasRef.current) return undefined;
+    const vibrarEvento = crearVibrador(vibrar);
     const engine = new SnakeEngine({
       canvas: canvasRef.current,
       options: runOptions,
       save: runOptions.save,
       onSnapshot: setSnap,
       onOffer: (cards, meta) => setOffer({ cards, meta }),
-      onEnd: (res) => {
-        vibrar([40, 50, 90]);
-        finishRef.current(res);
-      },
-      onTransition: (data) => setTunnel(data),
+      onEnd: (res) => finishRef.current(res),
       onCheckpoint: (avance) => avanceRef.current?.(avance),
-      onSonido: sonar,
+      onEvento: (id, datos) => {
+        presentarSonido(id, datos);
+        vibrarEvento(id, datos);
+      },
     });
     engineRef.current = engine;
     engine.resize();
@@ -138,19 +137,22 @@ export default function GameScreen({ runOptions, onFinish, onCheckpoint }) {
     };
   }, []);
 
-  // Música según el lugar, y más tensa cuanto más cerca está el derrumbe.
-  const enDescanso = Boolean(snap?.rest);
-  const zona = snap?.zone;
+  // Música según el bioma del nivel, más viva con la racha y más tensa cuanto más cerca está el derrumbe.
+  const bioma = snap?.bioma;
+  const nivelActual = snap?.level;
+  const combo = snap?.combo || 0;
   const cercania = snap?.hazard ? Math.max(0, 1 - snap.hazard.rowsToSnake / 6) : 0;
   const enPausa = snap?.state === 'paused';
   useEffect(() => {
-    if (zona) ponerAmbiente(enDescanso ? 'descanso' : zona === 'cave' ? 'cueva' : 'pradera');
-  }, [zona, enDescanso]);
+    if (bioma) ponerAmbiente(bioma); // cada bioma tiene una pieza con su nombre
+  }, [bioma]);
+  useEffect(() => {
+    ponerRacha(combo);
+  }, [combo, nivelActual]);
   useEffect(() => {
     ponerPeligro(enPausa ? 0 : cercania);
   }, [cercania, enPausa]);
   useEffect(() => {
-    if (enPausa) sonar('pausa');
     mantenerPantalla(!enPausa);
   }, [enPausa]);
   useEffect(() => () => mantenerPantalla(false), []);
@@ -195,18 +197,15 @@ export default function GameScreen({ runOptions, onFinish, onCheckpoint }) {
         if (!gestoDisponible()) return;
         moveDirection(dir);
         ocultarGuia();
-        vibrar(6);
       },
       alHabilidad: (ranura) => {
         const engine = engineRef.current;
         if (!engine || offerRef.current || engine.state !== 'playing') return;
         engine.activate(ranura);
-        vibrar(16);
       },
       alPausa: () => {
         if (offerRef.current) return;
         pausar();
-        vibrar(28);
       },
     });
   }
@@ -217,6 +216,7 @@ export default function GameScreen({ runOptions, onFinish, onCheckpoint }) {
 
   const alBajar = (e) => {
     if (ignorarEvento(e)) return;
+    if (engineRef.current?.saltarFinal()) return;
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* captura opcional */ }
     reconocedor.current.bajar(e.pointerId, e.clientX, e.clientY, performance.now());
     window.clearTimeout(temporizadorPausa.current);
@@ -240,11 +240,6 @@ export default function GameScreen({ runOptions, onFinish, onCheckpoint }) {
   };
 
   useEffect(() => () => window.clearTimeout(temporizadorPausa.current), []);
-
-  const endTunnel = () => {
-    setTunnel(null);
-    engineRef.current?.continueTransition();
-  };
 
   const countdown = snap?.countdown || 0;
   const showCount = snap?.state === 'countdown' && countdown > 0;
@@ -310,16 +305,6 @@ export default function GameScreen({ runOptions, onFinish, onCheckpoint }) {
             </div>
           )}
 
-          {tunnel && (
-            <TunnelTransition
-              from={tunnel.from}
-              to={tunnel.to}
-              count={Math.min(14, Math.max(6, tunnel.segments))}
-              duration={runOptions.reducirMovimiento ? 350 : 1200}
-              aspecto={runOptions.aspecto}
-              onDone={endTunnel}
-            />
-          )}
         </div>
       </div>
 

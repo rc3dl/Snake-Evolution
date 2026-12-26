@@ -2,16 +2,17 @@ import React, { useEffect, useRef } from 'react';
 import IconoPixel from '@/components/ui/IconoPixel';
 import { CONFIG } from '@/game/config';
 
+const ADMITE_MS = 260;
 const ROMANOS = ['I', 'II', 'III'];
 const RAREZAS = { comun: 'Común', rara: 'Rara', epica: 'Épica', legendaria: 'Legendaria' };
 // Cada familia tiene su propio marco (herramientas/generar_interfaz.py).
 const MARCOS = { Valor: 'valor', Movilidad: 'movilidad', Defensa: 'defensa', Economía: 'economia', Maldita: 'maldita' };
 
-function Carta({ carta, tecla, alElegir }) {
+function Carta({ carta, tecla, orden, alElegir }) {
   const maldita = carta.kind === 'curse';
   const nivel = ROMANOS[carta.level - 1];
   return (
-    <button type="button" className={`carta card-choice carta--${maldita ? 'maldita' : MARCOS[carta.type] || 'valor'}`} onClick={alElegir}>
+    <button type="button" className={`carta card-choice carta--${maldita ? 'maldita' : MARCOS[carta.type] || 'valor'}`} style={{ '--orden': orden }} onClick={alElegir}>
       <span className="carta-familia">{carta.type}</span>
       <span className="carta-dibujo"><IconoPixel nombre={`carta-${carta.id}`} px={5} /></span>
       <span className="carta-nombre">{carta.name}</span>
@@ -28,7 +29,13 @@ function Carta({ carta, tecla, alElegir }) {
 // ninguna carta: quien venía pulsando Espacio la elegiría sin querer.
 export default function CardChoice({ offer, hazard, onChoose, onReroll }) {
   const elegirRef = useRef(null);
-  elegirRef.current = (i) => offer?.cards[i] && onChoose(offer.cards[i].id);
+  // Las cartas aparecen cuando ya se ha visto el mordisco; hasta entonces un giro
+  // que llega tarde no debe elegir ninguna.
+  const abierta = useRef(performance.now());
+  const elegir = (carta) => {
+    if (carta && performance.now() - abierta.current >= ADMITE_MS) onChoose(carta.id);
+  };
+  elegirRef.current = (i) => elegir(offer?.cards[i]);
   useEffect(() => {
     const alTeclear = (e) => {
       if (/^[1-4]$/.test(e.key) && !e.repeat) elegirRef.current(Number(e.key) - 1);
@@ -41,8 +48,8 @@ export default function CardChoice({ offer, hazard, onChoose, onReroll }) {
   const relanzar = offer.meta?.rerolls || 0;
 
   return (
-    <div className="overlay" role="dialog" aria-label="Elige una carta">
-      <div className="eleccion animate-pop">
+    <div className="overlay overlay--cartas" role="dialog" aria-label="Elige una carta">
+      <div className="eleccion">
         <h2 className="titulo">Elige una carta</h2>
         {hazard && (
           <p className="eleccion-peligro">
@@ -51,7 +58,7 @@ export default function CardChoice({ offer, hazard, onChoose, onReroll }) {
         )}
         <div className="eleccion-cartas">
           {offer.cards.map((carta, i) => (
-            <Carta key={carta.id} carta={carta} tecla={i + 1} alElegir={() => onChoose(carta.id)} />
+            <Carta key={carta.id} carta={carta} tecla={i + 1} orden={i} alElegir={() => elegir(carta)} />
           ))}
         </div>
         {relanzar > 0 && (

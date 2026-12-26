@@ -1,19 +1,23 @@
 // Capturas y medidas del juego real en un navegador.
 //
 //   npm run dev -- --port 5199          (en otra terminal)
-//   npm run capturar -- <carpeta> [filtro] [--medir]
+//   npm run capturar -- <carpeta> [filtro] [--medir] [--tiras]
+//
+// --tiras: los efectos fotograma a fotograma, en una imagen por momento (el reloj
+// del motor se mueve a mano, así que siempre salen los mismos instantes).
 //
 // Necesita Playwright, que no es dependencia del proyecto: se busca en el proyecto,
 // en la instalación global y en @playwright/cli. Con --medir mide además cuánto
 // cuesta dibujar un fotograma, con la CPU frenada para imitar un teléfono modesto
 // (orienta y compara versiones; no sustituye a un teléfono de verdad).
 import { execSync } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
 const URL_JUEGO = process.env.URL_JUEGO || 'http://localhost:5199/';
 const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const tiras = process.argv.includes('--tiras');
 const medir = process.argv.includes('--medir');
 const carpeta = path.resolve(args[0] || 'capturas');
 const filtro = args[1] || '';
@@ -53,6 +57,7 @@ function preparar(o) {
   window.motor = motor;
   motor.seed = o.semilla || 'CAPTUR'; // siempre los mismos mapas: las capturas se pueden comparar
   motor.lastGrids = [];
+  motor.run.cards = {}; motor.run.shieldUses = 0; motor.run.activeOrder = []; // el amuleto da una carta al azar
   if (o.nivel) motor.loadLevel(o.nivel);
   const L = motor.levelState;
   if (o.derrumbe) { L.hazard.delay = 0; L.hazard.covered = o.derrumbe; L.hazard.timer = motor.hazardInterval() - (o.aviso ?? 4); }
@@ -146,6 +151,7 @@ async function abrir(perfil, guardado = GUARDADO) {
 for (const [medida, perfil] of Object.entries({ movil: MOVIL, pequeno: PEQUENO, tumbado: TUMBADO, pc: PC })) {
   for (const [nombre, escena] of Object.entries(ESCENAS)) {
     const id = `${nombre}--${medida}`;
+    if (tiras) continue;
     if (filtro ? !new RegExp(filtro).test(id) : medida === 'pequeno' || medida === 'tumbado') continue;
     const { p, contexto } = await abrir(perfil);
     try {
@@ -154,6 +160,56 @@ for (const [medida, perfil] of Object.entries({ movil: MOVIL, pequeno: PEQUENO, 
       console.log(id);
     } catch (e) { fallos += 1; console.log(`  FALLO en ${id}: ${e.message.split('\n')[0]}`); }
     await contexto.close();
+  }
+}
+
+// Cada momento: escena, lo que ocurre en 0 ms y los instantes que se fotografían.
+const MOMENTOS = {
+  manzana: [{ nivel: 1, largo: 8 }, "const h = L.snake[0]; motor.run.combo = 4; motor.run.comboTimer = 20; const n = { x: h.x + L.dir.x, y: h.y + L.dir.y }; L.apples = [{ ...n, type: 'normal', ttl: Infinity }]; motor.constructor.prototype.tick.call(motor)", [0, 40, 80, 140, 220, 320, 450, 700]],
+  oro: [{ nivel: 4, largo: 18 }, "const h = L.snake[0]; const n = { x: h.x + L.dir.x, y: h.y + L.dir.y }; L.apples = [{ ...n, type: 'gold', ttl: 40, maxTtl: 80 }]; motor.constructor.prototype.tick.call(motor)", [0, 40, 80, 140, 220, 320, 450, 700]],
+  salida: [{ nivel: 3, largo: 14 }, 'L.exitUnlocked = true; motor.avisar("salida-abierta", { x: L.exit.x, y: L.exit.y, desde: { ...L.snake[0] } })', [0, 120, 240, 360, 480, 640, 800, 1100]],
+  piedras: [{ nivel: 4, largo: 14, derrumbe: 3 }, 'motor.advanceHazard()', [0, 40, 90, 140, 200, 260, 340, 450]],
+  lava: [{ nivel: 10, largo: 14, derrumbe: 3 }, 'motor.advanceHazard()', [0, 40, 90, 140, 200, 260, 340, 450]],
+  puntal: [{ nivel: 4, largo: 14, derrumbe: 3 }, "motor.run.cards.puntal = 1; motor.run.activeOrder = ['puntal']; motor.activate(0)", [0, 60, 120, 180, 240, 320, 450, 700]],
+  escudo: [{ nivel: 6, largo: 14 }, 'motor.run.shieldUses = 1; motor.resolveCollision({ nx: L.snake[0].x + L.dir.x, ny: L.snake[0].y + L.dir.y })', [0, 40, 90, 160, 240, 340, 450, 700]],
+  muda: [{ nivel: 8, largo: 24 }, "motor.run.cards.muda = 1; L.uses.muda = 1; motor.run.activeOrder = ['muda']; motor.activate(0)", [0, 60, 120, 200, 280, 360, 450, 600]],
+  muerte: [{ nivel: 6, largo: 18 }, "motor.run.lastCollision = { nx: L.snake[0].x + L.dir.x, ny: L.snake[0].y + L.dir.y, kind: 'muro' }; motor.finish(false, 'wall', 'muro')", [0, 60, 100, 160, 240, 340, 460, 600]],
+  descenso: [{ nivel: 3, largo: 18 }, 'L.exitUnlocked = true; L.exit = { ...L.snake[0] }; motor.completeLevel()', [0, 100, 200, 300, 400, 520, 660, 760, 860, 1000, 1200, 1400]],
+  victoria: [{ nivel: 10, largo: 24 }, 'L.exitUnlocked = true; L.exit = { ...L.snake[0] }; motor.completeLevel()', [0, 200, 400, 560, 660, 800, 1000, 1300]],
+};
+
+if (tiras) {
+  for (const reducido of [false, true]) {
+    for (const [nombre, [o, accion, instantes]] of Object.entries(MOMENTOS)) {
+      const id = `tira-${nombre}${reducido ? '-reducido' : ''}`;
+      if (filtro && !new RegExp(filtro).test(id)) continue;
+      const g = { ...GUARDADO, ajustes: { ...GUARDADO.ajustes, movimiento: reducido ? 'reducido' : 'completo' } };
+      const { p, contexto } = await abrir({ viewport: { width: 700, height: 700 }, deviceScaleFactor: 1 }, g);
+      await jugar(o)(p);
+      const imagen = await p.evaluate(({ accion: hacer, instantes: ms }) => {
+        const { motor } = window;
+        cancelAnimationFrame(motor.raf);
+        window.requestAnimationFrame = () => 0;
+        motor.onEnd = () => {};
+        let ahora = motor.last;
+        new Function('motor', 'L', hacer)(motor, motor.levelState);
+        const L = 320;
+        const hojaTira = document.createElement('canvas');
+        hojaTira.width = L * 4 + 12;
+        hojaTira.height = Math.ceil(ms.length / 4) * (L + 4);
+        const c = hojaTira.getContext('2d');
+        let t = 0;
+        ms.forEach((hasta, i) => {
+          while (t < hasta) { t += 10; ahora += 10; motor.loop(ahora); }
+          motor.draw();
+          c.drawImage(motor.canvas, (i % 4) * (L + 4), Math.floor(i / 4) * (L + 4), L, L);
+        });
+        return hojaTira.toDataURL('image/png').split(',')[1];
+      }, { accion, instantes });
+      writeFileSync(path.join(carpeta, `${id}.png`), Buffer.from(imagen, 'base64'));
+      console.log(id);
+      await contexto.close();
+    }
   }
 }
 

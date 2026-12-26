@@ -36,7 +36,10 @@ export const CONFIG = {
   grace: { ms: 70 },
 
   // Al morir: pausa con la casilla del choque resaltada antes de los resultados.
-  death: { freezeMs: 250 },
+  // Lo que se ve el final antes de los resultados; se puede saltar.
+  death: { freezeMs: 620, reducedMs: 250, skipAfterMs: 250 },
+  transition: { ms: 700, reducedMs: 350 }, // entrar por la trampilla
+  victory: { freezeMs: 1700, reducedMs: 600 },
 
   // Traza de depuración en la consola al morir.
   debug: { enabled: Boolean(import.meta.env?.DEV) },

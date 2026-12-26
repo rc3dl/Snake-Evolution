@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EFECTOS, MotorAudio, TOPE_VOCES } from '../src/audio/motorAudio.js';
-import { MODOS, PASOS_POR_COMPAS, PELIGRO, PIEZA, TENSION, frecuenciaDe } from '../src/audio/partituras.js';
+import { FASES, MODOS, PASOS_POR_COMPAS, PELIGRO, PIEZA, PIEZAS, TENSION, frecuenciaDe } from '../src/audio/partituras.js';
+import { EVENTOS_CON_SONIDO, cuesDe, nivelDeRacha, sonarEvento } from '../src/audio/eventos.js';
+import { ORDEN_BIOMAS } from '../src/game/biomas.js';
 
 // ---------------------------------------------------------------------------
 // AudioContext falso: anota lo que se le pide y solo avanza cuando se le dice.
@@ -92,15 +94,23 @@ test('la partitura está bien escrita', () => {
   assert.ok(PIEZA.length >= 8);
   assert.equal(Math.round(frecuenciaDe('A4')), 440);
   assert.equal(Math.round(frecuenciaDe('Bb4')), 466);
-  for (const compas of PIEZA) {
-    assert.equal(compas.bajo.length, 2);
-    assert.equal(compas.acorde.length, 3);
-    assert.ok(compas.melodia.length > 0);
+  for (const [nombre, pieza] of Object.entries(PIEZAS)) {
+    assert.ok(pieza.length >= 8, nombre);
+    for (const compas of pieza) {
+      assert.equal(compas.bajo.length, 2, nombre);
+      assert.equal(compas.acorde.length, 3, nombre);
+      assert.ok(compas.melodia.length > 0, nombre);
+    }
+  }
+  for (const [nombre, modo] of Object.entries(MODOS)) {
+    if (modo.melodia) assert.ok(PIEZAS[modo.pieza], `${nombre} sin pieza`);
   }
   const patrones = [...Object.values(TENSION), ...Object.values(PELIGRO)];
   for (const modo of Object.values(MODOS)) {
     if (modo.arpegio) patrones.push(modo.arpegio.patron);
     if (modo.escobilla) patrones.push(modo.escobilla);
+    if (modo.racha) patrones.push(modo.racha.patron);
+    for (const [, ritmo] of modo.golpes || []) patrones.push(ritmo);
   }
   for (const patron of patrones) assert.equal(patron.length, PASOS_POR_COMPAS, patron);
 });
@@ -170,14 +180,14 @@ test('los volúmenes ajustados antes de desbloquear se conservan', () => {
 
 test('todos los efectos crean nodos y los liberan al terminar', async (t) => {
   const { c, m, fijos } = await nuevo(t);
-  const pedidos = 'manzana oro cristal carta salida escudo habilidad nivel muerte victoria compra cofre rescate pausa';
-  assert.deepEqual([...EFECTOS].sort(), pedidos.split(' ').sort());
+  const deSiempre = 'manzana oro cristal carta salida escudo habilidad nivel muerte victoria compra cofre rescate pausa';
+  for (const nombre of deSiempre.split(' ')) assert.ok(EFECTOS.includes(nombre), `falta ${nombre}`);
   for (const nombre of EFECTOS) {
     const antes = c.fuentes.length;
     m.efecto(nombre);
     assert.ok(c.fuentes.length > antes, `${nombre} no suena`);
     assert.ok(m.voces.efectos.size < TOPE_VOCES.efectos, `${nombre} gasta demasiadas voces`);
-    c.adelantar(3);
+    c.adelantar(4);
     assert.equal(vocesVivas(m), 0, `${nombre} deja voces`);
     assert.equal(c.conectados.length, fijos, `${nombre} deja nodos conectados`);
   }
@@ -259,9 +269,11 @@ test('la música programa por delante del reloj, sin huecos ni fugas', async (t)
 
 test('todos los modos caben en el tope de voces de música', async (t) => {
   const { m, correr } = await nuevo(t);
-  for (const modo of ['campamento', 'pradera', 'descanso', 'cueva', 'silencio', 'campamento']) {
+  for (const modo of [...Object.keys(MODOS), 'campamento']) {
     m.ambiente(modo);
     m.peligro(1);
+    m.racha(1);
+    m.fase(3);
     correr(1); // deja acabar el fundido del modo anterior
     let maximo = 0;
     for (let i = 0; i < 900; i += 1) { correr(0.05); maximo = Math.max(maximo, m.voces.musica.size); }
@@ -390,4 +402,114 @@ test('destruir lo limpia todo y deja el motor mudo', async (t) => {
   m.destruir();
   t.mock.timers.tick(1000);
   assert.equal(c.nodos.length, length);
+});
+
+test('la racha abre su capa y en el campamento se cierra', async (t) => {
+  const { m, correr } = await nuevo(t);
+  const { racha } = m.nodos.capas;
+  m.ambiente('raigambre');
+  m.racha(0.5);
+  assert.equal(racha.gain.destino, 0.5);
+  const { length } = racha.gain.eventos;
+  for (let i = 0; i < 50; i += 1) m.racha(0.5);
+  m.racha(NaN);
+  assert.equal(racha.gain.eventos.length, length, 'repetirla no cuesta nada');
+  m.ambiente('campamento');
+  correr(1);
+  assert.equal(racha.gain.destino, 0);
+  assert.deepEqual([0, 4, 5, 10, 20, 35, 900].map(nivelDeRacha), [0, 0, 0.3, 0.55, 0.8, 1, 1]);
+});
+
+test('la fase del jefe aprieta la música sin encender el derrumbe', async (t) => {
+  const { m } = await nuevo(t);
+  m.ambiente('pradera');
+  m.fase(3);
+  assert.equal(m.intensidad(), 0, 'sin jefe no hay fases');
+  m.ambiente('hondon');
+  let previa = 0;
+  for (let i = 1; i < FASES.length; i += 1) {
+    m.fase(i);
+    assert.ok(m.intensidad() > previa);
+    previa = m.intensidad();
+  }
+  assert.equal(m.nodos.capas.peligro.gain.destino, 1);
+  assert.equal(m.retumbar, null);
+  m.ambiente('refugio');
+  assert.equal(m.intensidad(), 0);
+});
+
+test('la melodía calla en las vueltas pares y luego vuelve', async (t) => {
+  const { c, m } = await nuevo(t);
+  m.ambiente('raigambre');
+  const suena = (vuelta) => {
+    Object.assign(m.pieza, { vuelta, compas: 0, paso: 0, siguiente: c.currentTime + 0.1 });
+    const antes = m.voces.musica.size;
+    m.tocarPaso();
+    return m.voces.musica.size - antes;
+  };
+  const primera = suena(0);
+  c.adelantar(1);
+  const segunda = suena(1);
+  c.adelantar(1);
+  assert.equal(primera - segunda, 1);
+  assert.equal(suena(2), primera);
+});
+
+test('un efecto puede esperar y estirarse', async (t) => {
+  const { c, m } = await nuevo(t);
+  m.efecto('manzana', { en: 0.05 });
+  assert.ok(c.fuentes.every((n) => n.inicio >= 0.05));
+  c.adelantar(2);
+  const antes = c.fuentes.length;
+  m.efecto('hondonAviso', { dura: 1.5 });
+  const fin = Math.max(...c.fuentes.slice(antes).map((n) => n.fin));
+  assert.ok(Math.abs(fin - (2 + 1.5)) < 0.05, `acaba en ${fin}`);
+});
+
+test('callar corta un efecto; la muerte corta todo lo cotidiano', async (t) => {
+  const { c, m, fijos } = await nuevo(t);
+  m.efecto('hondonMareo', { dura: 4 });
+  m.efecto('oro');
+  m.callar('hondonMareo');
+  assert.ok([...m.voces.efectos].every((v) => v.nombre === 'oro'));
+  m.efecto('muerte');
+  assert.ok([...m.voces.efectos].every((v) => v.nombre === 'muerte'));
+  c.adelantar(3);
+  assert.equal(c.conectados.length, fijos);
+});
+
+test('cada evento pide efectos que existen, con datos o sin ellos', async (t) => {
+  const { m, c } = await nuevo(t);
+  const datos = { tipo: 'gold', combo: 12, contactoMs: 45, mult: 3, n: 0, distancia: 2, zona: 'cave', id: 'salto', ms: 900 };
+  for (const id of EVENTOS_CON_SONIDO) {
+    for (const d of [undefined, datos]) {
+      const cues = cuesDe(id, d);
+      assert.ok(cues.length > 0, id);
+      for (const [nombre] of cues) assert.ok(EFECTOS.includes(nombre), `${id}: ${nombre}`);
+      sonarEvento(m, id, d);
+      c.adelantar(8);
+      assert.equal(vocesVivas(m), 0, id);
+    }
+  }
+  assert.deepEqual(cuesDe('giro'), [], 'girar no suena: sería agotador');
+  assert.deepEqual(cuesDe('toString'), []);
+});
+
+test('la manzana afina con el acorde y no deja de subir', async (t) => {
+  const { c, m } = await nuevo(t);
+  m.ambiente('fragua'); // el primer compás es re mayor: fa# en vez de fa
+  const tonos = [];
+  for (let paso = 0; paso <= 8; paso += 1) {
+    const antes = c.nodos.length;
+    m.efecto('manzana', { paso });
+    const osciladores = c.nodos.slice(antes).filter((n) => n.clase === 'oscilador');
+    tonos.push(Math.min(...osciladores.map((o) => o.frequency.destino)));
+    c.adelantar(0.04);
+  }
+  for (let i = 1; i < tonos.length; i += 1) assert.ok(tonos[i] > tonos[i - 1]);
+  assert.equal(Math.round(tonos[1]), Math.round(frecuenciaDe('F#5')));
+});
+
+test('cada bioma tiene una pieza con su nombre; con capas en todos menos en el refugio', () => {
+  for (const id of ORDEN_BIOMAS) assert.equal(MODOS[id].capas, id !== 'refugio', id);
 });
