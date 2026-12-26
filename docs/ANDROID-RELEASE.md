@@ -15,7 +15,10 @@ del 26-12-2026. La primera firmada fue la 1.1.0. Huella pública del certificado
 3. Guarda el `.jks` **fuera** del repositorio, con 25 años o más de validez.
 4. Elige `release` y termina. El APK queda en `android/app/release/`.
 
-En las siguientes versiones usa **Choose existing** con el mismo archivo.
+En las siguientes versiones basta con compilar (`npm run android:sync` y, dentro de `android/`,
+`.\gradlew assembleRelease`) y abrir `scripts/Firmar.cmd` con doble clic: pide el archivo de la
+clave y la contraseña, firma y comprueba que es la clave oficial. La contraseña va directa a
+`apksigner`; no se guarda en ningún sitio.
 
 ## 2. Preparar los archivos
 
