@@ -25,8 +25,8 @@ contexto de la sesión y bocetos de la serpiente. Donde se contradicen manda el 
 | PC y Android con el mismo núcleo | Probado en navegador (de 900×600 a 2560×1080, 375×812, 812×375 y 412×915) y en emulador (Android 17) |
 | Jugar y navegar solo con teclado | Probado: Tab, Enter, Escape y teclas 1 a 4 en las cartas |
 | Pasar la partida entre PC y Android | Copiar y pegar un texto en Ajustes; sin cuentas ni servidor |
-| Iconos de la app con la serpiente nueva | **Pendiente de permiso**: `npm run android:iconos` los regenera |
-| Borrar `app-debug.apk` del repositorio | **Pendiente de permiso**: es de una versión antigua |
+| Iconos de la app con la serpiente nueva | Hechos: retrato de la guardiana (`npm run android:iconos`) |
+| Borrar `app-debug.apk` del repositorio | Hecho; sigue en el historial de git |
 
 ## Descartado a propósito
 

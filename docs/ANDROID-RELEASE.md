@@ -58,7 +58,7 @@ No envía datos y sin conexión el juego funciona igual.
 
 | Origen | Firma (SHA-256) | ¿Se actualiza a la oficial? |
 |---|---|---|
-| `app-debug.apk` del repositorio (1.0, código 1) | `33ddb43d…`, depuración de este PC | No |
+| `app-debug.apk` que estuvo en el repositorio (1.0, código 1) | `33ddb43d…`, depuración de este PC | No |
 | APK de depuración compilado en este PC | `33ddb43d…` | No |
 | APK de GitHub Actions | No existe ninguno: la única ejecución falló | — |
 
